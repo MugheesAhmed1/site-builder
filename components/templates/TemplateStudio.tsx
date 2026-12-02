@@ -541,7 +541,7 @@ export default function TemplateStudio({ t }: { t: TemplateInfo }) {
         {!kept && <p className="tpl-warn small">Your uploads are too big for this browser to remember. They stay until you leave the page, and the downloads include them.</p>}
         {searchFrom === "journey" && (
           <p className="tpl-note small">
-            Your site, built around your character. Change anything below; every colour, word, picture and the model itself is here. <Link href="/create">Back to the journey</Link>
+            Your site, built around your character. Change anything below; every colour, word, picture and the model itself is here. <Link href="/create/classic">Back to the journey</Link>
           </p>
         )}
         {error && (

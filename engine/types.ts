@@ -1,0 +1,65 @@
+// The site spec: everything one generated site says and shows, as plain data.
+// The AI director (app/api/brief) or the rules (engine/brief.ts) write it; engine/render.ts turns
+// it into one HTML page; engine/runtime brings that page to life. The builder's preview and the
+// download are the same HTML, so what you see is what you ship.
+
+export type DirectionId = "nocturne" | "aurora" | "editorial" | "studio";
+
+/** A WebGL backdrop drawn by engine/runtime/shader.ts. No files, no licences, instant. */
+export type BackdropId = "silk" | "aurora" | "mesh" | "rays";
+
+/** What fills a picture slot. `shader` is always available; photos and video come from a provider. */
+export type Media =
+  | { kind: "shader"; preset: BackdropId }
+  | { kind: "image"; src: string; alt: string; credit?: string; creditUrl?: string }
+  | { kind: "video"; src: string; poster?: string; alt: string; credit?: string; creditUrl?: string };
+
+export interface Stat {
+  value: string; // "12", "4.9", "98%": numbers count up, anything else shows as written
+  label: string;
+}
+
+export interface Item {
+  title: string;
+  body: string;
+}
+
+export interface SiteSpec {
+  v: 2;
+  /** The one line the person typed. */
+  query: string;
+  kind: "website" | "portfolio";
+  /** A category id from lib/categories.ts. */
+  business: string;
+  city: string;
+  direction: DirectionId;
+  /** Picks the remix: alternate accent, wording and layout details. */
+  seed: number;
+  /** Overrides the direction's accent colour. */
+  accent?: string;
+  brand: { name: string; tagline: string };
+  nav: { links: string[]; cta: string };
+  hero: {
+    eyebrow: string;
+    /** Words between *stars* get the accent face. */
+    title: string;
+    sub: string;
+    cta: string;
+    cta2?: string;
+    stats: Stat[];
+  };
+  /** A drifting strip of words under the opening: services, places, promises. */
+  marquee: string[];
+  intro: { kicker: string; title: string; body: string };
+  features: { kicker: string; title: string; items: Item[] };
+  /** A pinned scroll scene: each step takes the screen in turn. */
+  process: { kicker: string; title: string; steps: Item[] };
+  stats: Stat[];
+  quote: { text: string; name: string; role: string };
+  faq: { q: string; a: string }[];
+  cta: { title: string; sub: string; button: string };
+  contact: { email: string; phone: string; address: string; hours: string };
+  media: { hero: Media; feature?: Media; gallery: Media[] };
+  /** What the media provider looks for, written by the director. */
+  look: { photo: string; video: string; mood: string };
+}
