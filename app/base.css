@@ -1,0 +1,17 @@
+/* The few page-wide rules. Each page styles itself (components/engine/maker.css). */
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: clip; }
+body { background: #060608; color: #f4f3ef; font-family: Geist, ui-sans-serif, system-ui, sans-serif; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+a { color: inherit; }
+h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+p { text-wrap: pretty; }
+img { max-width: 100%; }
+:focus-visible { outline: 2px solid #e9c27b; outline-offset: 2px; }
+
+/* Not found and error pages. */
+.plain { min-height: 100svh; display: grid; place-items: center; padding: 24px 16px; text-align: center; }
+.plain h1 { font-size: clamp(28px, 4vw, 44px); line-height: 1.1; letter-spacing: -0.04em; }
+.plain p { color: #a3a2ab; max-width: 46ch; margin: 14px auto 0; }
+.plain-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
+.plain-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.plain-btn.primary { background: #f4f3ef; color: #060608; border-color: #f4f3ef; }

@@ -302,9 +302,6 @@ export default function Maker() {
           <Link href="/" className="mk-logo">
             <span className="mk-mark">S</span>Site Builder
           </Link>
-          <Link href="/create/classic" className="mk-link">
-            Classic builder
-          </Link>
         </header>
         {phase === "idle" ? (
           <main className="mk-hero">

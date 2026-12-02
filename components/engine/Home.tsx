@@ -139,9 +139,6 @@ export default function Home() {
           <Link href="/create" className="hm-btn">
             Make my site <span>→</span>
           </Link>
-          <p className="hm-small">
-            Looking for the 3D character builder? It is still here: <Link href="/create/classic">classic builder</Link>.
-          </p>
         </Reveal>
       </section>
     </div>

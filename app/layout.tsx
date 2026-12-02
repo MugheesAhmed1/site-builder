@@ -1,14 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import "./globals.css";
-// The renderer's own styles: the preview draws the exact site the download ships.
-import "@/template/src/styles/site.css";
-import "./shell.css";
-import "./home.css";
+import "./base.css";
 
 const FONTS = "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap";
 
 const TITLE = "Site Builder: say it in one line, get a site that moves";
-const DESCRIPTION = "Describe your business or yourself in one line and get a finished, animated website you own. Cinematic scenes, 500 design systems, no sign up, nothing leaves your browser. Download it and host it free.";
+const DESCRIPTION = "Describe your business or yourself in one line and get a finished, animated website you own. AI writes the words, real photographs, video and 3D set the scene, and you download a finished site to host anywhere.";
 
 const BASE = process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : "http://localhost:3000";
 
@@ -22,18 +18,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FBFAFE" },
-    { media: "(prefers-color-scheme: dark)", color: "#0E0C17" },
-  ],
+  themeColor: "#060608",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* The person's light or dark pick is applied before the first paint. */}
-        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('sb.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}" }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* The fonts never hold up the first paint: the sheet loads as "print" and a tiny

@@ -1,4 +1,4 @@
-import type { SiteKind } from "./types";
+export type SiteKind = "portfolio" | "website";
 
 // Rule-based understanding of what the user typed ("website for my bakery in Lahore").
 // Keyword lists decide the kind of site and the business category. No AI.

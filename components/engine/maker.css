@@ -110,7 +110,6 @@
 .hm-end h2{font-size:clamp(44px,8vw,120px)}
 .hm-btn{display:inline-flex;align-items:center;gap:10px;margin-top:36px;height:56px;padding:0 28px;border-radius:999px;background:var(--mk-ink);color:var(--mk-bg)!important;font-weight:600;text-decoration:none;transition:transform .4s var(--mk-ease)}
 .hm-btn:hover{transform:translateY(-2px)}
-.hm-small{margin:36px 0 0;color:var(--mk-muted);font-size:14px}
 .hm-rv{opacity:0;transform:translateY(26px);filter:blur(6px);transition:opacity 1s var(--mk-ease),transform 1.2s var(--mk-ease),filter 1s var(--mk-ease)}
 .hm-rv.in{opacity:1;transform:none;filter:none}
 @media (prefers-reduced-motion:reduce){.hm-rv{opacity:1;transform:none;filter:none;transition:none}}
