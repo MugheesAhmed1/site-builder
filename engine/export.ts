@@ -35,6 +35,20 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
         }
         return;
       }
+      if (m?.kind === "video" && m.src.startsWith("/")) {
+        // A clip served by the builder (Pixabay) goes in the zip; Pexels clips stay on Pexels.
+        try {
+          const res = await fetch(m.src);
+          if (!res.ok) throw new Error(String(res.status));
+          zip.file("videos/hero.mp4", await res.blob());
+          files.set(m.src, "./videos/hero.mp4");
+        } catch {
+          media.hero = { kind: "shader", preset: "silk" };
+        }
+        if (m.credit) credits.push(`videos/hero.mp4: ${m.credit}${m.creditUrl ? " " + m.creditUrl : ""}`);
+        return;
+      }
+      if (m?.kind === "video" && m.credit) credits.push(`hero video: ${m.credit}${m.creditUrl ? " " + m.creditUrl : ""}`);
       if (!m || m.kind !== "image") return;
       try {
         const res = await fetch(m.src);
