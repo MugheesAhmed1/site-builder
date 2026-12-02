@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { accentWords, briefFromLine, withDirection } from "@/engine/brief";
 import { mergeDirector } from "@/engine/director";
 import { DIRECTION_IDS } from "@/engine/directions";
-import { searchWords, slotPrompt, withPhotos, withoutPhotos } from "@/engine/media";
+import { footageWords, searchWords, slotPrompt, withPhotos, withoutPhotos } from "@/engine/media";
 import { renderSite, rich } from "@/engine/render";
 import { OBJECTS, nextObject, objectsFor, withObject } from "@/engine/objects";
 import { existsSync } from "node:fs";
@@ -94,5 +94,17 @@ describe("engine", () => {
     expect(html).toContain('data-model="/assets/3d/product/shoe-sneaker-001.glb"');
     expect(html).toContain('data-frame="center"');
     expect(html).toContain("3D: Shopify (CC BY 4.0)");
+  });
+
+  it("renders a scroll film when the site has one, with footage words per business", () => {
+    const s = briefFromLine("A restaurant in Lahore");
+    expect(footageWords(s, 0)).toBe("chef cooking");
+    expect(footageWords(s, 3)).toBe("chef cooking");
+    expect(renderSite(s, { runtime: "/r.js" })).not.toContain("data-vfilm");
+    s.media.film = { kind: "video", src: "/api/video?file=x", alt: "x", credit: "Video: Ana on Pixabay", creditUrl: "https://pixabay.com/v/1" };
+    const html = renderSite(s, { runtime: "/r.js", origin: "https://site.test" });
+    expect(html).toContain('data-film="https://site.test/api/video?file=x"');
+    expect(html.match(/class="vf-beat"/g)).toHaveLength(3);
+    expect(html).toContain("Video: Ana on Pixabay");
   });
 });

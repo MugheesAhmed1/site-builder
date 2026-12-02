@@ -5,11 +5,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { briefFromLine, withDirection } from "@/engine/brief";
 import { DIRECTIONS, DIRECTION_IDS } from "@/engine/directions";
 import { buildZip } from "@/engine/export";
-import { hasPhotos, searchWords, withPhotos, withoutPhotos } from "@/engine/media";
+import { footageWords, hasPhotos, withPhotos, withoutPhotos } from "@/engine/media";
 import { hasObject, nextObject, objectsFor, withObject } from "@/engine/objects";
 import { renderSite } from "@/engine/render";
 import { backdrop } from "@/engine/runtime/shader";
-import type { DirectionId, SiteSpec } from "@/engine/types";
+import type { DirectionId, Media, SiteSpec } from "@/engine/types";
 import "./maker.css";
 
 // /create: one line in, a finished site out. The AI director writes the words and picks the art
@@ -24,17 +24,29 @@ type Phase = "idle" | "working" | "ready";
 
 const OBJECT_FIRST = new Set(["product", "shop", "auto", "agency", "portfolio", "general"]);
 
-/** Real stock footage for the opening (/api/video, Pexels), or null when none is found or video is off. */
-async function withVideo(spec: SiteSpec, pick = 0): Promise<SiteSpec | null> {
+/** A real stock clip (/api/video: Pexels or Pixabay) for the business, or null when none is found or video is off. */
+async function findClip(spec: SiteSpec, pick: number): Promise<Media | null> {
   try {
-    const res = await fetch(`/api/video?json=1&q=${encodeURIComponent(searchWords(spec))}&s=${spec.seed + pick}`);
+    const res = await fetch(`/api/video?json=1&q=${encodeURIComponent(footageWords(spec, pick))}&s=${spec.seed + Math.floor(pick / 3)}`);
     if (!res.ok) return null;
     const v = (await res.json()) as { src?: string; poster?: string; credit?: string; creditUrl?: string };
     if (!v.src) return null;
-    return { ...spec, media: { ...spec.media, hero: { kind: "video", src: v.src, poster: v.poster, alt: spec.brand.name, credit: v.credit, creditUrl: v.creditUrl } } };
+    return { kind: "video", src: v.src, poster: v.poster, alt: spec.brand.name, credit: v.credit, creditUrl: v.creditUrl };
   } catch {
     return null;
   }
+}
+
+/** Footage for the opening. */
+async function withVideo(spec: SiteSpec, pick = 0): Promise<SiteSpec | null> {
+  const hero = await findClip(spec, pick);
+  return hero ? { ...spec, media: { ...spec.media, hero } } : null;
+}
+
+/** A second clip for the scroll film section (its playhead follows the scroll). */
+async function withFilm(spec: SiteSpec, pick = 1): Promise<SiteSpec> {
+  const film = await findClip(spec, pick);
+  return film ? { ...spec, media: { ...spec.media, film } } : spec;
 }
 
 export function Stage() {
@@ -124,6 +136,7 @@ export default function Maker() {
   // Whether stock video is switched on (a PEXELS_API_KEY on the server), and which clip is showing.
   const [videoOn, setVideoOn] = useState(false);
   const videoPick = useRef(0);
+  const filmPick = useRef(1);
   const videoOnRef = useRef(false);
   useEffect(() => {
     fetch("/api/video?status=1")
@@ -186,6 +199,8 @@ export default function Maker() {
     // The rest open on real footage when video is switched on.
     if (OBJECT_FIRST.has(next.kind === "portfolio" ? "portfolio" : next.business)) next = withObject(next);
     else if (videoOnRef.current) next = (await withVideo(next)) ?? next;
+    // Every site gets a scroll film when footage is available.
+    if (videoOnRef.current) next = await withFilm(next);
     await new Promise((r) => setTimeout(r, 900));
     clearInterval(timer);
     setStep(STEPS.length);
@@ -390,6 +405,30 @@ export default function Maker() {
               }}
             >
               {spec.media.hero.kind === "video" ? "Next video" : "Video"}
+            </button>
+          )}
+          {videoOn && (
+            <button
+              className={spec.media.film ? "on" : ""}
+              disabled={busy === "film"}
+              title="A section where the video plays as you scroll"
+              onClick={async () => {
+                if (spec.media.film) {
+                  filmPick.current += 1;
+                  setBusy("film");
+                  const n = await withFilm(spec, filmPick.current);
+                  setBusy("");
+                  set(() => n);
+                } else {
+                  filmPick.current = 1;
+                  setBusy("film");
+                  const n = await withFilm(spec, 1);
+                  setBusy("");
+                  set(() => n);
+                }
+              }}
+            >
+              {spec.media.film ? "Next scroll film" : "Scroll film"}
             </button>
           )}
           {hasObject(spec) && objectsFor(spec).length > 1 && (

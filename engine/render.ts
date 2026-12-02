@@ -67,7 +67,7 @@ function media(m: Media | undefined, d: Direction, accent: string, o: RenderOpti
 
 /** Every photograph's licence credit, in one quiet line in the footer. */
 function photoCredits(s: SiteSpec): string {
-  const all = [s.media.hero, s.media.feature, ...s.media.gallery].filter((m): m is Exclude<Media, { kind: "shader" }> => !!m && m.kind !== "shader" && !!m.credit);
+  const all = [s.media.hero, s.media.feature, ...s.media.gallery, s.media.film].filter((m): m is Exclude<Media, { kind: "shader" }> => !!m && m.kind !== "shader" && !!m.credit);
   if (!all.length) return "";
   return `<span class="credits">${all.map((m) => `<a href="${esc(m.creditUrl ?? "#")}" target="_blank" rel="noopener">${esc(m.credit!)}</a>`).join(" · ")}</span>`;
 }
@@ -163,6 +163,26 @@ function hero(s: SiteSpec, d: Direction, accent: string, o: RenderOptions): stri
 }
 
 /** A horizontal run of photographs, pinned while it slides past: "a look inside". */
+/** The scroll film: a pinned clip whose time follows the scroll, zooming in at each of three beats. */
+function scrollFilm(s: SiteSpec, o: RenderOptions): string {
+  const m = s.media.film;
+  if (!m || m.kind !== "video") return "";
+  const src = (x: string) => {
+    const mapped = o.mapSrc ? o.mapSrc(x) : x;
+    return esc(mapped.startsWith("/") && o.origin ? o.origin + mapped : mapped);
+  };
+  const beats = s.features.items.slice(0, 3);
+  return `<section class="vfilm" data-vfilm aria-label="${esc(plain(s.brand.name))} in motion">
+  <div class="vf-stage">
+    <video data-film="${src(m.src)}" muted playsinline preload="auto" aria-hidden="true"></video>
+    <div class="vf-shade"></div>
+    <div class="vf-beats wrap">${beats.map((b, i) => `<div class="vf-beat" data-beat="${i}"><span class="num">${String(i + 1).padStart(2, "0")}</span><h3 class="display">${esc(b.title)}</h3><p>${esc(b.body)}</p></div>`).join("")}</div>
+    <div class="vf-bar"><i></i></div>
+    ${m.credit ? `<a class="credit" href="${esc(m.creditUrl ?? "#")}" target="_blank" rel="noopener">${esc(m.credit)}</a>` : ""}
+  </div>
+</section>`;
+}
+
 function galleryRow(s: SiteSpec, d: Direction, accent: string, o: RenderOptions): string {
   const shots = [0, 1, 3].map((i) => ({ m: s.media.gallery[i], i })).filter((x) => x.m && x.m.kind !== "shader");
   if (shots.length < 2) return "";
@@ -220,7 +240,9 @@ ${hero(s, d, accent, o)}
   <div class="statement-body"><p class="lead" data-reveal${k("intro.body")}>${esc(s.intro.body)}</p></div>
 </div></section>
 
-<section class="sec" id="features" style="padding-top:0"><div class="wrap">
+${scrollFilm(s, o)}
+
+<section class="sec" id="features"${s.media.film?.kind === "video" ? "" : ' style="padding-top:0"'}><div class="wrap">
   <div class="sec-head"><div><p class="kicker" data-reveal${k("features.kicker")}>${esc(s.features.kicker)}</p><h2 class="display h2" data-split${k("features.title")}>${rich(s.features.title)}</h2></div><p class="lead" data-reveal${k("brand.tagline")}>${esc(s.brand.tagline)}</p></div>
   <div class="bento">
     ${s.features.items

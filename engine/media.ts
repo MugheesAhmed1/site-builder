@@ -41,6 +41,38 @@ export function slotPrompt(spec: SiteSpec, slot: Slot): string {
   return `${what} Mood: ${spec.look.mood}. ${light} ${STYLE}`;
 }
 
+/** Footage searches per business: what moves on screen, not what sits on a table. */
+const FOOTAGE: Record<string, string[]> = {
+  food: ["chef cooking", "kitchen fire cooking", "restaurant dining"],
+  beauty: ["hair salon", "spa relaxation", "makeup artist"],
+  fitness: ["gym workout", "boxing training", "running athlete"],
+  health: ["doctor patient", "medical care", "hospital"],
+  dentist: ["dentist", "dental clinic", "smile"],
+  hospital: ["hospital", "doctor patient", "medical team"],
+  agency: ["creative team office", "design studio", "office team"],
+  consulting: ["business meeting", "city skyline", "office"],
+  photo: ["photographer camera", "camera lens", "photoshoot"],
+  property: ["modern house", "luxury home interior", "architecture"],
+  hotel: ["hotel room", "resort pool", "beach sunset"],
+  product: ["technology abstract", "smartphone", "digital network"],
+  shop: ["fashion", "shopping", "clothing store"],
+  nonprofit: ["volunteers", "community", "children smiling"],
+  events: ["wedding", "concert crowd", "party lights"],
+  creator: ["filming camera", "studio lights", "podcast"],
+  law: ["office", "library books", "city buildings"],
+  school: ["students classroom", "learning", "university campus"],
+  trades: ["carpenter", "construction worker", "workshop tools"],
+  auto: ["car driving", "sports car", "car night city"],
+  portfolio: ["ink in water", "abstract motion", "light"],
+  general: ["abstract light", "city timelapse", "nature"],
+};
+
+/** Search words for a clip; `pick` turns through the business's searches. */
+export function footageWords(spec: Pick<SiteSpec, "business" | "kind">, pick = 0): string {
+  const list = FOOTAGE[spec.kind === "portfolio" ? "portfolio" : spec.business] ?? FOOTAGE.general;
+  return list[pick % list.length];
+}
+
 const SLOTS: Slot[] = ["hero", "feature", "detail", "space", "closing", "texture"];
 
 /** Short search words for a real photograph of the business, when one has to be found, not made. */

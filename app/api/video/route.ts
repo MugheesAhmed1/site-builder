@@ -98,7 +98,7 @@ export async function GET(req: Request) {
     if (!/^https:\/\/cdn\.pixabay\.com\/video\/[\w./-]+\.mp4(\?[\w=&.-]*)?$/.test(file)) return new Response("Not a clip", { status: 400 });
     const res = await fetch(file, { signal: AbortSignal.timeout(25_000) }).catch(() => null);
     if (!res?.ok) return new Response("Clip not available", { status: 502, headers: { "cache-control": "no-store" } });
-    return new Response(await res.arrayBuffer(), { headers: { "content-type": "video/mp4", "cache-control": YEAR, "accept-ranges": "none" } });
+    return new Response(await res.arrayBuffer(), { headers: { "content-type": "video/mp4", "cache-control": YEAR, "accept-ranges": "none", "access-control-allow-origin": "*" } });
   }
   if (!key && !pkey) return Response.json({ error: "Video is not switched on" }, { status: 404, headers: { "cache-control": "no-store" } });
 

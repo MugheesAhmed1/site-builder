@@ -15,6 +15,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
     ["hero", spec.media.hero],
     ["feature", spec.media.feature],
     ...spec.media.gallery.map((m, i) => [i, m] as [number, Media]),
+    ["film", spec.media.film],
   ];
   const media = { ...spec.media, gallery: [...spec.media.gallery] };
   const credits: string[] = [];
@@ -37,18 +38,20 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
       }
       if (m?.kind === "video" && m.src.startsWith("/")) {
         // A clip served by the builder (Pixabay) goes in the zip; Pexels clips stay on Pexels.
+        const path = `videos/${slot === "film" ? "film" : "hero"}.mp4`;
         try {
           const res = await fetch(m.src);
           if (!res.ok) throw new Error(String(res.status));
-          zip.file("videos/hero.mp4", await res.blob());
-          files.set(m.src, "./videos/hero.mp4");
+          zip.file(path, await res.blob());
+          files.set(m.src, "./" + path);
         } catch {
-          media.hero = { kind: "shader", preset: "silk" };
+          if (slot === "film") media.film = undefined;
+          else media.hero = { kind: "shader", preset: "silk" };
         }
-        if (m.credit) credits.push(`videos/hero.mp4: ${m.credit}${m.creditUrl ? " " + m.creditUrl : ""}`);
+        if (m.credit) credits.push(`${path}: ${m.credit}${m.creditUrl ? " " + m.creditUrl : ""}`);
         return;
       }
-      if (m?.kind === "video" && m.credit) credits.push(`hero video: ${m.credit}${m.creditUrl ? " " + m.creditUrl : ""}`);
+      if (m?.kind === "video" && m.credit) credits.push(`${slot} video: ${m.credit}${m.creditUrl ? " " + m.creditUrl : ""}`);
       if (!m || m.kind !== "image") return;
       try {
         const res = await fetch(m.src);
