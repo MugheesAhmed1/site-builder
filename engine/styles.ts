@@ -56,6 +56,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .media canvas,.media img,.media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .js .media img,.js .media video{opacity:0;transition:opacity 1.4s var(--ease)}
 .js .media img.ok,.js .media video.ok{opacity:1}
+.vfilm{position:relative;height:340svh;background:#000;color:#fff}
+.vf-stage{position:sticky;top:0;height:100svh;overflow:hidden}
+.vf-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(var(--vz,1)) translate(var(--vx,0),var(--vy,0));transform-origin:50% 50%;will-change:transform;opacity:0;transition:opacity 1s var(--ease)}
+.vf-stage video.ok{opacity:1}
+.vf-shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,.08) 55%,rgba(0,0,0,.35));pointer-events:none}
+.vf-beats{position:absolute;inset:auto 0 12svh;display:grid}
+.vf-beat{grid-area:1/1;max-width:640px;opacity:0;transform:translateY(28px);filter:blur(6px);transition:opacity .7s var(--ease),transform .9s var(--ease),filter .7s var(--ease)}
+.vf-beat.on{opacity:1;transform:none;filter:none}
+.vf-beat .num{font:500 12px/1 var(--f-mono),monospace;opacity:.7;letter-spacing:.1em}
+.vf-beat h3{font-size:clamp(34px,5.4vw,84px);margin:.25em 0 .2em;color:#fff}
+.vf-beat p{font-size:clamp(15px,1.3vw,18px);line-height:1.55;opacity:.85;max-width:46ch}
+.vf-bar{position:absolute;left:var(--gut);right:var(--gut);bottom:5svh;height:2px;background:rgba(255,255,255,.2)}
+.vf-bar i{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(var(--p,0));background:var(--accent)}
+.vfilm .credit{color:rgba(255,255,255,.6);bottom:calc(5svh + 10px)}
 .media canvas.model{opacity:0;transition:opacity 1.6s var(--ease),transform 1.6s var(--ease);transform:translateY(4%) scale(.96)}
 .media canvas.model.ok{opacity:1;transform:none}
 .has-model::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(transparent,var(--bg));pointer-events:none;opacity:.55}

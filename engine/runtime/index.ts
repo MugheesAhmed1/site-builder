@@ -1,4 +1,5 @@
 import Lenis from "lenis";
+import { films } from "./film";
 import { backdrop, type Backdrop } from "./shader";
 
 // The motion runtime every generated site ships with (public/engine/runtime.js, built by
@@ -14,6 +15,7 @@ import { backdrop, type Backdrop } from "./shader";
 //   data-pin      a pinned scene: sets --p and switches its steps
 //   data-backdrop a WebGL backdrop (shader.ts)
 //   data-model    a 3D object; loads model.js (three.js) beside this file
+//   data-vfilm    a pinned clip whose time follows the scroll (film.ts)
 // With reduced motion everything shows at once and nothing moves.
 
 const html = document.documentElement;
@@ -152,6 +154,9 @@ function boot() {
     seen.observe(el);
     b.frame(0, mouse, 0);
   });
+
+  // Scroll films (film.ts)
+  films();
 
   // A 3D object in the opening: fetch three.js only now.
   if (document.querySelector("canvas[data-model]") && here) {
