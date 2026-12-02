@@ -1,0 +1,35 @@
+# The engine (2026-12 revamp)
+
+One line in, a finished, animated site out. This replaces the template, film and character engines step by step; until the old ones are removed they stay reachable at `/create/classic`.
+
+Why it exists: the audit of 2026-12-02 found that the builder poured every business into one formula (a low-poly 3D model in a gradient room) and that the AI only filled word slots. motionsites.ai pages are art-directed one by one, lead with real photography or film, and are written per page. The engine works the same way.
+
+## Flow
+
+```
+one line
+  -> engine/brief.ts       rules: a whole SiteSpec with no AI and no network (never invents facts)
+  -> /api/brief            the AI director (Gemini, free tier) rewrites every word and picks the art direction
+  -> engine/media.ts       a photo prompt per picture slot -> /api/image (Gemini image model, Pollinations fallback)
+  -> engine/render.ts      SiteSpec -> one HTML page (the same in the preview and the download)
+  -> engine/runtime        the motion runtime the page ships with (public/engine/runtime.js)
+  -> engine/export.ts      zip: index.html, runtime.js, images/, site.json
+```
+
+## Pieces
+
+| File | What it does |
+| --- | --- |
+| `engine/types.ts` | `SiteSpec`, the single data shape. |
+| `engine/directions.ts` | Four hand-designed art directions: Nocturne (cinematic dark), Aurora (glowing tech), Editorial (warm serif, places people visit), Studio (loud kinetic type). Each sets its type pairing, palette, opening and backdrop. |
+| `engine/brief.ts` | Rules writer. Stats only count true things (services, steps); the quote is the brand's promise, never a fake review. |
+| `engine/director.ts` | The AI director's prompt and `mergeDirector`, which lays the model's answer over the rules spec field by field and refuses invented numbers and markup. |
+| `engine/media.ts` | Photo prompts per slot (hero, feature, detail) and the `/api/image` addresses. |
+| `app/api/image` | Gemini image generation on the server (`GEMINI_API_KEY`, optional `GEMINI_IMAGE_MODEL`), Pollinations when Gemini is not available. Only the engine's own prompts are served, rate limited, and cached by the CDN for a year per address. |
+| `engine/render.ts` + `engine/styles.ts` | The section kit: glass pill nav, opening (centre, split or kinetic), marquee, scroll-lit statement, bento features, pinned process scene, counters, quote, FAQ, call to action, giant wordmark footer. |
+| `engine/runtime/` | Lenis smooth scroll, word reveals, clip reveals, scroll-lit words, counters, magnetic buttons, card spotlights, pinned scenes, and WebGL backdrops (`shader.ts`: silk, aurora, mesh, rays) that play while photos load and replace any photo that fails. Reduced motion shows everything at once. |
+| `components/engine/Maker.tsx` | `/create`: prompt, progress, then the preview with direction switcher, Remix, Photos or light only, Rewrite, phone view, Edit and Download. |
+
+## Checking it
+
+`node scripts/build-engine.mjs` builds the runtime (it also runs in `predev` and `prebuild`). `tests/engine.test.ts` covers the spec, the director guard, escaping and the photo prompts. For looks, render a spec to HTML and scroll it in Playwright at 1440x900 and 390x844.

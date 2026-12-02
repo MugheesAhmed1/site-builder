@@ -1,0 +1,62 @@
+import { DIRECTIONS } from "./directions";
+import type { Media, SiteSpec } from "./types";
+
+// Photoreal pictures for a site. Each slot gets a written prompt; /api/image turns it into a
+// picture with Gemini (free tier, on the server) and falls back to Pollinations. The address is
+// the prompt itself, so the same picture is served from the CDN cache every time after the first.
+
+export type Slot = "hero" | "feature" | "detail" | "closing";
+
+const SIZE: Record<Slot, { w: number; h: number; ratio: string }> = {
+  hero: { w: 1600, h: 900, ratio: "16:9" },
+  feature: { w: 1200, h: 1200, ratio: "1:1" },
+  detail: { w: 1200, h: 1200, ratio: "1:1" },
+  closing: { w: 1600, h: 900, ratio: "16:9" },
+};
+
+const STYLE =
+  "Authentic editorial photograph, shot on a full-frame camera with a 35mm lens, natural light, true-to-life colours and materials, subtle film grain, shallow depth of field. Photorealistic, not an illustration, not 3D, not cartoon. No text, no letters, no logos, no watermark.";
+
+/** The prompt for one slot, from what the director wrote about the business and the look. */
+export function slotPrompt(spec: SiteSpec, slot: Slot): string {
+  const d = DIRECTIONS[spec.direction];
+  const light = d.mode === "dark" ? "Low-key, moody lighting with deep shadows and a warm highlight; generous dark negative space in the upper half for a headline." : "Bright, airy, soft daylight; calm composition with clean negative space.";
+  const subject = spec.look.photo;
+  const place = spec.city ? ` in ${spec.city}` : "";
+  const what =
+    slot === "hero"
+      ? `A wide establishing shot for ${spec.brand.name}, a ${subject}${place}.`
+      : slot === "feature"
+        ? `A close, tactile detail shot that shows the work of a ${subject}: hands, tools or materials in use.`
+        : slot === "detail"
+          ? `A quiet still life or interior detail that captures the feeling of a ${subject}.`
+          : `An atmospheric wide shot of people enjoying the result of a ${subject}, seen from behind or at a distance, faces not in focus.`;
+  return `${what} Mood: ${spec.look.mood}. ${light} ${STYLE}`;
+}
+
+export function imageUrl(prompt: string, slot: Slot, seed: number): string {
+  const s = SIZE[slot];
+  const q = new URLSearchParams({ p: prompt, r: s.ratio, w: String(s.w), h: String(s.h), s: String(seed) });
+  return `/api/image?${q.toString()}`;
+}
+
+/** Gives a spec real photographs in every picture slot, keeping any the person chose. */
+export function withPhotos(spec: SiteSpec): SiteSpec {
+  const make = (slot: Slot, alt: string): Media => ({ kind: "image", src: imageUrl(slotPrompt(spec, slot), slot, spec.seed), alt });
+  const keep = (m: Media | undefined) => m && m.kind !== "shader" && !m.src.startsWith("/api/image");
+  return {
+    ...spec,
+    media: {
+      hero: keep(spec.media.hero) ? spec.media.hero : make("hero", `${spec.brand.name}`),
+      feature: keep(spec.media.feature) ? spec.media.feature : make("feature", `The work at ${spec.brand.name}`),
+      gallery: [make("detail", `Inside ${spec.brand.name}`)],
+    },
+  };
+}
+
+/** Takes the pictures out again (the person can choose light and motion only). */
+export function withoutPhotos(spec: SiteSpec): SiteSpec {
+  return { ...spec, media: { hero: { kind: "shader", preset: DIRECTIONS[spec.direction].backdrop }, gallery: [] } };
+}
+
+export const hasPhotos = (spec: SiteSpec) => spec.media.hero.kind === "image";

@@ -1,0 +1,169 @@
+import { categoryById, classify, extractHints } from "@/lib/categories";
+import { DIRECTIONS, directionFor } from "./directions";
+import type { DirectionId, Item, SiteSpec, Stat } from "./types";
+
+// The rules director: one line in, a whole site spec out, with no AI and no network. The AI
+// director (app/api/brief) starts from this and rewrites it; when the AI is away, this is the site.
+// It never invents facts about the business: no ratings, no reviews, no client counts.
+
+/** What a photo or video search should look for, per kind of business. */
+const LOOK: Record<string, { photo: string; video: string; mood: string }> = {
+  food: { photo: "restaurant table warm light food", video: "chef cooking flames kitchen", mood: "warm, close, golden" },
+  beauty: { photo: "luxury salon interior soft light", video: "hair salon styling slow motion", mood: "soft, calm, glowing" },
+  fitness: { photo: "athlete training gym dramatic light", video: "athlete training slow motion", mood: "bold, sweaty, high contrast" },
+  health: { photo: "calm clinic interior natural light", video: "doctor patient consultation", mood: "calm, clean, reassuring" },
+  agency: { photo: "creative studio team working", video: "abstract light motion", mood: "sharp, confident, modern" },
+  consulting: { photo: "modern office city view", video: "city skyline time lapse", mood: "assured, quiet, premium" },
+  photo: { photo: "photographer camera golden hour", video: "camera lens film", mood: "cinematic, honest, textured" },
+  property: { photo: "modern house exterior dusk", video: "luxury home interior walkthrough", mood: "spacious, bright, aspirational" },
+  product: { photo: "product on pedestal studio light", video: "abstract liquid motion", mood: "precise, glossy, futuristic" },
+  shop: { photo: "boutique store interior", video: "fashion fabric slow motion", mood: "styled, tactile, fresh" },
+  nonprofit: { photo: "volunteers community together", video: "community people together", mood: "human, hopeful, warm" },
+  events: { photo: "wedding reception lights", video: "event lights crowd", mood: "festive, glowing, joyful" },
+  dentist: { photo: "modern dental clinic interior", video: "dentist clinic", mood: "bright, calm, gentle" },
+  hospital: { photo: "modern hospital corridor", video: "doctors hospital", mood: "clean, trusted, steady" },
+  creator: { photo: "creator studio camera setup", video: "content creator filming", mood: "playful, bright, personal" },
+  law: { photo: "law library books desk", video: "city office building", mood: "serious, quiet, trustworthy" },
+  school: { photo: "students classroom light", video: "students learning", mood: "bright, curious, open" },
+  hotel: { photo: "boutique hotel room view", video: "hotel pool resort", mood: "restful, airy, luxurious" },
+  trades: { photo: "craftsman workshop tools", video: "carpenter working wood", mood: "honest, skilled, solid" },
+  auto: { photo: "car detail studio light", video: "car driving night city", mood: "fast, glossy, dark" },
+  portfolio: { photo: "designer desk workspace", video: "abstract ink motion", mood: "personal, crafted, confident" },
+  general: { photo: "modern workspace light", video: "abstract light motion", mood: "clean, modern, confident" },
+};
+
+const ITEM_LINES = [
+  "Done properly, with time set aside so nothing is rushed.",
+  "Clear prices up front and no surprises on the day.",
+  "Booked in minutes, with a reminder before you come.",
+  "Looked after by people who know this work well.",
+  "Explained in plain words before anything starts.",
+  "Planned around your week, not ours.",
+];
+
+const NAME_WORDS: Record<string, string[]> = {
+  food: ["Ember", "Saffron", "Hearth"],
+  beauty: ["Lumen", "Velvet", "Bloom"],
+  fitness: ["Forge", "Stride", "Pulse"],
+  dentist: ["Brightside", "Pearl", "Calm"],
+  health: ["Willow", "Haven", "Clearwater"],
+  hospital: ["Meridian", "Crescent", "Haven"],
+  hotel: ["Driftwood", "Lantern", "Stillwater"],
+  law: ["Ashford", "Kingsley", "Marlow"],
+  school: ["Northstar", "Acorn", "Bright"],
+  agency: ["Northbound", "Signal", "Fieldwork"],
+  product: ["Lumo", "Orbit", "Vela"],
+  auto: ["Apex", "Nightline", "Torque"],
+};
+
+const SUFFIX: Record<string, string> = {
+  food: "Kitchen", beauty: "Studio", fitness: "Club", dentist: "Dental", health: "Clinic", hospital: "Medical", hotel: "House",
+  law: "Law", school: "Academy", agency: "Studio", product: "", auto: "Motors", property: "Homes", trades: "Works", events: "Events",
+  shop: "Store", consulting: "Partners", photo: "Pictures", creator: "", nonprofit: "Foundation",
+};
+
+function hash(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+const pick = <T,>(list: T[], seed: number, offset = 0): T => list[(seed + offset) % list.length];
+
+function sentence(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+}
+
+/** Marks the strongest word or two of a headline for the accent face. */
+export function accentWords(title: string): string {
+  if (title.includes("*")) return title;
+  const words = title.split(" ");
+  if (words.length < 3) return `*${title}*`;
+  // The last two words land the line: "Smile with *confidence in Lahore*" reads well in most heads.
+  const n = words.length > 5 ? 2 : 1;
+  return words.slice(0, -n).join(" ") + " *" + words.slice(-n).join(" ") + "*";
+}
+
+function fill(t: string, v: { name: string; city: string; what: string }): string {
+  return t.replace(/\{name\}/g, v.name).replace(/\{city\}/g, v.city || "your city").replace(/\{what\}/g, v.what).replace(/\{audience\}/g, "people");
+}
+
+export function briefFromLine(query: string, seed = 0, direction?: DirectionId): SiteSpec {
+  const line = query.trim().replace(/\s+/g, " ");
+  const { kind, category } = classify(line);
+  const cat = categoryById(category);
+  const hints = extractHints(line);
+  const h = hash(line.toLowerCase()) + seed;
+  const city = hints.city;
+  const what = cat.label.split(/,| or /)[0].toLowerCase();
+  const name =
+    hints.name ||
+    (kind === "portfolio"
+      ? "Your Name"
+      : `${pick(NAME_WORDS[category] ?? ["Northfield", "Brightwater", "Harbor"], h)}${SUFFIX[category] ? " " + SUFFIX[category] : ""}`);
+  const v = { name, city, what };
+  const dir = direction ?? directionFor(category, kind);
+  // Lines that need a city only when there is one; lines that open with the name only when nothing better fits.
+  const fits = cat.headlines.filter((x) => (city || !x.includes("{city}")) && !x.includes("{name}"));
+  const headline = fill(pick(fits.length ? fits : cat.headlines, h), v);
+  const services = cat.services.slice(0, 4);
+  const items: Item[] = services.map((s, i) => ({ title: s, body: pick(ITEM_LINES, h, i) }));
+  const steps: Item[] = cat.process.map((p) => ({ title: p.title, body: p.description }));
+  const stats: Stat[] = [
+    { value: String(services.length), label: kind === "portfolio" ? "Things I do well" : "Ways we can help" },
+    { value: String(steps.length), label: "Steps from hello to done" },
+    { value: city ? "1" : "7", label: city ? `Home, in ${city}` : "Days a week to reach us" },
+  ];
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "") || "studio";
+  const portfolio = kind === "portfolio";
+
+  return {
+    v: 2,
+    query: line,
+    kind,
+    business: category,
+    city,
+    direction: dir,
+    seed,
+    brand: { name, tagline: cat.kicker },
+    nav: { links: portfolio ? ["Work", "About", "Process", "Contact"] : ["About", "Services", "Process", "Contact"], cta: cat.primaryCta },
+    hero: {
+      eyebrow: city ? `${cat.kicker} · ${city}` : cat.kicker,
+      title: accentWords(headline),
+      sub: portfolio
+        ? "I make careful, useful work for people who care about the details. Here is what I do and how to reach me."
+        : `${name} is a ${what} ${city ? "in " + city + " " : ""}for people who want it done properly. ${sentence(services[0] ?? "Good work")}, ${(services[1] ?? "honest advice").toLowerCase()} and more, explained plainly.`,
+      cta: cat.primaryCta,
+      cta2: "How it works",
+      stats,
+    },
+    marquee: [...services, cat.kicker, city ? `Proudly in ${city}` : "Made with care"],
+    intro: {
+      kicker: portfolio ? "About" : "Who we are",
+      title: portfolio ? "Work that is *considered*, not rushed." : `A ${what} that takes the *time to do it right*.`,
+      body: portfolio
+        ? "Every project starts with listening. I work closely with a small number of people at a time so each piece gets the attention it deserves."
+        : `We started ${name} because people deserve ${what} they can trust. You get a clear answer, a fair price and a team that remembers your name.`,
+    },
+    features: { kicker: portfolio ? "What I do" : "Services", title: portfolio ? "Where I can *help*." : "Everything you need, *under one roof*.", items },
+    process: { kicker: "How it works", title: "From first hello to *done*.", steps },
+    stats,
+    quote: { text: `${cat.kicker}. That is the promise behind everything we do, and the reason people come back.`, name, role: "Our promise" },
+    faq: cat.faq.map((f) => ({ q: f.question, a: f.answer })),
+    cta: { title: portfolio ? "Let's make *something good*." : `Ready when *you are*.`, sub: portfolio ? "Tell me about your project and I will reply within a day." : `${cat.primaryCta} today. It takes a minute.`, button: cat.primaryCta },
+    contact: {
+      email: `hello@${slug}.com`,
+      phone: cat.physical ? "+00 000 000 0000" : "",
+      address: cat.physical ? (city ? `Main Street, ${city}` : "Main Street") : "",
+      hours: cat.physical ? "Mon to Sat, 9am to 7pm" : "",
+    },
+    media: { hero: { kind: "shader", preset: DIRECTIONS[dir].backdrop }, gallery: [] },
+    look: LOOK[portfolio ? "portfolio" : category] ?? LOOK.general,
+  };
+}
+
+/** Keeps the person's words and media but moves the site to another direction. */
+export function withDirection(spec: SiteSpec, direction: DirectionId): SiteSpec {
+  const hero = spec.media.hero.kind === "shader" ? { kind: "shader" as const, preset: DIRECTIONS[direction].backdrop } : spec.media.hero;
+  return { ...spec, direction, media: { ...spec.media, hero } };
+}

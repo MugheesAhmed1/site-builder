@@ -1,20 +1,12 @@
 import type { Metadata } from "next";
-import Topbar from "@/components/Topbar";
-import Journey from "@/components/journey/Journey";
+import Maker from "@/components/engine/Maker";
 
 export const metadata: Metadata = {
-  title: "Create your site",
-  description: "Say in one line what you want to build. Answer a few questions, pick a 3D character, get a design system drawn from it and a whole site from the template library, then change every part.",
+  title: "Make your site",
+  description: "Say in one line what your website is for. AI writes every word, shoots real photographs and sets the motion, and you download a finished, animated website.",
 };
 
-// The journey (docs/CHARACTER-JOURNEY.md): idea, questions, character and design, template, studio.
+// The new engine (engine/, docs/ENGINE.md): one line in, a finished site out.
 export default function Page() {
-  return (
-    <>
-      <Topbar />
-      <main className="page jr-page">
-        <Journey />
-      </main>
-    </>
-  );
+  return <Maker />;
 }

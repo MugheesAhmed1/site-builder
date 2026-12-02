@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { accentWords, briefFromLine, withDirection } from "@/engine/brief";
+import { mergeDirector } from "@/engine/director";
+import { DIRECTION_IDS } from "@/engine/directions";
+import { slotPrompt, withPhotos, withoutPhotos } from "@/engine/media";
+import { renderSite, rich } from "@/engine/render";
+
+const LINES = ["A dentist clinic in Islamabad", "An AI startup that reads contracts", "A fire-cooked restaurant in Lahore", "Portfolio for a motion designer", "my bakery Crumb House in Lahore", "x"];
+
+describe("engine", () => {
+  it("writes a whole spec from one line, for any line", () => {
+    for (const line of LINES) {
+      const s = briefFromLine(line);
+      expect(s.v).toBe(2);
+      expect(s.brand.name.length).toBeGreaterThan(1);
+      expect(s.hero.title).toMatch(/\*[^*]+\*/);
+      expect(s.features.items.length).toBeGreaterThanOrEqual(3);
+      expect(s.process.steps.length).toBeGreaterThanOrEqual(2);
+      expect(s.stats).toHaveLength(3);
+    }
+  });
+
+  it("reads the business, name and city", () => {
+    expect(briefFromLine("A dentist clinic in Islamabad").business).toBe("dentist");
+    expect(briefFromLine("A dentist clinic in Islamabad").city).toBe("Islamabad");
+    expect(briefFromLine("my bakery Crumb House in Lahore").brand.name).toBe("Crumb House");
+    expect(briefFromLine("Portfolio for a motion designer").kind).toBe("portfolio");
+  });
+
+  it("renders every direction without leaking markup from the words", () => {
+    const s = briefFromLine("A dentist clinic in Islamabad");
+    s.hero.sub = '<script>alert("x")</script>';
+    for (const d of DIRECTION_IDS) {
+      const html = renderSite(withDirection(s, d), { runtime: "/engine/runtime.js" });
+      expect(html).toContain(`data-dir="${d}"`);
+      expect(html).not.toContain('<script>alert("x")');
+      expect(html).toContain("&lt;script&gt;");
+      expect(html).toContain('<script src="/engine/runtime.js" defer></script>');
+    }
+  });
+
+  it("turns *stars* into the accent face and nothing else", () => {
+    expect(rich("Smile *with care*")).toBe('Smile <em class="acc">with care</em>');
+    expect(rich("<b>*x*</b>")).toBe('&lt;b&gt;<em class="acc">x</em>&lt;/b&gt;');
+    expect(accentWords("Gentle dentistry, clear prices")).toBe("Gentle dentistry, clear *prices*");
+  });
+
+  it("keeps the rules where the AI answer is missing or wrong", () => {
+    const base = briefFromLine("A dentist clinic in Islamabad");
+    const merged = mergeDirector(base, {
+      direction: "nope",
+      business: "spaceship",
+      name: "Pearl Dental — Studio",
+      hero: { title: "Smiles, *without the fear*", sub: "<img src=x onerror=alert(1)>Calm care." },
+      stats: [{ value: "4.9★", label: "Rating" }, { value: "12", label: "Treatments" }],
+      features: { items: [{ title: "One" }] },
+    });
+    expect(merged.direction).toBe(base.direction);
+    expect(merged.business).toBe("dentist");
+    expect(merged.brand.name).toBe("Pearl Dental , Studio");
+    expect(merged.hero.title).toBe("Smiles, *without the fear*");
+    expect(merged.hero.sub).toBe("Calm care.");
+    expect(merged.stats).toEqual(base.stats); // invented or partial stats are refused
+    expect(merged.features.items).toEqual(base.features.items);
+  });
+
+  it("asks for real photographs and can take them away", () => {
+    const s = withPhotos(briefFromLine("A boutique hotel by the sea"));
+    expect(s.media.hero.kind).toBe("image");
+    expect(s.media.hero.kind === "image" && s.media.hero.src).toMatch(/^\/api\/image\?/);
+    expect(slotPrompt(s, "hero")).toMatch(/No text, no letters, no logos, no watermark\.$/);
+    expect(withoutPhotos(s).media.hero.kind).toBe("shader");
+  });
+});
