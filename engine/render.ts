@@ -60,6 +60,13 @@ function media(m: Media | undefined, d: Direction, accent: string, o: RenderOpti
   return `<div class="${cls}"${at}>${canvas(false)}</div>`;
 }
 
+/** Every photograph's licence credit, in one quiet line in the footer. */
+function photoCredits(s: SiteSpec): string {
+  const all = [s.media.hero, s.media.feature, ...s.media.gallery].filter((m): m is Exclude<Media, { kind: "shader" }> => !!m && m.kind !== "shader" && !!m.credit);
+  if (!all.length) return "";
+  return `<span class="credits">${all.map((m) => `<a href="${esc(m.creditUrl ?? "#")}" target="_blank" rel="noopener">${esc(m.credit!)}</a>`).join(" · ")}</span>`;
+}
+
 function credit(m: Media | undefined): string {
   if (!m || m.kind === "shader" || !m.credit) return "";
   return `<a class="credit" href="${esc(m.creditUrl ?? "#")}" target="_blank" rel="noopener">${esc(m.credit)}</a>`;
@@ -272,7 +279,7 @@ ${
     <div><h4>Explore</h4>${s.nav.links.map((l, i) => `<a href="${navHref(l, i)}">${esc(l)}</a>`).join("")}</div>
   </div>
   <div class="wordmark" style="--n:${(Math.max(4, plain(s.brand.name).length) * (d.display.case === "uppercase" ? 1.3 : 1)).toFixed(1)}" aria-hidden="true">${esc(plain(s.brand.name))}</div>
-  <div class="legal"><span>© ${year} ${esc(plain(s.brand.name))}</span><a href="#top">Back to top ↑</a></div>
+  <div class="legal"><span>© ${year} ${esc(plain(s.brand.name))}</span>${photoCredits(s)}<a href="#top">Back to top ↑</a></div>
 </div></footer>
 <script src="${esc(o.runtime)}" defer></script>
 </body>

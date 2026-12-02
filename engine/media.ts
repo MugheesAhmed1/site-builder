@@ -1,8 +1,9 @@
+import { LOOK } from "./brief";
 import { DIRECTIONS } from "./directions";
 import type { Media, SiteSpec } from "./types";
 
-// Photoreal pictures for a site. Each slot gets a written prompt; /api/image turns it into a
-// picture with Gemini (free tier, on the server) and falls back to Pollinations. The address is
+// Real photographs for a site. Each slot gets a written prompt and short search words; /api/image
+// finds a freely licensed photo on Openverse (or makes one with Gemini when that is switched on). The address is
 // the prompt itself, so the same picture is served from the CDN cache every time after the first.
 
 export type Slot = "hero" | "feature" | "detail" | "space" | "closing" | "texture";
@@ -40,15 +41,33 @@ export function slotPrompt(spec: SiteSpec, slot: Slot): string {
   return `${what} Mood: ${spec.look.mood}. ${light} ${STYLE}`;
 }
 
-export function imageUrl(prompt: string, slot: Slot, seed: number): string {
+const SLOTS: Slot[] = ["hero", "feature", "detail", "space", "closing", "texture"];
+
+/** Short search words for a real photograph of the business, when one has to be found, not made. */
+export function searchWords(spec: SiteSpec): string {
+  const base = LOOK[spec.kind === "portfolio" ? "portfolio" : spec.business]?.photo ?? spec.look.photo;
+  return base
+    .replace(/\b(warm|soft|natural|dramatic|studio|golden|light|hour|dusk|view|interior)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .slice(0, 3)
+    .join(" ");
+}
+
+export function imageUrl(prompt: string, slot: Slot, seed: number, words = ""): string {
   const s = SIZE[slot];
   const q = new URLSearchParams({ p: prompt, r: s.ratio, w: String(s.w), h: String(s.h), s: String(seed) });
+  if (words) {
+    q.set("q", words);
+    q.set("k", String(SLOTS.indexOf(slot)));
+  }
   return `/api/image?${q.toString()}`;
 }
 
 /** Gives a spec real photographs in every picture slot, keeping any the person chose. */
 export function withPhotos(spec: SiteSpec): SiteSpec {
-  const make = (slot: Slot, alt: string): Media => ({ kind: "image", src: imageUrl(slotPrompt(spec, slot), slot, spec.seed), alt });
+  const make = (slot: Slot, alt: string): Media => ({ kind: "image", src: imageUrl(slotPrompt(spec, slot), slot, spec.seed, searchWords(spec)), alt });
   const keep = (m: Media | undefined) => m && m.kind !== "shader" && !m.src.startsWith("/api/image");
   return {
     ...spec,

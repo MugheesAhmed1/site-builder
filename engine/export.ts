@@ -17,6 +17,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
     ...spec.media.gallery.map((m, i) => [i, m] as [number, Media]),
   ];
   const media = { ...spec.media, gallery: [...spec.media.gallery] };
+  const credits: string[] = [];
   await Promise.all(
     slots.map(async ([slot, m]) => {
       if (!m || m.kind !== "image") return;
@@ -28,6 +29,15 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
         const path = `images/${typeof slot === "number" ? "photo-" + (slot + 1) : slot}.${ext}`;
         zip.file(path, await res.blob());
         files.set(m.src, "./" + path);
+        // Found photographs carry their licence credit; it goes on the page and in the README.
+        const credit = res.headers.get("x-credit");
+        if (credit && !m.credit) {
+          const withCredit: Media = { ...m, credit, creditUrl: res.headers.get("x-credit-url") ?? undefined };
+          if (typeof slot === "number") media.gallery[slot] = withCredit;
+          else if (slot === "hero") media.hero = withCredit;
+          else media.feature = withCredit;
+          credits.push(`${path}: ${credit}${res.headers.get("x-credit-url") ? " " + res.headers.get("x-credit-url") : ""}`);
+        }
       } catch {
         const fallback: Media = { kind: "shader", preset: "silk" };
         if (typeof slot === "number") media.gallery[slot] = fallback;
@@ -41,7 +51,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   zip.file("index.html", renderSite({ ...spec, media }, { runtime: "./runtime.js", mapSrc: (s) => files.get(s) ?? s }));
   zip.file(
     "README.txt",
-    `${spec.brand.name}\n\nThis folder is your whole website. To put it online for free, drag the folder onto https://app.netlify.com/drop, or upload it to any web host.\nTo change a word, open index.html in a text editor. The motion lives in runtime.js.\n`,
+    `${spec.brand.name}\n\nThis folder is your whole website. To put it online for free, drag the folder onto https://app.netlify.com/drop, or upload it to any web host.\nTo change a word, open index.html in a text editor. The motion lives in runtime.js.\n${credits.length ? "\nPhoto credits (keep these with the site; the licences ask for it):\n" + credits.sort().join("\n") + "\n" : ""}`,
   );
   zip.file("site.json", JSON.stringify(spec, null, 2));
   return { blob: await zip.generateAsync({ type: "blob", compression: "DEFLATE" }), name: slug(spec.brand.name) + ".zip" };
