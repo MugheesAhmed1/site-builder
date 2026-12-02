@@ -55,6 +55,11 @@ function media(m: Media | undefined, d: Direction, accent: string, o: RenderOpti
   // A picture plays its backdrop while it loads, and keeps it if the picture never comes.
   if (m?.kind === "image")
     return `<div class="${cls}"${at}>${canvas(true)}<img src="${src(m.src)}" alt="${esc(m.alt)}" decoding="async" data-drift onload="this.classList.add('ok')" onerror="this.remove()"></div>`;
+  // A 3D object turns over the backdrop; model.js draws it. "center" and "poster" frames keep it off the headline.
+  if (m?.kind === "model") {
+    const frame = d.hero === "center" || d.hero === "poster" ? d.hero : "box";
+    return `<div class="${cls} has-model">${canvas(false)}<canvas class="model" data-model="${src(m.src)}" data-frame="${frame}" role="img" aria-label="${esc(m.alt)}"></canvas></div>`;
+  }
   if (m?.kind === "video")
     return `<div class="${cls}"${at}>${canvas(true)}<video src="${src(m.src)}"${m.poster ? ` poster="${src(m.poster)}"` : ""} autoplay muted loop playsinline aria-label="${esc(m.alt)}" onloadeddata="this.classList.add('ok')" onerror="this.remove()"></video></div>`;
   return `<div class="${cls}"${at}>${canvas(false)}</div>`;

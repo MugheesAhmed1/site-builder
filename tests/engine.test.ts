@@ -4,6 +4,8 @@ import { mergeDirector } from "@/engine/director";
 import { DIRECTION_IDS } from "@/engine/directions";
 import { searchWords, slotPrompt, withPhotos, withoutPhotos } from "@/engine/media";
 import { renderSite, rich } from "@/engine/render";
+import { OBJECTS, nextObject, objectsFor, withObject } from "@/engine/objects";
+import { existsSync } from "node:fs";
 
 const LINES = ["A dentist clinic in Islamabad", "An AI startup that reads contracts", "A fire-cooked restaurant in Lahore", "Portfolio for a motion designer", "my bakery Crumb House in Lahore", "x"];
 
@@ -80,5 +82,17 @@ describe("engine", () => {
     const html = renderSite({ ...s, media: { ...s.media, hero } }, { runtime: "/engine/runtime.js" });
     expect(html).toContain('<span class="credits"><a href="https://example.org/p"');
     expect(html).toContain("Photo: Ana &lt;b&gt; (CC BY)");
+  });
+
+  it("opens on a 3D object that suits the business, and every object file exists", () => {
+    for (const o of OBJECTS) expect(existsSync("public" + o.src), o.src).toBe(true);
+    const shop = withObject(briefFromLine("A sneaker shop in Lahore"));
+    expect(shop.media.hero.kind === "model" && shop.media.hero.id).toBe("shoe-sneaker-001");
+    expect(nextObject(shop).media.hero).not.toEqual(shop.media.hero);
+    expect(objectsFor(shop).length).toBeGreaterThan(3);
+    const html = renderSite(withDirection(shop, "nocturne"), { runtime: "/engine/runtime.js" });
+    expect(html).toContain('data-model="/assets/3d/product/shoe-sneaker-001.glb"');
+    expect(html).toContain('data-frame="center"');
+    expect(html).toContain("3D: Shopify (CC BY 4.0)");
   });
 });

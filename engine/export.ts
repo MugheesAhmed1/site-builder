@@ -20,6 +20,21 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   const credits: string[] = [];
   await Promise.all(
     slots.map(async ([slot, m]) => {
+      if (m?.kind === "model") {
+        // The 3D object travels with the site, with the player that draws it.
+        try {
+          const res = await fetch(m.src);
+          if (!res.ok) throw new Error(String(res.status));
+          const path = `models/${m.id}.glb`;
+          zip.file(path, await res.blob());
+          zip.file("model.js", await (await fetch("/engine/model.js")).text());
+          files.set(m.src, "./" + path);
+          if (m.credit) credits.push(`${path}: ${m.credit}${m.creditUrl ? " " + m.creditUrl : ""}`);
+        } catch {
+          media.hero = { kind: "shader", preset: "silk" };
+        }
+        return;
+      }
       if (!m || m.kind !== "image") return;
       try {
         const res = await fetch(m.src);

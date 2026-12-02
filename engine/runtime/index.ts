@@ -13,9 +13,12 @@ import { backdrop, type Backdrop } from "./shader";
 //   data-hero     sets --hp (0 to 1) as the opening scrolls away
 //   data-pin      a pinned scene: sets --p and switches its steps
 //   data-backdrop a WebGL backdrop (shader.ts)
+//   data-model    a 3D object; loads model.js (three.js) beside this file
 // With reduced motion everything shows at once and nothing moves.
 
 const html = document.documentElement;
+// model.js (three.js and the 3D object) sits next to this file and loads only when needed.
+const here = (document.currentScript as HTMLScriptElement | null)?.src ?? "";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const fine = matchMedia("(pointer: fine)").matches;
 const phone = innerWidth < 760;
@@ -149,6 +152,14 @@ function boot() {
     seen.observe(el);
     b.frame(0, mouse, 0);
   });
+
+  // A 3D object in the opening: fetch three.js only now.
+  if (document.querySelector("canvas[data-model]") && here) {
+    const sc = document.createElement("script");
+    sc.src = here.replace(/runtime\.js(\?.*)?$/, "model.js");
+    sc.async = true;
+    document.body.appendChild(sc);
+  }
 
   // Scroll-linked state
   const hero = document.querySelector<HTMLElement>("[data-hero]");
