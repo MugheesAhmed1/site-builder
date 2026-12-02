@@ -99,6 +99,38 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .hero-kinetic .actions{margin:0}
 @media (max-width:720px){.hero-kinetic .foot{grid-template-columns:1fr}.hero-kinetic .actions{justify-content:flex-start}}
 
+
+/* Hero: poster (atelier, pulse) */
+.hero-poster{justify-content:space-between;color:var(--ink)}
+.hero-poster .media{transform:scale(calc(1.04 + var(--hp,0)*.1))}
+.hero-poster .veil{background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 55%,transparent),transparent 28%,transparent 45%,color-mix(in srgb,var(--bg) 88%,transparent) 82%,var(--bg))}
+.poster-top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding-top:110px}
+.poster-top .kicker{margin:0}
+.poster-top .index{margin:0;font:400 12px/1 var(--f-mono),monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.poster-foot{position:relative;z-index:2;display:grid;grid-template-columns:1.6fr 1fr;gap:clamp(24px,4vw,64px);align-items:end;padding-bottom:clamp(36px,6vw,72px);transform:translateY(calc(var(--hp,0)*-60px))}
+.hero-poster .display{font-size:clamp(52px,9.6vw,168px)}
+.poster-side .actions{justify-content:flex-start;margin-top:26px}
+@media (max-width:820px){.poster-foot{grid-template-columns:1fr}.poster-top{padding-top:96px}}
+
+/* Gallery: photographs slide past while the section is pinned */
+.hscroll{position:relative}
+.hs-stage{position:sticky;top:0;height:100svh;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:clamp(20px,4vh,44px)}
+.hs-head .h2{font-size:clamp(30px,4.2vw,60px)}
+.hs-track{display:flex;gap:clamp(14px,2vw,28px);padding-left:max(var(--gut),calc((100vw - 1240px)/2));width:max-content;transform:translateX(calc(var(--p,0) * -1 * var(--hs-shift,0px)))}
+.hs-card{position:relative;margin:0;width:clamp(260px,38vw,560px);aspect-ratio:4/5;border-radius:var(--r);overflow:hidden;background:var(--surface);flex:none}
+.hs-card:nth-child(2){aspect-ratio:1;align-self:center}
+.hs-card .media img{transform:scale(1.08)}
+.hs-card figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 20px;display:flex;gap:12px;align-items:baseline;color:#fff;font-size:15px;background:linear-gradient(to top,rgba(0,0,0,.55),transparent)}
+.hs-card figcaption b{font:400 12px/1 var(--f-mono),monospace;opacity:.8}
+
+/* Edit mode (the builder's preview only) */
+.editing [data-k]{outline:1px dashed color-mix(in srgb,var(--accent) 70%,transparent);outline-offset:4px;cursor:text;border-radius:2px}
+.editing [data-k]:hover,.editing [data-k]:focus{outline-style:solid;outline-color:var(--accent)}
+.editing [data-slot]{cursor:pointer}
+.editing [data-slot]::after{content:"Change photo";position:absolute;top:14px;left:14px;z-index:5;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.65);color:#fff;font:500 12px/1 var(--f-body),sans-serif}
+.editing .hs-track,.editing .pin-stage{transform:none}
+.editing .hero [data-slot]::after{top:auto;bottom:18px;left:auto;right:var(--gut)}
+
 /* Marquee */
 .marquee{border-block:1px solid var(--line);overflow:hidden;padding:22px 0;-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
 .marquee .track{display:flex;gap:48px;width:max-content;animation:mq 38s linear infinite}
