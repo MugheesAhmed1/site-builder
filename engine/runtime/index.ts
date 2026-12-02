@@ -153,6 +153,10 @@ function boot() {
   // Scroll-linked state
   const hero = document.querySelector<HTMLElement>("[data-hero]");
   const pins = Array.from(document.querySelectorAll<HTMLElement>("[data-pin]"));
+  const rows = Array.from(document.querySelectorAll<HTMLElement>("[data-hscroll]")).map((el) => ({ el, track: el.querySelector<HTMLElement>(".hs-track") }));
+  const measure = () => rows.forEach(({ el, track }) => track && el.style.setProperty("--hs-shift", Math.max(0, track.scrollWidth - innerWidth + 40) + "px"));
+  measure();
+  addEventListener("resize", measure);
   const scrubs = Array.from(document.querySelectorAll<HTMLElement>("[data-scrub]")).map((el) => ({ el, words: Array.from(el.querySelectorAll<HTMLElement>(".w")) }));
   const foot = document.querySelector<HTMLElement>("[data-foot]");
   const nav = document.querySelector<HTMLElement>(".nav");
@@ -171,6 +175,10 @@ function boot() {
       const idx = Math.min(n - 1, Math.floor(p * n * 0.999));
       pin.querySelectorAll(".steps li").forEach((li, i) => li.classList.toggle("on", i === idx));
       pin.querySelectorAll(".slide").forEach((s, i) => s.classList.toggle("on", i === idx));
+    }
+    for (const { el } of rows) {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--p", Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - vh))).toFixed(4));
     }
     for (const { el, words } of scrubs) {
       const r = el.getBoundingClientRect();
@@ -216,10 +224,50 @@ function boot() {
   if (fonts?.ready) Promise.race([fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(() => requestAnimationFrame(go));
   else go();
 
-  // The builder's preview can ask for a fresh layout pass.
-  addEventListener("message", (e) => {
-    if (e.data && e.data.type === "engine-refresh") onScroll();
+  // The builder's preview: a fresh layout pass, and edit mode, where words are typed in place and
+  // photographs are swapped with a click. Edits go back to the builder as spec paths.
+  const toText = (el: HTMLElement) => {
+    const c = el.cloneNode(true) as HTMLElement;
+    c.querySelectorAll("em.acc").forEach((em) => em.replaceWith("*" + (em.textContent ?? "") + "*"));
+    return (c.textContent ?? "").replace(/\s+/g, " ").replace(/\*\s*\*/g, "").trim();
+  };
+  const post = (msg: unknown) => parent !== window && parent.postMessage(msg, "*");
+  const setEditing = (on: boolean) => {
+    html.classList.toggle("editing", on);
+    document.querySelectorAll<HTMLElement>("[data-k]").forEach((el) => {
+      if (on) el.setAttribute("contenteditable", "true");
+      else el.removeAttribute("contenteditable");
+    });
+    if (on) {
+      document.querySelectorAll("[data-split],[data-reveal],[data-clip]").forEach((el) => el.classList.add("in"));
+      scrubs.forEach(({ words }) => words.forEach((w) => w.classList.add("on")));
+    }
+  };
+  document.addEventListener("input", (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-k]");
+    if (el && html.classList.contains("editing")) post({ type: "engine-text", key: el.dataset.k, value: toText(el) });
   });
+  document.addEventListener("click", (e) => {
+    if (!html.classList.contains("editing")) return;
+    const t = e.target as HTMLElement;
+    if (t.closest("a")) e.preventDefault();
+    const slot = t.closest<HTMLElement>("[data-slot]");
+    if (slot && !t.closest("[data-k]")) post({ type: "engine-photo", slot: slot.dataset.slot });
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.target as HTMLElement).closest?.("[data-k]")) {
+      e.preventDefault();
+      (e.target as HTMLElement).blur();
+    }
+  });
+  addEventListener("message", (e) => {
+    if (!e.data) return;
+    if (e.data.type === "engine-refresh") onScroll();
+    if (e.data.type === "engine-edit") setEditing(!!e.data.on);
+    if (e.data.type === "engine-scroll") scrollTo(0, Number(e.data.y) || 0);
+  });
+  addEventListener("scroll", () => post({ type: "engine-at", y: scrollY }), { passive: true });
+  post({ type: "engine-ready" });
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

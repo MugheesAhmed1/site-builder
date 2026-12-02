@@ -5,13 +5,15 @@ import type { Media, SiteSpec } from "./types";
 // picture with Gemini (free tier, on the server) and falls back to Pollinations. The address is
 // the prompt itself, so the same picture is served from the CDN cache every time after the first.
 
-export type Slot = "hero" | "feature" | "detail" | "closing";
+export type Slot = "hero" | "feature" | "detail" | "space" | "closing" | "texture";
 
 const SIZE: Record<Slot, { w: number; h: number; ratio: string }> = {
   hero: { w: 1600, h: 900, ratio: "16:9" },
   feature: { w: 1200, h: 1200, ratio: "1:1" },
   detail: { w: 1200, h: 1200, ratio: "1:1" },
   closing: { w: 1600, h: 900, ratio: "16:9" },
+  space: { w: 1200, h: 1500, ratio: "4:5" },
+  texture: { w: 1200, h: 1500, ratio: "4:5" },
 };
 
 const STYLE =
@@ -30,7 +32,11 @@ export function slotPrompt(spec: SiteSpec, slot: Slot): string {
         ? `A close, tactile detail shot that shows the work of a ${subject}: hands, tools or materials in use.`
         : slot === "detail"
           ? `A quiet still life or interior detail that captures the feeling of a ${subject}.`
-          : `An atmospheric wide shot of people enjoying the result of a ${subject}, seen from behind or at a distance, faces not in focus.`;
+          : slot === "space"
+            ? `The place itself: the room, counter, studio or setting of a ${subject}, shot as an architectural interior with depth.`
+            : slot === "texture"
+              ? `An abstract close-up of the materials and textures of a ${subject}, beautiful enough to frame.`
+              : `An atmospheric wide shot of people enjoying the result of a ${subject}, seen from behind or at a distance, faces not in focus.`;
   return `${what} Mood: ${spec.look.mood}. ${light} ${STYLE}`;
 }
 
@@ -49,7 +55,7 @@ export function withPhotos(spec: SiteSpec): SiteSpec {
     media: {
       hero: keep(spec.media.hero) ? spec.media.hero : make("hero", `${spec.brand.name}`),
       feature: keep(spec.media.feature) ? spec.media.feature : make("feature", `The work at ${spec.brand.name}`),
-      gallery: [make("detail", `Inside ${spec.brand.name}`)],
+      gallery: [make("detail", `Inside ${spec.brand.name}`), make("space", `The space at ${spec.brand.name}`), make("closing", `People at ${spec.brand.name}`), make("texture", `Details at ${spec.brand.name}`)],
     },
   };
 }

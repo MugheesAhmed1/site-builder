@@ -17,7 +17,7 @@ export interface Direction {
   backdrop: BackdropId;
   /** Backdrop colours, darkest first. */
   glow: [string, string, string];
-  hero: "center" | "split" | "kinetic";
+  hero: "center" | "split" | "kinetic" | "poster";
   radius: number;
 }
 
@@ -98,6 +98,82 @@ export const DIRECTIONS: Record<DirectionId, Direction> = {
     hero: "kinetic",
     radius: 0,
   },
+  atelier: {
+    id: "atelier",
+    name: "Atelier",
+    note: "Quiet luxury for hotels, homes and fashion",
+    mode: "dark",
+    fonts: {
+      display: "Cormorant Garamond",
+      accent: "Cormorant Garamond",
+      body: "Manrope",
+      mono: "JetBrains Mono",
+      google: "family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400",
+    },
+    display: { weight: 400, tracking: "-0.02em", leading: 0.95, case: "none" },
+    colors: { bg: "#0e1612", surface: "#16201b", ink: "#efe8d8", muted: "#a5a594", line: "rgba(239,232,216,.12)", accents: ["#c9a45c", "#d8b4a0", "#9fb8a0", "#e6d3a3"] },
+    backdrop: "silk",
+    glow: ["#0b120e", "#1f3328", "#c9a45c"],
+    hero: "poster",
+    radius: 2,
+  },
+  mono: {
+    id: "mono",
+    name: "Mono",
+    note: "Swiss and exact, for firms and advisers",
+    mode: "light",
+    fonts: {
+      display: "Inter Tight",
+      accent: "Instrument Serif",
+      body: "Inter",
+      mono: "JetBrains Mono",
+      google: "family=Inter+Tight:wght@500;600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400",
+    },
+    display: { weight: 600, tracking: "-0.055em", leading: 0.92, case: "none" },
+    colors: { bg: "#fafaf8", surface: "#efefeb", ink: "#0a0a0a", muted: "#666660", line: "rgba(10,10,10,.12)", accents: ["#2448ff", "#ff5a1f", "#0a0a0a", "#0f8a5f"] },
+    backdrop: "mesh",
+    glow: ["#f4f4f0", "#dfe3f5", "#2448ff"],
+    hero: "center",
+    radius: 6,
+  },
+  bloom: {
+    id: "bloom",
+    name: "Bloom",
+    note: "Soft, warm and friendly, for care and learning",
+    mode: "light",
+    fonts: {
+      display: "Bricolage Grotesque",
+      accent: "Instrument Serif",
+      body: "Inter",
+      mono: "JetBrains Mono",
+      google: "family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400",
+    },
+    display: { weight: 600, tracking: "-0.04em", leading: 0.95, case: "none" },
+    colors: { bg: "#fbf3ee", surface: "#f5e6de", ink: "#2a1a17", muted: "#7f6a64", line: "rgba(42,26,23,.12)", accents: ["#ef6f53", "#7a63f0", "#2f9e7a", "#e5a33a"] },
+    backdrop: "mesh",
+    glow: ["#fbefe8", "#f7cfc0", "#ef6f53"],
+    hero: "split",
+    radius: 28,
+  },
+  pulse: {
+    id: "pulse",
+    name: "Pulse",
+    note: "Loud and electric, for sport, nights and events",
+    mode: "dark",
+    fonts: {
+      display: "Anton",
+      accent: "Instrument Serif",
+      body: "Inter",
+      mono: "JetBrains Mono",
+      google: "family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400",
+    },
+    display: { weight: 400, tracking: "-0.01em", leading: 0.9, case: "uppercase" },
+    colors: { bg: "#080808", surface: "#121212", ink: "#f4f4f0", muted: "#8f8f8a", line: "rgba(255,255,255,.1)", accents: ["#c6ff3d", "#ff3d6e", "#3dd9ff", "#ffb03d"] },
+    backdrop: "rays",
+    glow: ["#050505", "#1a1a1a", "#c6ff3d"],
+    hero: "poster",
+    radius: 0,
+  },
 };
 
 export const DIRECTION_IDS = Object.keys(DIRECTIONS) as DirectionId[];
@@ -105,9 +181,13 @@ export const DIRECTION_IDS = Object.keys(DIRECTIONS) as DirectionId[];
 /** The direction that fits a kind of business best, before the AI or the person says otherwise. */
 export function directionFor(business: string, kind: "website" | "portfolio"): DirectionId {
   if (kind === "portfolio") return "studio";
-  if (["food", "hotel", "beauty", "dentist", "health", "hospital", "property", "law", "school", "nonprofit", "consulting"].includes(business)) return "editorial";
-  if (["fitness", "events", "creator", "photo", "shop"].includes(business)) return "studio";
-  if (["product", "agency"].includes(business)) return "aurora";
+  if (["hotel", "property"].includes(business)) return "atelier";
+  if (["law", "consulting", "agency", "trades"].includes(business)) return "mono";
+  if (["beauty", "school", "creator", "nonprofit"].includes(business)) return "bloom";
+  if (["fitness", "events"].includes(business)) return "pulse";
+  if (["food", "dentist", "health", "hospital"].includes(business)) return "editorial";
+  if (["photo", "shop"].includes(business)) return "studio";
+  if (business === "product") return "aurora";
   return "nocturne";
 }
 

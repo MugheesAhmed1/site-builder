@@ -3,7 +3,7 @@
 // it into one HTML page; engine/runtime brings that page to life. The builder's preview and the
 // download are the same HTML, so what you see is what you ship.
 
-export type DirectionId = "nocturne" | "aurora" | "editorial" | "studio";
+export type DirectionId = "nocturne" | "aurora" | "editorial" | "studio" | "atelier" | "mono" | "bloom" | "pulse";
 
 /** A WebGL backdrop drawn by engine/runtime/shader.ts. No files, no licences, instant. */
 export type BackdropId = "silk" | "aurora" | "mesh" | "rays";

@@ -21,7 +21,7 @@ const KEY = "engine:site:v1";
 
 type Phase = "idle" | "working" | "ready";
 
-function Stage() {
+export function Stage() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -61,6 +61,39 @@ function save(spec: SiteSpec | null) {
   }
 }
 
+/** Sets one value inside the spec by its path ("features.items.0.title"). */
+function setPath(spec: SiteSpec, path: string, value: string): SiteSpec {
+  const next = JSON.parse(JSON.stringify(spec)) as Record<string, unknown>;
+  const keys = path.split(".");
+  let at: Record<string, unknown> = next;
+  for (const k of keys.slice(0, -1)) {
+    if (at[k] === undefined || typeof at[k] !== "object") return spec;
+    at = at[k] as Record<string, unknown>;
+  }
+  at[keys[keys.length - 1]] = value.slice(0, 400);
+  const out = next as unknown as SiteSpec;
+  if (path === "brand.name") out.quote.name = value;
+  return out;
+}
+
+/** A photo from the person's device, scaled to at most 1600 px and saved as JPEG. */
+async function shrink(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export default function Maker() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [line, setLine] = useState("");
@@ -69,6 +102,7 @@ export default function Maker() {
   const [source, setSource] = useState("");
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [editing, setEditing] = useState(false);
+  const [details, setDetails] = useState(false);
   const [busy, setBusy] = useState("");
   const [origin, setOrigin] = useState("");
 
@@ -104,6 +138,7 @@ export default function Maker() {
     setPhase("working");
     setStep(0);
     setEditing(false);
+    scrollY.current = 0;
     const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 1100);
     let next = briefFromLine(q, seed);
     let src = "rules";
@@ -134,12 +169,66 @@ export default function Maker() {
 
   const html = useMemo(() => (spec && origin ? renderSite(spec, { runtime: origin + "/engine/runtime.js", origin }) : ""), [spec, origin]);
 
-  // Text edits re-render the frame; wait until typing pauses.
+  // Words typed in the drawer re-render the frame once typing pauses. Words typed in the page
+  // itself are already on screen, so they change the spec without a re-render.
   const [frameHtml, setFrameHtml] = useState("");
+  const silent = useRef(false);
   useEffect(() => {
-    const t = setTimeout(() => setFrameHtml(html), editing ? 450 : 0);
+    if (silent.current) {
+      silent.current = false;
+      return;
+    }
+    const t = setTimeout(() => setFrameHtml(html), details ? 450 : 0);
     return () => clearTimeout(t);
-  }, [html, editing]);
+  }, [html, details]);
+
+  const frame = useRef<HTMLIFrameElement>(null);
+  const scrollY = useRef(0);
+  const photoSlot = useRef("");
+  const fileInput = useRef<HTMLInputElement>(null);
+  const specRef = useRef(spec);
+  specRef.current = spec;
+  const editingRef = useRef(editing);
+  editingRef.current = editing;
+
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow || !e.data) return;
+      const m = e.data as { type: string; key?: string; value?: string; slot?: string; y?: number };
+      if (m.type === "engine-ready") {
+        frame.current?.contentWindow?.postMessage({ type: "engine-scroll", y: scrollY.current }, "*");
+        if (editingRef.current) frame.current?.contentWindow?.postMessage({ type: "engine-edit", on: true }, "*");
+      }
+      if (m.type === "engine-at") scrollY.current = m.y ?? 0;
+      if (m.type === "engine-text" && m.key && typeof m.value === "string" && specRef.current) {
+        silent.current = true;
+        update(setPath(specRef.current, m.key, m.value));
+      }
+      if (m.type === "engine-photo" && m.slot) {
+        photoSlot.current = m.slot;
+        fileInput.current?.click();
+      }
+    };
+    addEventListener("message", on);
+    return () => removeEventListener("message", on);
+  }, []);
+
+  useEffect(() => {
+    frame.current?.contentWindow?.postMessage({ type: "engine-edit", on: editing }, "*");
+  }, [editing]);
+
+  const putPhoto = async (file: File) => {
+    const s = specRef.current;
+    if (!s || !file.type.startsWith("image/")) return;
+    const src = await shrink(file);
+    const m = { kind: "image" as const, src, alt: s.brand.name };
+    const slot = photoSlot.current;
+    const media = { ...s.media, gallery: [...s.media.gallery] };
+    if (slot === "hero") media.hero = m;
+    else if (slot === "feature") media.feature = m;
+    else if (slot.startsWith("gallery.")) media.gallery[Number(slot.split(".")[1])] = m;
+    update({ ...s, media });
+  };
 
   const download = async () => {
     if (!spec) return;
@@ -256,8 +345,11 @@ export default function Maker() {
           <button className={device === "phone" ? "on" : ""} onClick={() => setDevice(device === "phone" ? "desktop" : "phone")}>
             {device === "phone" ? "Desktop" : "Phone"}
           </button>
-          <button className={editing ? "on" : ""} onClick={() => setEditing(!editing)}>
-            Edit
+          <button className={editing ? "on" : ""} onClick={() => setEditing(!editing)} aria-pressed={editing}>
+            {editing ? "Done editing" : "Edit text"}
+          </button>
+          <button className={details ? "on" : ""} onClick={() => setDetails(!details)} title="Name, contact details and colour">
+            Details
           </button>
           <button className="mk-primary" onClick={download} disabled={!!busy}>
             {busy || "Download"}
@@ -266,9 +358,11 @@ export default function Maker() {
       </header>
       <div className="mk-body">
         <div className={`mk-frame ${device}`}>
-          <iframe title={`${spec.brand.name} preview`} srcDoc={frameHtml} sandbox="allow-scripts allow-popups" />
+          <iframe ref={frame} title={`${spec.brand.name} preview`} srcDoc={frameHtml} sandbox="allow-scripts allow-popups" />
+          <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putPhoto(f); e.target.value = ""; }} />
+          {editing && <p className="mk-hint">Click any words to type over them. Click a photo to use your own.</p>}
         </div>
-        {editing && (
+        {details && (
           <aside className="mk-edit" aria-label="Edit your site">
             <p className="mk-note">{source === "gemini" ? "Written by the AI director." : "Written by the rules (the AI was not available)."} Put *stars* around words to set them in the accent face.</p>
             {field("Name", spec.brand.name, (v) => ({ ...spec, brand: { ...spec.brand, name: v }, quote: { ...spec.quote, name: v } }))}
