@@ -56,12 +56,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .media canvas,.media img,.media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .js .media img,.js .media video{opacity:0;transition:opacity 1.4s var(--ease)}
 .js .media img.ok,.js .media video.ok{opacity:1}
+.media canvas.model{opacity:0;transition:opacity 1.6s var(--ease),transform 1.6s var(--ease);transform:translateY(4%) scale(.96)}
+.media canvas.model.ok{opacity:1;transform:none}
+.has-model::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(transparent,var(--bg));pointer-events:none;opacity:.55}
 .veil{position:absolute;inset:0;pointer-events:none}
 .legal .credits{flex:1 1 100%;order:3;font-size:11px;opacity:.6;line-height:1.6}.legal .credits a{color:inherit}
 .credit{position:absolute;right:var(--gut);bottom:14px;z-index:3;font:400 11px/1 var(--f-mono),monospace;color:var(--muted);opacity:.7}
 
 /* Hero: centre (nocturne, aurora) */
 .hero-center .media{transform:scale(calc(1 + var(--hp,0)*.12));transform-origin:50% 40%;filter:blur(calc(var(--hp,0)*8px))}
+.hero-center .media.has-model{transform:none;filter:none}
 .hero-center .veil{background:radial-gradient(120% 80% at 50% 40%,transparent 0,color-mix(in srgb,var(--bg) 35%,transparent) 55%,var(--bg) 100%),linear-gradient(to bottom,color-mix(in srgb,var(--bg) 40%,transparent),transparent 30%,transparent 60%,var(--bg))}
 .hero-center .inner{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:140px var(--gut) 40px;transform:translateY(calc(var(--hp,0)*-80px));opacity:calc(1 - var(--hp,0)*1.3)}
 .hero-center .display{font-size:clamp(46px,8.4vw,132px);max-width:14ch}

@@ -116,15 +116,6 @@ async function gemini(prompt: string, ratio: string, key: string): Promise<{ byt
 // After Google says the key has no image quota, skip it for a while instead of asking per picture.
 let geminiResting = 0;
 
-const SLOT_OFFSET: Record<string, number> = {
-  "16:9": 0,
-  "1:1": 2,
-  "4:5": 4,
-  "3:4": 4,
-  "9:16": 6,
-  "4:3": 1,
-};
-
 interface Found {
   bytes: ArrayBuffer;
   type: string;
@@ -144,11 +135,12 @@ type Hit = {
 const searches = new Map<string, { at: number; hits: Hit[] }>();
 
 /** A real photograph from Openverse (Flickr, Wikimedia and other open collections). */
-async function openverse(words: string, ratio: string, seed: number, pick: number): Promise<Found | null> {
-  const aspect = ratio === "16:9" || ratio === "4:3" ? "wide" : ratio === "1:1" ? "square" : "tall";
+async function openverse(words: string, seed: number, pick: number): Promise<Found | null> {
+  // One search per site (no shape filter), and each slot takes its own place in the answer, so no
+  // photograph appears twice on a page. The frames crop to shape.
   const tries = [words, words.split(" ").slice(0, 2).join(" ")].filter((w, i, a) => w && a.indexOf(w) === i);
   for (const q of tries) {
-    for (const a of [aspect, ""]) {
+    for (const a of [""]) {
       try {
         const id = q + "|" + a;
         const kept = searches.get(id);
@@ -175,7 +167,7 @@ async function openverse(words: string, ratio: string, seed: number, pick: numbe
         }
         const good = hits.filter((r) => (r.width ?? 0) >= 900 && !/\.(gif|svg|tiff?)($|\?)/i.test(r.url));
         for (let i = 0; i < Math.min(4, good.length); i++) {
-          const r = good[(seed * 3 + pick + i) % good.length];
+          const r = good[(seed * 6 + pick + i * 6) % good.length];
           try {
             const img = await fetch(r.url, {
               signal: AbortSignal.timeout(15_000),
@@ -260,7 +252,7 @@ export async function GET(req: Request) {
     .trim()
     .slice(0, 60);
   if (words.length >= 3) {
-    const o = await openverse(words, ratio, seed, (SLOT_OFFSET[ratio] ?? 0) + Number(u.searchParams.get("k") ?? 0));
+    const o = await openverse(words, seed, Number(u.searchParams.get("k") ?? 0));
     if (o)
       return new Response(o.bytes, {
         headers: {

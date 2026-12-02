@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { briefFromLine, withDirection } from "@/engine/brief";
 import { DIRECTIONS, DIRECTION_IDS } from "@/engine/directions";
 import { buildZip } from "@/engine/export";
-import { hasPhotos, withPhotos, withoutPhotos } from "@/engine/media";
+import { hasPhotos, searchWords, withPhotos, withoutPhotos } from "@/engine/media";
+import { hasObject, nextObject, objectsFor, withObject } from "@/engine/objects";
 import { renderSite } from "@/engine/render";
 import { backdrop } from "@/engine/runtime/shader";
 import type { DirectionId, SiteSpec } from "@/engine/types";
@@ -20,6 +21,21 @@ const STEPS = ["Reading your idea", "Writing every word", "Choosing the art dire
 const KEY = "engine:site:v1";
 
 type Phase = "idle" | "working" | "ready";
+
+const OBJECT_FIRST = new Set(["product", "shop", "auto", "agency", "portfolio", "general"]);
+
+/** Real stock footage for the opening (/api/video, Pexels), or null when none is found or video is off. */
+async function withVideo(spec: SiteSpec, pick = 0): Promise<SiteSpec | null> {
+  try {
+    const res = await fetch(`/api/video?json=1&q=${encodeURIComponent(searchWords(spec))}&s=${spec.seed + pick}`);
+    if (!res.ok) return null;
+    const v = (await res.json()) as { src?: string; poster?: string; credit?: string; creditUrl?: string };
+    if (!v.src) return null;
+    return { ...spec, media: { ...spec.media, hero: { kind: "video", src: v.src, poster: v.poster, alt: spec.brand.name, credit: v.credit, creditUrl: v.creditUrl } } };
+  } catch {
+    return null;
+  }
+}
 
 export function Stage() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -105,6 +121,19 @@ export default function Maker() {
   const [details, setDetails] = useState(false);
   const [busy, setBusy] = useState("");
   const [origin, setOrigin] = useState("");
+  // Whether stock video is switched on (a PEXELS_API_KEY on the server), and which clip is showing.
+  const [videoOn, setVideoOn] = useState(false);
+  const videoPick = useRef(0);
+  const videoOnRef = useRef(false);
+  useEffect(() => {
+    fetch("/api/video?status=1")
+      .then((r) => r.json())
+      .then((d) => {
+        setVideoOn(!!d?.on);
+        videoOnRef.current = !!d?.on;
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setOrigin(location.origin);
@@ -153,6 +182,10 @@ export default function Maker() {
       /* offline: the rules site stands */
     }
     next = withPhotos(next);
+    // Businesses that sell a thing, or sell ideas, open on a turning 3D object; the rest on a photo.
+    // The rest open on real footage when video is switched on.
+    if (OBJECT_FIRST.has(next.kind === "portfolio" ? "portfolio" : next.business)) next = withObject(next);
+    else if (videoOnRef.current) next = (await withVideo(next)) ?? next;
     await new Promise((r) => setTimeout(r, 900));
     clearInterval(timer);
     setStep(STEPS.length);
@@ -338,6 +371,32 @@ export default function Maker() {
           <button onClick={() => set((s) => (hasPhotos(s) ? withoutPhotos(s) : withPhotos(s)))} title="Photographs or light only">
             {hasPhotos(spec) ? "Light only" : "Photos"}
           </button>
+          <button className={hasObject(spec) ? "on" : ""} onClick={() => set((s) => (hasObject(s) ? withPhotos({ ...s, media: { ...s.media, hero: { kind: "shader", preset: DIRECTIONS[s.direction].backdrop } } }) : withObject(s)))} title="Open on a turning 3D object">
+            3D
+          </button>
+          {videoOn && (
+            <button
+              className={spec.media.hero.kind === "video" ? "on" : ""}
+              disabled={busy === "video"}
+              title="Open on real video footage"
+              onClick={async () => {
+                if (spec.media.hero.kind === "video") {
+                  videoPick.current += 1;
+                } else videoPick.current = 0;
+                setBusy("video");
+                const n = await withVideo(spec, videoPick.current);
+                setBusy("");
+                if (n) set(() => n);
+              }}
+            >
+              {spec.media.hero.kind === "video" ? "Next video" : "Video"}
+            </button>
+          )}
+          {hasObject(spec) && objectsFor(spec).length > 1 && (
+            <button onClick={() => set(nextObject)} title="Show the next 3D object">
+              Next object
+            </button>
+          )}
           <button onClick={() => make(spec.query, spec.seed + 7)} title="Ask the AI to write it again">
             Rewrite
           </button>

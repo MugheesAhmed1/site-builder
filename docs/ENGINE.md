@@ -38,3 +38,9 @@ one line
 ## Photos
 
 `/api/image` finds real, freely licensed photographs on Openverse (Flickr, Wikimedia and other open collections) from short search words (`q`, from `searchWords` in `engine/media.ts`); each slot picks a different result. Credits come back in `x-credit` / `x-credit-url`, and the download puts them in the footer and the README. The Gemini key's free tier has no image quota, so Gemini images are off unless `GEMINI_IMAGES=on` (paid key). Pollinations is the last resort.
+
+## 3D objects and video
+
+`engine/objects.ts` lists hand-picked realistic models from the cleared library (`public/assets/3d`, licences in `library/assets/manifest.json`) and which suit each business. Shops, products, car businesses, agencies, portfolios and general sites open on a turning 3D object; the toolbar has **3D** and **Next object**. The page gets `<canvas data-model>`; `runtime.js` then loads `public/engine/model.js` (three.js, built from `engine/runtime/model.ts`), so pages without an object never load three.js. The object sits in studio light, turns, leans toward the pointer and turns further on scroll. Downloads carry `model.js` and the GLB, with CC BY credits in the footer and README.
+
+`/api/video` finds real stock footage on Pexels for the opening. It is off until a free `PEXELS_API_KEY` is set on the server; then other businesses open on video and the toolbar shows **Video** / **Next video**. Clips stay on Pexels' CDN and carry their credit.

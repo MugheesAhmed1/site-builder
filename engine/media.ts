@@ -61,6 +61,7 @@ export function imageUrl(prompt: string, slot: Slot, seed: number, words = ""): 
   if (words) {
     q.set("q", words);
     q.set("k", String(SLOTS.indexOf(slot)));
+    q.set("v", "2");
   }
   return `/api/image?${q.toString()}`;
 }
@@ -68,7 +69,7 @@ export function imageUrl(prompt: string, slot: Slot, seed: number, words = ""): 
 /** Gives a spec real photographs in every picture slot, keeping any the person chose. */
 export function withPhotos(spec: SiteSpec): SiteSpec {
   const make = (slot: Slot, alt: string): Media => ({ kind: "image", src: imageUrl(slotPrompt(spec, slot), slot, spec.seed, searchWords(spec)), alt });
-  const keep = (m: Media | undefined) => m && m.kind !== "shader" && !m.src.startsWith("/api/image");
+  const keep = (m: Media | undefined) => m && m.kind !== "shader" && (m.kind === "model" || !m.src.startsWith("/api/image"));
   return {
     ...spec,
     media: {
@@ -84,4 +85,4 @@ export function withoutPhotos(spec: SiteSpec): SiteSpec {
   return { ...spec, media: { hero: { kind: "shader", preset: DIRECTIONS[spec.direction].backdrop }, gallery: [] } };
 }
 
-export const hasPhotos = (spec: SiteSpec) => spec.media.hero.kind === "image";
+export const hasPhotos = (spec: SiteSpec) => spec.media.hero.kind === "image" || spec.media.gallery.some((m) => m.kind === "image");

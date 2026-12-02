@@ -12,7 +12,9 @@ export type BackdropId = "silk" | "aurora" | "mesh" | "rays";
 export type Media =
   | { kind: "shader"; preset: BackdropId }
   | { kind: "image"; src: string; alt: string; credit?: string; creditUrl?: string }
-  | { kind: "video"; src: string; poster?: string; alt: string; credit?: string; creditUrl?: string };
+  | { kind: "video"; src: string; poster?: string; alt: string; credit?: string; creditUrl?: string }
+  /** A 3D object (a GLB from public/assets/3d) turning over a light backdrop. */
+  | { kind: "model"; id: string; src: string; alt: string; credit?: string; creditUrl?: string };
 
 export interface Stat {
   value: string; // "12", "4.9", "98%": numbers count up, anything else shows as written
