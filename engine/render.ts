@@ -236,7 +236,7 @@ ${
     <div><h4>Contact</h4>${s.contact.email ? `<a href="mailto:${esc(s.contact.email)}">${esc(s.contact.email)}</a>` : ""}${s.contact.phone ? `<a href="tel:${esc(s.contact.phone.replace(/[^+\d]/g, ""))}">${esc(s.contact.phone)}</a>` : ""}</div>
     <div><h4>Explore</h4>${s.nav.links.map((l, i) => `<a href="${navHref(l, i)}">${esc(l)}</a>`).join("")}</div>
   </div>
-  <div class="wordmark" style="--n:${Math.max(4, plain(s.brand.name).length)}" aria-hidden="true">${esc(plain(s.brand.name))}</div>
+  <div class="wordmark" style="--n:${(Math.max(4, plain(s.brand.name).length) * (d.display.case === "uppercase" ? 1.3 : 1)).toFixed(1)}" aria-hidden="true">${esc(plain(s.brand.name))}</div>
   <div class="legal"><span>© ${year} ${esc(plain(s.brand.name))}</span><a href="#top">Back to top ↑</a></div>
 </div></footer>
 <script src="${esc(o.runtime)}" defer></script>

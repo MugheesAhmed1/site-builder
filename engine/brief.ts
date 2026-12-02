@@ -32,6 +32,29 @@ const LOOK: Record<string, { photo: string; video: string; mood: string }> = {
   general: { photo: "modern workspace light", video: "abstract light motion", mood: "clean, modern, confident" },
 };
 
+/** The noun for the business in a sentence ("a dental clinic", "an app"). */
+const WHAT: Record<string, string> = {
+  food: "kitchen", beauty: "salon", fitness: "gym", health: "clinic", agency: "studio", consulting: "practice", photo: "studio",
+  property: "agency", product: "product", shop: "shop", nonprofit: "charity", events: "events team", dentist: "dental clinic",
+  hospital: "hospital", creator: "channel", law: "law firm", school: "school", hotel: "hotel", trades: "workshop", auto: "garage",
+};
+
+/** Better defaults where the category's own list is only placeholders. */
+const SERVICES: Record<string, string[]> = {
+  product: ["Set up in minutes", "Works with your tools", "Private by design", "Help from real people"],
+  general: ["Clear advice", "Careful work", "Fair prices", "Support afterwards"],
+  portfolio: ["Strategy", "Design", "Motion", "Build"],
+};
+
+/** Headlines where the category's own lines read badly on their own. */
+const HEADLINES: Record<string, string[]> = {
+  product: ["Less busywork. *More done.*", "The boring part, *handled*", "Work that *runs itself*"],
+  general: ["Good work, *done properly*", "Clear answers, *fair prices*", "Made with *real care*"],
+  portfolio: ["Design with a *point of view*", "Careful work, *made to last*", "Ideas, made *visible*"],
+};
+
+const an = (w: string) => (/^[aeiou]/i.test(w) ? "an " : "a ") + w;
+
 const ITEM_LINES = [
   "Done properly, with time set aside so nothing is rushed.",
   "Clear prices up front and no surprises on the day.",
@@ -70,6 +93,10 @@ function hash(s: string): number {
 
 const pick = <T,>(list: T[], seed: number, offset = 0): T => list[(seed + offset) % list.length];
 
+function sentenceStart(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 function sentence(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 }
@@ -90,12 +117,18 @@ function fill(t: string, v: { name: string; city: string; what: string }): strin
 
 export function briefFromLine(query: string, seed = 0, direction?: DirectionId): SiteSpec {
   const line = query.trim().replace(/\s+/g, " ");
-  const { kind, category } = classify(line);
+  const guess = classify(line);
+  // "boutique hotel" is a hotel, whatever the longer keyword says.
+  const { kind, category } = guess.kind === "website" && /\b(hotel|resort|guest ?house|inn)\b/i.test(line) ? { ...guess, category: "hotel" } : guess;
   const cat = categoryById(category);
   const hints = extractHints(line);
   const h = hash(line.toLowerCase()) + seed;
   const city = hints.city;
-  const what = cat.label.split(/,| or /)[0].toLowerCase();
+  // The owner's own word for the business when they used one ("bakery", "dentist"), else ours.
+  const lower = " " + line.toLowerCase() + " ";
+  const said = kind === "portfolio" ? undefined : [...cat.keywords].sort((a, b) => b.length - a.length).find((k) => lower.includes(" " + k + " ") || lower.includes(" " + k + ","));
+  const NOUNS = /^(bakery|cafe|café|restaurant|bistro|pizzeria|dentist|salon|spa|barber|gym|studio|clinic|hotel|school|academy|agency|garage|bookshop|boutique|florist|law firm|charity|startup|app)$/;
+  const what = said && NOUNS.test(said) ? said : WHAT[category] ?? (kind === "portfolio" ? "studio" : "business");
   const name =
     hints.name ||
     (kind === "portfolio"
@@ -104,9 +137,10 @@ export function briefFromLine(query: string, seed = 0, direction?: DirectionId):
   const v = { name, city, what };
   const dir = direction ?? directionFor(category, kind);
   // Lines that need a city only when there is one; lines that open with the name only when nothing better fits.
-  const fits = cat.headlines.filter((x) => (city || !x.includes("{city}")) && !x.includes("{name}"));
-  const headline = fill(pick(fits.length ? fits : cat.headlines, h), v);
-  const services = cat.services.slice(0, 4);
+  const own = HEADLINES[kind === "portfolio" ? "portfolio" : category];
+  const fits = own ?? cat.headlines.filter((x) => (city || !x.includes("{city}")) && !x.includes("{name}"));
+  const headline = sentenceStart(fill(pick(fits.length ? fits : cat.headlines, h), v));
+  const services = (SERVICES[kind === "portfolio" ? "portfolio" : category] ?? cat.services).slice(0, 4);
   const items: Item[] = services.map((s, i) => ({ title: s, body: pick(ITEM_LINES, h, i) }));
   const steps: Item[] = cat.process.map((p) => ({ title: p.title, body: p.description }));
   const stats: Stat[] = [
@@ -132,7 +166,7 @@ export function briefFromLine(query: string, seed = 0, direction?: DirectionId):
       title: accentWords(headline),
       sub: portfolio
         ? "I make careful, useful work for people who care about the details. Here is what I do and how to reach me."
-        : `${name} is a ${what} ${city ? "in " + city + " " : ""}for people who want it done properly. ${sentence(services[0] ?? "Good work")}, ${(services[1] ?? "honest advice").toLowerCase()} and more, explained plainly.`,
+        : `${name} is ${an(what)} ${city ? "in " + city + " " : ""}for people who want it done properly. ${sentence(services[0] ?? "Good work")}, ${(services[1] ?? "honest advice").toLowerCase()} and more, explained plainly.`,
       cta: cat.primaryCta,
       cta2: "How it works",
       stats,
@@ -140,10 +174,10 @@ export function briefFromLine(query: string, seed = 0, direction?: DirectionId):
     marquee: [...services, cat.kicker, city ? `Proudly in ${city}` : "Made with care"],
     intro: {
       kicker: portfolio ? "About" : "Who we are",
-      title: portfolio ? "Work that is *considered*, not rushed." : `A ${what} that takes the *time to do it right*.`,
+      title: portfolio ? "Work that is *considered*, not rushed." : `${sentenceStart(an(what))} that takes the *time to do it right*.`,
       body: portfolio
         ? "Every project starts with listening. I work closely with a small number of people at a time so each piece gets the attention it deserves."
-        : `We started ${name} because people deserve ${what} they can trust. You get a clear answer, a fair price and a team that remembers your name.`,
+        : `We started ${name} because people deserve ${an(what)} they can trust. You get a clear answer, a fair price and a team that remembers your name.`,
     },
     features: { kicker: portfolio ? "What I do" : "Services", title: portfolio ? "Where I can *help*." : "Everything you need, *under one roof*.", items },
     process: { kicker: "How it works", title: "From first hello to *done*.", steps },
