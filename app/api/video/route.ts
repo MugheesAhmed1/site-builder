@@ -78,7 +78,12 @@ async function pixabay(words: string, key: string): Promise<PixabayHit[]> {
   const qs = new URLSearchParams({ key, q: words, video_type: "film", safesearch: "true", per_page: "20" });
   const res = await fetch("https://pixabay.com/api/videos/?" + qs, { signal: AbortSignal.timeout(12_000) });
   if (!res.ok) return [];
-  const hits = (((await res.json()) as { hits?: PixabayHit[] }).hits ?? []).filter((h) => h.duration >= 5 && h.duration <= 40 && pixabayFile(h));
+  // Sharpest first: clips with a 1280-wide rendition that fits one response, then 960, then the
+  // rest; short clips (they loop and scrub better) before long ones.
+  const score = (h: PixabayHit) => (pixabayFile(h)?.width ?? 0) - (h.duration > 25 ? 400 : 0);
+  const hits = (((await res.json()) as { hits?: PixabayHit[] }).hits ?? [])
+    .filter((h) => h.duration >= 4 && h.duration <= 60 && pixabayFile(h))
+    .sort((a, b) => score(b) - score(a));
   if (searches.size > 200) searches.clear();
   searches.set(id, { at: Date.now(), hits } as unknown as { at: number; hits: PexelsVideo[] });
   return hits;
