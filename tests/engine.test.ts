@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { accentWords, briefFromLine, withDirection } from "@/engine/brief";
 import { mergeDirector } from "@/engine/director";
 import { DIRECTION_IDS } from "@/engine/directions";
-import { slotPrompt, withPhotos, withoutPhotos } from "@/engine/media";
+import { searchWords, slotPrompt, withPhotos, withoutPhotos } from "@/engine/media";
 import { renderSite, rich } from "@/engine/render";
 
 const LINES = ["A dentist clinic in Islamabad", "An AI startup that reads contracts", "A fire-cooked restaurant in Lahore", "Portfolio for a motion designer", "my bakery Crumb House in Lahore", "x"];
@@ -70,5 +70,15 @@ describe("engine", () => {
     expect(s.media.hero.kind === "image" && s.media.hero.src).toMatch(/^\/api\/image\?/);
     expect(slotPrompt(s, "hero")).toMatch(/No text, no letters, no logos, no watermark\.$/);
     expect(withoutPhotos(s).media.hero.kind).toBe("shader");
+  });
+
+  it("gives found photos short search words and credits them in the footer", () => {
+    const s = withPhotos(briefFromLine("A dentist clinic in Islamabad"));
+    expect(searchWords(s)).toBe("modern dental clinic");
+    expect(s.media.hero.kind === "image" && new URL(s.media.hero.src, "http://x").searchParams.get("q")).toBe("modern dental clinic");
+    const hero = { ...s.media.hero, credit: "Photo: Ana <b> (CC BY)", creditUrl: "https://example.org/p" } as typeof s.media.hero;
+    const html = renderSite({ ...s, media: { ...s.media, hero } }, { runtime: "/engine/runtime.js" });
+    expect(html).toContain('<span class="credits"><a href="https://example.org/p"');
+    expect(html).toContain("Photo: Ana &lt;b&gt; (CC BY)");
   });
 });

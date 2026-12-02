@@ -7,7 +7,7 @@ import type { DirectionId, Item, SiteSpec, Stat } from "./types";
 // It never invents facts about the business: no ratings, no reviews, no client counts.
 
 /** What a photo or video search should look for, per kind of business. */
-const LOOK: Record<string, { photo: string; video: string; mood: string }> = {
+export const LOOK: Record<string, { photo: string; video: string; mood: string }> = {
   food: { photo: "restaurant table warm light food", video: "chef cooking flames kitchen", mood: "warm, close, golden" },
   beauty: { photo: "luxury salon interior soft light", video: "hair salon styling slow motion", mood: "soft, calm, glowing" },
   fitness: { photo: "athlete training gym dramatic light", video: "athlete training slow motion", mood: "bold, sweaty, high contrast" },

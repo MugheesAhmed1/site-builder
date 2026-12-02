@@ -57,6 +57,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .js .media img,.js .media video{opacity:0;transition:opacity 1.4s var(--ease)}
 .js .media img.ok,.js .media video.ok{opacity:1}
 .veil{position:absolute;inset:0;pointer-events:none}
+.legal .credits{flex:1 1 100%;order:3;font-size:11px;opacity:.6;line-height:1.6}.legal .credits a{color:inherit}
 .credit{position:absolute;right:var(--gut);bottom:14px;z-index:3;font:400 11px/1 var(--f-mono),monospace;color:var(--muted);opacity:.7}
 
 /* Hero: centre (nocturne, aurora) */
@@ -238,7 +239,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .foot-grid p,.foot-grid a{margin:0 0 8px;display:block;color:color-mix(in srgb,var(--ink) 80%,transparent)}
 .foot-grid a:hover{color:var(--accent)}
 .wordmark{font:var(--d-weight) min(330px,calc(150vw / var(--n,8)),calc(1900px / var(--n,8)))/.8 var(--f-display),sans-serif;letter-spacing:-.06em;text-transform:var(--d-case);white-space:nowrap;text-align:center;margin:60px 0 -0.12em;background:linear-gradient(to bottom,var(--ink),color-mix(in srgb,var(--ink) 0%,transparent) 92%);-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateY(calc((1 - var(--fp,1))*30%))}
-.legal{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--line);padding:18px 0 22px;font-size:12px;color:var(--muted)}
+.legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;border-top:1px solid var(--line);padding:18px 0 22px;font-size:12px;color:var(--muted)}
 @media (max-width:820px){.foot-grid{grid-template-columns:1fr 1fr}}
 
 /* Film grain over everything, very light */

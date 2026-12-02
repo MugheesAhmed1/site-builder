@@ -34,3 +34,7 @@ one line
 ## Checking it
 
 `node scripts/build-engine.mjs` builds the runtime (it also runs in `predev` and `prebuild`). `tests/engine.test.ts` covers the spec, the director guard, escaping and the photo prompts. For looks, render a spec to HTML and scroll it in Playwright at 1440x900 and 390x844.
+
+## Photos
+
+`/api/image` finds real, freely licensed photographs on Openverse (Flickr, Wikimedia and other open collections) from short search words (`q`, from `searchWords` in `engine/media.ts`); each slot picks a different result. Credits come back in `x-credit` / `x-credit-url`, and the download puts them in the footer and the README. The Gemini key's free tier has no image quota, so Gemini images are off unless `GEMINI_IMAGES=on` (paid key). Pollinations is the last resort.
