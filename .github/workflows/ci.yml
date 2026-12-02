@@ -23,7 +23,7 @@ jobs:
         run: npm run typecheck
       - name: Tests
         run: npm test
-      - name: Build (also builds the ready-to-host site kit)
+      - name: Build (also bundles the page runtime)
         run: npm run build
       # What ships (the builder and downloaded sites) must have no known high problems.
       - name: Dependencies with known problems

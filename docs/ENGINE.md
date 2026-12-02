@@ -1,6 +1,6 @@
 # The engine (2026-12 revamp)
 
-One line in, a finished, animated site out. This replaces the template, film and character engines step by step; until the old ones are removed they stay reachable at `/create/classic`.
+One line in, a finished, animated site out. It replaced the template, film and character engines, which were removed in December 2026 (they are in git history).
 
 Why it exists: the audit of 2026-12-02 found that the builder poured every business into one formula (a low-poly 3D model in a gradient room) and that the AI only filled word slots. motionsites.ai pages are art-directed one by one, lead with real photography or film, and are written per page. The engine works the same way.
 
@@ -41,7 +41,7 @@ one line
 
 ## 3D objects and video
 
-`engine/objects.ts` lists hand-picked realistic models from the cleared library (`public/assets/3d`, licences in `library/assets/manifest.json`) and which suit each business. Shops, products, car businesses, agencies, portfolios and general sites open on a turning 3D object; the toolbar has **3D** and **Next object**. The page gets `<canvas data-model>`; `runtime.js` then loads `public/engine/model.js` (three.js, built from `engine/runtime/model.ts`), so pages without an object never load three.js. The object sits in studio light, turns, leans toward the pointer and turns further on scroll. Downloads carry `model.js` and the GLB, with CC BY credits in the footer and README.
+`engine/objects.ts` lists hand-picked realistic models from the cleared library (`public/assets/3d`, licences in `docs/assets/3d-licences.json`) and which suit each business. Shops, products, car businesses, agencies, portfolios and general sites open on a turning 3D object; the toolbar has **3D** and **Next object**. The page gets `<canvas data-model>`; `runtime.js` then loads `public/engine/model.js` (three.js, built from `engine/runtime/model.ts`), so pages without an object never load three.js. The object sits in studio light, turns, leans toward the pointer and turns further on scroll. Downloads carry `model.js` and the GLB, with CC BY credits in the footer and README.
 
 `/api/video` finds real stock footage for the opening on Pexels (`PEXELS_API_KEY`) or Pixabay (`PIXABAY_API_KEY`), both free keys set only in Vercel. It is off until one is set; then other businesses open on video and the toolbar shows **Video** / **Next video**. Pexels clips play from Pexels' CDN; Pixabay clips (no hotlinking allowed) are passed through `/api/video?file=` once, in a rendition under 4.3 MB, and cached for a year. Every clip carries its credit, and downloads include Pixabay clips as `videos/hero.mp4`.
 

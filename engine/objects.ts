@@ -1,7 +1,7 @@
 import type { Media, SiteSpec } from "./types";
 
 // 3D hero objects: a hand-picked set of realistic models from the cleared asset library
-// (public/assets/3d, licences in library/assets/manifest.json). The engine picks one that suits the
+// (public/assets/3d, licences in docs/assets/3d-licences.json). The engine picks one that suits the
 // business; the person can turn through the others. Low-poly game props are left out on purpose:
 // they read as cartoons next to real photographs.
 
