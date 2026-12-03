@@ -1,3 +1,5 @@
+import type { LayoutId } from "./layouts";
+
 // The site spec: everything one generated site says and shows, as plain data.
 // The AI director (app/api/brief) or the rules (engine/brief.ts) write it; engine/render.ts turns
 // it into one HTML page; engine/runtime brings that page to life. The builder's preview and the
@@ -39,6 +41,8 @@ export interface SiteSpec {
   business: string;
   city: string;
   direction: DirectionId;
+  /** The page structure (engine/layouts.ts): the opening and the order of the sections. */
+  layout?: LayoutId;
   /** Picks the remix: alternate accent, wording and layout details. */
   seed: number;
   /** Overrides the direction's accent colour. */

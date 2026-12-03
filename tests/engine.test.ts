@@ -3,7 +3,8 @@ import { accentWords, briefFromLine, withDirection } from "@/engine/brief";
 import { mergeDirector } from "@/engine/director";
 import { DIRECTION_IDS } from "@/engine/directions";
 import { footageWords, searchWords, slotPrompt, withPhotos, withoutPhotos } from "@/engine/media";
-import { renderSite, rich } from "@/engine/render";
+import { LAYOUTS, LAYOUT_IDS, layoutFor } from "@/engine/layouts";
+import { layoutOf, renderSite, rich } from "@/engine/render";
 import { OBJECTS, nextObject, objectsFor, withObject } from "@/engine/objects";
 import { existsSync } from "node:fs";
 
@@ -97,7 +98,7 @@ describe("engine", () => {
   });
 
   it("renders a scroll film when the site has one, with footage words per business", () => {
-    const s = briefFromLine("A restaurant in Lahore");
+    const s = { ...briefFromLine("A restaurant in Lahore"), layout: "cinema" as const };
     expect(footageWords(s, 0)).toBe("chef cooking");
     expect(footageWords(s, 3)).toBe("chef cooking");
     expect(renderSite(s, { runtime: "/r.js" })).not.toContain("data-vfilm");
@@ -118,5 +119,45 @@ describe("engine", () => {
         // ignores </span> while a div is open), as it once did in the kinetic opening.
         expect(h1).not.toContain("<div");
       }
+  });
+
+  it("renders all 14 layouts whole: one headline, every link lands, no id twice", () => {
+    expect(LAYOUT_IDS.length).toBeGreaterThanOrEqual(14);
+    const base = briefFromLine("A boutique hotel by the sea in Cape Town");
+    const img = (src: string) => ({ kind: "image" as const, src, alt: "a", credit: "Photo: A", creditUrl: "#" });
+    const clip = { kind: "video" as const, src: "/clip.mp4", alt: "a", credit: "Video: A on Pixabay", creditUrl: "#" };
+    for (const layout of LAYOUT_IDS)
+      for (const hero of [clip, img("/a.jpg"), { kind: "shader" as const, preset: "rays" as const }]) {
+        const s = { ...base, layout, media: { hero, feature: img("/b.jpg"), gallery: [img("/c.jpg"), img("/d.jpg"), img("/e.jpg")], film: clip } };
+        const html = renderSite(s, { runtime: "/r.js" });
+        expect(html).toContain(`data-layout="${layout}"`);
+        expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+        expect(html.slice(html.indexOf("<h1"), html.indexOf("</h1>"))).not.toContain("<div");
+        expect(html).not.toMatch(/undefined|NaN|\[object/);
+        const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+        expect(new Set(ids).size).toBe(ids.length);
+        for (const [, href] of html.matchAll(/href="#([^"]*)"/g)) expect(href === "" || ids.includes(href)).toBe(true);
+        // Each section the layout lists is on the page, in its order.
+        const order = LAYOUTS[layout].sections.map((x) => ({ intro: 'id="intro"', film: "data-vfilm", bento: 'class="bento"', rows: 'class="rows"', sticky: "data-sticky", gallery: "data-hscroll", process: 'id="process"', stats: 'id="numbers"', quote: 'id="voices"', faq: 'id="faq"', cta: 'id="contact"', marquee: 'class="marquee"' })[x]);
+        const at = order.map((m) => html.indexOf(m, html.indexOf("</header>")));
+        expect(at.every((x) => x > 0)).toBe(true);
+        expect([...at].sort((a, b) => a - b)).toEqual(at);
+      }
+  });
+
+  it("gives two sites for the same trade different layouts, and keeps a chosen one", () => {
+    const lines = ["Sweet bakery in Lahore", "A sourdough bakery in Karachi", "Family bakery and cafe", "Cupcake bakery for parties", "Bakery with vegan cakes", "Old town bakery in Multan"];
+    const seen = new Set(lines.map((l) => briefFromLine(l).layout));
+    expect(seen.size).toBeGreaterThanOrEqual(3);
+    expect(layoutFor("food", "website", 0)).toBe("portal");
+    const s = { ...briefFromLine("A dentist clinic in Islamabad"), layout: "ticker" as const };
+    expect(layoutOf(withDirection(s, "studio"))).toBe("ticker");
+    // A saved site from before layouts still opens on one that suits it.
+    const { layout: _gone, ...old } = s;
+    void _gone;
+    expect(LAYOUT_IDS).toContain(layoutOf(old));
+    // The AI moving the site to another business moves it to a layout that suits that business.
+    const merged = mergeDirector(briefFromLine("A dentist clinic in Islamabad"), { business: "fitness" });
+    expect(["billboard", "reel", "ticker", "columns", "chapters"]).toContain(merged.layout);
   });
 });

@@ -120,17 +120,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (max-width:720px){.hero-kinetic .foot{grid-template-columns:1fr}.hero-kinetic .actions{justify-content:flex-start}}
 
 
-/* Hero: cinema (any direction, when the opening is footage). Light text on a dark scrim, always. */
-.hero-cinema{--ink:#fff;--bg:#0a0a0b;--muted:rgba(255,255,255,.72);--line:rgba(255,255,255,.16);--line-strong:rgba(255,255,255,.3);--acc-ink:color-mix(in srgb,var(--accent) 65%,#fff);color:#fff;background:#0a0a0b;justify-content:flex-end}
+/* Hero: cinema. Full-screen footage, the headline low and to the left (tokens from .on-media). */
+.hero-cinema{justify-content:flex-end}
 .hero-cinema .media{transform:scale(calc(1.02 + var(--hp,0)*.12));transform-origin:50% 60%}
 .hero-cinema .veil{background:linear-gradient(to bottom,rgba(0,0,0,.5),rgba(0,0,0,.08) 26%,rgba(0,0,0,.2) 45%,rgba(0,0,0,.75) 82%,rgba(0,0,0,.88)),radial-gradient(90% 70% at 20% 85%,rgba(0,0,0,.35),transparent 70%)}
 .cine{position:relative;z-index:2;padding:150px 0 clamp(40px,7vw,84px);transform:translateY(calc(var(--hp,0)*-70px));opacity:calc(1 - var(--hp,0)*1.2)}
 .hero-cinema .pill{margin-bottom:26px}
 .hero-cinema .display{font-size:clamp(48px,8.8vw,150px);max-width:15ch}
 .cine-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(20px,4vw,64px);align-items:end;margin-top:clamp(24px,3vw,40px);padding-top:24px;border-top:1px solid var(--line)}
-.cine-foot .lead{margin:0;max-width:52ch;color:rgba(255,255,255,.82)}
+.cine-foot .lead{margin:0;max-width:52ch}
 .cine-foot .actions{margin:0;justify-content:flex-end}
-.hero-cinema .credit{color:rgba(255,255,255,.55)}
 @media (max-width:820px){.cine-foot{grid-template-columns:1fr}.cine-foot .actions{justify-content:flex-start}.cine{padding-top:120px}}
 
 /* Hero: poster (atelier, pulse) */

@@ -7,9 +7,11 @@ import { DIRECTIONS, DIRECTION_IDS } from "@/engine/directions";
 import { buildZip } from "@/engine/export";
 import { footageWords, hasPhotos, withPhotos, withoutPhotos } from "@/engine/media";
 import { hasObject, nextObject, objectsFor, withObject } from "@/engine/objects";
-import { renderSite } from "@/engine/render";
+import { LAYOUTS, LAYOUT_IDS, type LayoutId } from "@/engine/layouts";
+import { layoutOf, renderSite } from "@/engine/render";
 import { backdrop } from "@/engine/runtime/shader";
 import type { DirectionId, Media, SiteSpec } from "@/engine/types";
+import { LayoutIcon } from "./LayoutIcon";
 import "./maker.css";
 
 // /create: one line in, a finished site out. The AI director writes the words and picks the art
@@ -131,6 +133,7 @@ export default function Maker() {
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [editing, setEditing] = useState(false);
   const [details, setDetails] = useState(false);
+  const [layouts, setLayouts] = useState(false);
   const [busy, setBusy] = useState("");
   const [origin, setOrigin] = useState("");
   // Whether stock video is switched on (a PEXELS_API_KEY on the server), and which clip is showing.
@@ -190,7 +193,7 @@ export default function Maker() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const make = useCallback(async (text: string, seed = 0) => {
+  const make = useCallback(async (text: string, seed = 0, keepLayout?: LayoutId) => {
     const q = text.trim();
     if (q.length < 3) return;
     setPhase("working");
@@ -210,6 +213,7 @@ export default function Maker() {
     } catch {
       /* offline: the rules site stands */
     }
+    if (keepLayout) next = { ...next, layout: keepLayout };
     next = withPhotos(next);
     // Video first: every site opens on real footage when video is switched on. Without a clip,
     // businesses that sell a thing (or ideas) open on a turning 3D object, the rest on a photo.
@@ -255,6 +259,7 @@ export default function Maker() {
   const [liveId, setLiveId] = useState(0);
   const liveRef = useRef(0);
   const lookOf = useRef(new Map<number, string>());
+  const layoutOfBuf = useRef(new Map<number, string>());
   const bufId = useRef(0);
   const frames = useRef(new Map<number, HTMLIFrameElement>());
   const liveWin = () => frames.current.get(liveRef.current)?.contentWindow ?? null;
@@ -262,6 +267,7 @@ export default function Maker() {
     if (!frameHtml) return;
     const id = ++bufId.current;
     lookOf.current.set(id, specRef.current?.direction ?? "");
+    layoutOfBuf.current.set(id, specRef.current ? layoutOf(specRef.current) : "");
     setBufs((b) => [...b.filter((x) => x.id === liveRef.current), { id, html: frameHtml }]);
   }, [frameHtml]);
   const promote = useRef((id: number) => {
@@ -289,7 +295,10 @@ export default function Maker() {
       if (m.type === "engine-ready") {
         const first = liveRef.current === 0;
         const newLook = lookOf.current.get(id) !== lookOf.current.get(liveRef.current);
-        win.postMessage({ type: "engine-scroll", y: scrollY.current, instant: !first && !(newLook && scrollY.current < 40) }, "*");
+        // Another layout is another page: it starts at the top and plays its opening.
+        const newLayout = !first && layoutOfBuf.current.get(id) !== layoutOfBuf.current.get(liveRef.current);
+        if (newLayout) scrollY.current = 0;
+        win.postMessage({ type: "engine-scroll", y: scrollY.current, instant: !first && !newLayout && !(newLook && scrollY.current < 40) }, "*");
         if (editingRef.current) win.postMessage({ type: "engine-edit", on: true }, "*");
         // In case the page never says it has painted.
         setTimeout(() => promote.current(id), 1400);
@@ -426,6 +435,9 @@ export default function Maker() {
           ))}
         </div>
         <div className="mk-tools">
+          <button className={`mk-keep${layouts ? " on" : ""}`} onClick={() => setLayouts(!layouts)} aria-expanded={layouts} aria-controls="mk-layouts">
+            Layout
+          </button>
           <button onClick={() => set((s) => { const n = { ...s, seed: s.seed + 1, accent: undefined }; return hasPhotos(s) ? withPhotos(n) : n; })} title="New accent colour and photographs">
             Remix
           </button>
@@ -482,7 +494,7 @@ export default function Maker() {
               Next object
             </button>
           )}
-          <button onClick={() => make(spec.query, spec.seed + 7)} title="Ask the AI to write it again">
+          <button onClick={() => make(spec.query, spec.seed + 7, spec.layout)} title="Ask the AI to write it again">
             Rewrite
           </button>
           <span className="mk-sep" />
@@ -500,6 +512,19 @@ export default function Maker() {
           </button>
         </div>
       </header>
+      {layouts && (
+        <div className="mk-layouts" id="mk-layouts" role="radiogroup" aria-label="Page layout">
+          {LAYOUT_IDS.map((id) => {
+            const on = layoutOf(spec) === id;
+            return (
+              <button key={id} role="radio" aria-checked={on} className={on ? "on" : ""} onClick={() => set((s) => ({ ...s, layout: id }))} title={LAYOUTS[id].note}>
+                <LayoutIcon id={id} />
+                <span>{LAYOUTS[id].name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="mk-body">
         <div className={`mk-frame ${device}`}>
           <div className="mk-screen">
