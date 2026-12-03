@@ -74,7 +74,7 @@ export interface SiteSpec {
   faq: { q: string; a: string }[];
   cta: { title: string; sub: string; button: string };
   contact: { email: string; phone: string; address: string; hours: string };
-  /** `film`: a clip whose time follows the scroll in a pinned section (engine/runtime: data-vfilm). */
+  /** `film`: a clip that plays in a pinned section while the scroll moves its story on (engine/runtime: data-vfilm). */
   media: { hero: Media; feature?: Media; gallery: Media[]; film?: Media };
   /** What the media provider looks for, written by the director. */
   look: { photo: string; video: string; mood: string };

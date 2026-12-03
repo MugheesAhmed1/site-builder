@@ -21,7 +21,7 @@ import { backdrop, type Backdrop } from "./shader";
 //   data-hscroll  a pinned row that slides sideways: sets --p
 //   data-backdrop a WebGL backdrop (shader.ts)
 //   data-model    a 3D object; loads model.js (three.js) beside this file
-//   data-vfilm    a pinned clip whose time follows the scroll (film.ts)
+//   data-vfilm    a pinned clip that plays by itself; the scroll moves its words and camera (film.ts)
 //   .marquee      runs on its own and speeds up (and turns round) with the scroll
 // With reduced motion everything shows at once and nothing moves.
 //
