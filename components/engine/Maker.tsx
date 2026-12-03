@@ -138,14 +138,20 @@ export default function Maker() {
   const videoPick = useRef(0);
   const filmPick = useRef(1);
   const videoOnRef = useRef(false);
-  useEffect(() => {
-    fetch("/api/video?status=1")
+  // Asked once; make() waits for the answer, so a line sent from the home page still gets footage.
+  const videoStatus = useRef<Promise<boolean> | null>(null);
+  const footageOn = () =>
+    (videoStatus.current ??= fetch("/api/video?status=1")
       .then((r) => r.json())
       .then((d) => {
         setVideoOn(!!d?.on);
         videoOnRef.current = !!d?.on;
+        return !!d?.on;
       })
-      .catch(() => {});
+      .catch(() => false));
+  useEffect(() => {
+    footageOn();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -166,6 +172,16 @@ export default function Maker() {
           setSpec(s);
           setLine(s.query);
           setPhase("ready");
+          // A site saved before footage was switched on gets its clips now (once).
+          if (!s.footage)
+            footageOn().then(async (on) => {
+              if (!on) return;
+              let n: SiteSpec = { ...s, footage: true };
+              if (n.media.hero.kind !== "video") n = (await withVideo(n)) ?? n;
+              if (!n.media.film) n = await withFilm(n);
+              setSpec(n);
+              save(n);
+            });
         }
       }
     } catch {
@@ -195,12 +211,14 @@ export default function Maker() {
       /* offline: the rules site stands */
     }
     next = withPhotos(next);
-    // Businesses that sell a thing, or sell ideas, open on a turning 3D object; the rest on a photo.
-    // The rest open on real footage when video is switched on.
-    if (OBJECT_FIRST.has(next.kind === "portfolio" ? "portfolio" : next.business)) next = withObject(next);
-    else if (videoOnRef.current) next = (await withVideo(next)) ?? next;
+    // Video first: every site opens on real footage when video is switched on. Without a clip,
+    // businesses that sell a thing (or ideas) open on a turning 3D object, the rest on a photo.
+    const on = await footageOn();
+    const clip = on ? await withVideo(next) : null;
+    if (clip) next = clip;
+    else if (OBJECT_FIRST.has(next.kind === "portfolio" ? "portfolio" : next.business)) next = withObject(next);
     // Every site gets a scroll film when footage is available.
-    if (videoOnRef.current) next = await withFilm(next);
+    if (on) next = { ...(await withFilm(next)), footage: true };
     await new Promise((r) => setTimeout(r, 900));
     clearInterval(timer);
     setStep(STEPS.length);

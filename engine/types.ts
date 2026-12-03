@@ -30,6 +30,8 @@ export interface Item {
 
 export interface SiteSpec {
   v: 2;
+  /** Set once the maker has tried footage for this site (hero clip and scroll film). */
+  footage?: boolean;
   /** The one line the person typed. */
   query: string;
   kind: "website" | "portfolio";

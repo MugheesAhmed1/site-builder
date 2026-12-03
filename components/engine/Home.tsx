@@ -29,6 +29,32 @@ function Reveal({ children, className = "", delay = 0 }: { children: React.React
   );
 }
 
+// The opening plays real footage (the same /api/video the sites use), over the light while it loads.
+const REELS = ["city lights night aerial", "ocean waves sunset", "coffee pouring slow motion", "mountains clouds aerial", "neon city rain", "forest light fog"];
+
+function Reel() {
+  const [clip, setClip] = useState<{ src: string; credit?: string; creditUrl?: string } | null>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const pick = Math.floor(Math.random() * REELS.length);
+    fetch(`/api/video?json=1&q=${encodeURIComponent(REELS[pick])}&s=${pick}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v) => v?.src && setClip(v))
+      .catch(() => {});
+  }, []);
+  if (!clip) return null;
+  return (
+    <>
+      <video className={`hm-reel ${ready ? "ok" : ""}`} src={clip.src} autoPlay muted loop playsInline aria-hidden="true" onLoadedData={() => setReady(true)} />
+      {clip.credit && (
+        <a className="hm-credit" href={clip.creditUrl} target="_blank" rel="noopener">
+          {clip.credit}
+        </a>
+      )}
+    </>
+  );
+}
+
 export default function Home() {
   const router = useRouter();
   const [line, setLine] = useState("");
@@ -38,7 +64,8 @@ export default function Home() {
     <div className="hm">
       <section className="hm-hero">
         <Stage />
-        <div className="mk-veil" />
+        <Reel />
+        <div className="mk-veil hm-veil" />
         <header className="mk-top">
           <Link href="/" className="mk-logo">
             <span className="mk-mark">S</span>Site Builder
@@ -60,7 +87,7 @@ export default function Home() {
             <br />
             <em>Get a site that moves.</em>
           </h1>
-          <p className="mk-sub">AI writes every word, shoots real photographs and sets the motion. You get a finished, art-directed website in under a minute.</p>
+          <p className="mk-sub">AI writes every word, finds real footage and photographs, and sets the motion. You get a finished, art-directed website in under a minute.</p>
           <form
             className="mk-form"
             onSubmit={(e) => {
@@ -119,7 +146,7 @@ export default function Home() {
         <div className="hm-steps">
           {[
             ["01", "Say what it is for", "A dentist in Islamabad, a gym in Karachi, a portfolio. One line is enough."],
-            ["02", "The AI makes it", "It writes every word, picks the art direction and shoots real photographs for your business."],
+            ["02", "The AI makes it", "It writes every word, picks the art direction and finds real video and photographs for your business."],
             ["03", "Make it yours", "Click any words to change them, swap any photo, switch the look, then download your site."],
           ].map(([n, t, b], i) => (
             <Reveal key={n} delay={i * 90} className="hm-step">

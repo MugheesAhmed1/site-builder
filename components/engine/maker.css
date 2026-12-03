@@ -118,3 +118,9 @@
 .mk-dirs button:not(.on){padding:0 9px;gap:0;font-size:0}
 .mk-dirs button:not(.on) i{width:16px;height:16px}
 .mk-dirs button:not(.on):hover{background:rgba(255,255,255,.06)}
+
+/* Home: real footage behind the opening */
+.hm-reel{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s cubic-bezier(.22,1,.36,1);transform:scale(1.03)}
+.hm-reel.ok{opacity:.78}
+.hm-veil{background:linear-gradient(to bottom,rgba(6,6,8,.55),rgba(6,6,8,.25) 35%,rgba(6,6,8,.45) 70%,var(--mk-bg)),radial-gradient(70% 55% at 50% 50%,rgba(6,6,8,.45),transparent 75%)}
+.hm-credit{position:absolute;right:20px;bottom:14px;z-index:3;font:400 11px/1 ui-monospace,monospace;color:rgba(255,255,255,.5);text-decoration:none}
