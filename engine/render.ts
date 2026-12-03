@@ -138,7 +138,11 @@ function hero(s: SiteSpec, d: Direction, accent: string, o: RenderOptions): stri
   if (d.hero === "kinetic") {
     const lines = balance(plain(s.hero.title).split(" "), 3);
     const longest = Math.max(...lines.map((l, i) => l.join(" ").length + (i === 1 ? 2.6 : i === 0 ? 1.4 : 0)));
-    const blob = `<span class="blob">${media(s.media.hero, d, accent, o, "media intro", d.backdrop, "hero").replace(/^<div class="media intro">|<\/div>$/g, "")}</span>`;
+    // The opening's media sits inside a word-sized pill. Its wrapper div comes off (whatever its
+    // attributes) so no block element is left open inside the headline's spans: an unclosed div
+    // there swallowed the rest of the headline. The photo slot moves to the pill.
+    const inner = media(s.media.hero, d, accent, o, "media intro", d.backdrop).replace(/^<div class="media intro[^"]*"[^>]*>/, "").replace(/<\/div>$/, "");
+    const blob = `<span class="blob" data-slot="hero">${inner}</span>`;
     return `<section class="hero hero-kinetic" data-hero id="top">
   <h1 class="lines display" style="font-size:min(13.5vw,230px,calc(94vw / ${(longest * 0.68).toFixed(2)}))" aria-label="${esc(plain(s.hero.title))}">${lines
     .map((l, i) => `<span class="line" style="--dx:${i % 2 ? 14 : -14}" data-split>${i === 1 ? blob : ""}${esc(l.join(" "))}${i === 0 ? ' <em class="acc">✦</em>' : ""}</span>`)

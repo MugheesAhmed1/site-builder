@@ -107,4 +107,16 @@ describe("engine", () => {
     expect(html.match(/class="vf-beat"/g)).toHaveLength(3);
     expect(html).toContain("Video: Ana on Pixabay");
   });
+
+  it("keeps every opening headline whole: no block element is left open inside it", () => {
+    const s = briefFromLine("A startup that reads contracts");
+    for (const d of DIRECTION_IDS)
+      for (const hero of [{ kind: "shader" as const, preset: "rays" as const }, { kind: "image" as const, src: "/a.jpg", alt: "a" }]) {
+        const html = renderSite({ ...withDirection(s, d), media: { ...withDirection(s, d).media, hero } }, { runtime: "/engine/runtime.js" });
+        const h1 = html.slice(html.indexOf("<h1"), html.indexOf("</h1>"));
+        // A <div> inside the headline's spans would swallow the rest of it (the HTML parser
+        // ignores </span> while a div is open), as it once did in the kinetic opening.
+        expect(h1).not.toContain("<div");
+      }
+  });
 });

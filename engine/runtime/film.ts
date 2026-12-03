@@ -6,18 +6,26 @@
 // the clip is fetched as one blob first (clips are kept under ~4 MB), and only then shown. The
 // playhead eases toward the scroll position and a new seek is only asked for when the last one
 // has finished, which keeps the decoder from queueing up seeks it cannot keep up with.
+//
+// The main loop (index.ts) measures each film once per layout change and calls frame() with the
+// scroll position, so a frame never reads layout.
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
-export function films(): void {
+export interface Film {
+  measure(scrollY: number): void;
+  frame(y: number, vh: number, dt: number): void;
+}
+
+export function films(): Film[] {
+  const out: Film[] = [];
   document.querySelectorAll<HTMLElement>("[data-vfilm]").forEach((sec) => {
     const video = sec.querySelector<HTMLVideoElement>("video[data-film]");
     if (!video) return;
     const beats = Array.from(sec.querySelectorAll<HTMLElement>(".vf-beat"));
     const src = video.dataset.film!;
     let ready = false;
-    let near = false;
 
     const start = (url: string) => {
       video.src = url;
@@ -47,38 +55,52 @@ export function films(): void {
       },
       { rootMargin: "150% 0px" },
     ).observe(sec);
-    new IntersectionObserver(([e]) => (near = e.isIntersecting)).observe(sec);
 
+    let top = 0;
+    let h = 1;
     let shown = 0;
-    let beat = -1;
-    const tick = () => {
-      requestAnimationFrame(tick);
-      if (!near) return;
-      const r = sec.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
-      sec.style.setProperty("--p", p.toFixed(4));
+    let beat = -2;
+    let zoom = 1.04;
+    let last = "";
+    out.push({
+      measure(y) {
+        const r = sec.getBoundingClientRect();
+        top = r.top + y;
+        h = r.height;
+      },
+      frame(y, vh, dt) {
+        // Only near the section.
+        if (y + vh < top - vh * 0.5 || y > top + h + vh * 0.5) return;
+        const rel = top - y;
+        const p = Math.min(1, Math.max(0, -rel / Math.max(1, h - vh)));
+        const ps = p.toFixed(4);
+        if (ps !== last) {
+          sec.style.setProperty("--p", ps);
+          last = ps;
+        }
 
-      // Words: one beat per third, the first from the moment the section pins.
-      const b = r.top > innerHeight * 0.35 ? -1 : Math.min(beats.length - 1, Math.floor(p * beats.length * 0.999));
-      if (b !== beat) {
-        beats.forEach((el, i) => el.classList.toggle("on", i === b));
-        beat = b;
-      }
-      if (reduced || !ready || !video.duration) return;
+        // Words: one beat per third, the first from the moment the section pins.
+        const b = rel > vh * 0.35 ? -1 : Math.min(beats.length - 1, Math.floor(p * beats.length * 0.999));
+        if (b !== beat) {
+          beats.forEach((el, i) => el.classList.toggle("on", i === b));
+          beat = b;
+        }
+        if (reduced || !ready || !video.duration) return;
 
-      // Playhead: ease toward the scroll, seek only when the decoder is free.
-      const target = p * Math.max(0, video.duration - 0.05);
-      shown += (target - shown) * 0.18;
-      if (!video.seeking && Math.abs(video.currentTime - shown) > 1 / 40) video.currentTime = shown;
+        // Playhead: ease toward the scroll (frame-rate independent), seek only when the decoder is free.
+        const target = p * Math.max(0, video.duration - 0.05);
+        shown += (target - shown) * (1 - Math.exp(-11 * dt));
+        if (!video.seeking && Math.abs(video.currentTime - shown) > 1 / 40) video.currentTime = shown;
 
-      // Camera: push in to each beat's middle, ease back out between beats; drift a little sideways.
-      const local = (p * beats.length) % 1;
-      const push = smooth(Math.sin(Math.PI * local));
-      const zoom = 1.04 + 0.22 * push + 0.06 * p;
-      sec.style.setProperty("--vz", zoom.toFixed(4));
-      sec.style.setProperty("--vx", ((beat % 2 ? -1 : 1) * push * 1.6).toFixed(3) + "%");
-      sec.style.setProperty("--vy", (-push * 1.2).toFixed(3) + "%");
-    };
-    requestAnimationFrame(tick);
+        // Camera: push in to each beat's middle, ease back out between beats; drift a little sideways.
+        const local = (p * beats.length) % 1;
+        const push = smooth(Math.sin(Math.PI * local));
+        const want = 1.04 + 0.22 * push + 0.06 * p;
+        zoom += (want - zoom) * (1 - Math.exp(-9 * dt));
+        const side = beat % 2 ? -1 : 1;
+        video.style.transform = `scale(${zoom.toFixed(4)}) translate3d(${(side * push * 1.6).toFixed(3)}%,${(-push * 1.2).toFixed(3)}%,0)`;
+      },
+    });
   });
+  return out;
 }

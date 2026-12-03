@@ -77,17 +77,21 @@ function run(canvas: HTMLCanvasElement) {
     mouse.tx = (e.clientX / innerWidth) * 2 - 1;
     mouse.ty = (e.clientY / innerHeight) * 2 - 1;
   });
-  const hero = canvas.closest<HTMLElement>("[data-hero]");
+  // runtime.js shares how far the opening has scrolled away (0 to 1), so no style is read per frame.
+  const shared = (window as unknown as { __engine?: { hp: number } }).__engine;
   let spin = 0;
+  let hp = 0;
   let last = performance.now();
   const tick = (now: number) => {
     requestAnimationFrame(tick);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (!ready || !visible) return;
-    const hp = hero ? Number(getComputedStyle(hero).getPropertyValue("--hp")) || 0 : 0;
-    mouse.x += (mouse.tx - mouse.x) * 0.06;
-    mouse.y += (mouse.ty - mouse.y) * 0.06;
+    const want = shared?.hp ?? 0;
+    hp += (want - hp) * (1 - Math.exp(-10 * dt));
+    const k = 1 - Math.exp(-3.6 * dt);
+    mouse.x += (mouse.tx - mouse.x) * k;
+    mouse.y += (mouse.ty - mouse.y) * k;
     if (!reduced) spin += dt * 0.35;
     rig.rotation.y = spin + mouse.x * 0.35 + hp * Math.PI * 0.9;
     rig.rotation.x = 0.12 + mouse.y * 0.12 - hp * 0.25;
