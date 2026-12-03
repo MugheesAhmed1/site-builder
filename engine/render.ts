@@ -1,5 +1,5 @@
 import { starMedia, starOf } from "./cast";
-import { DIRECTIONS, accentFor, type Direction } from "./directions";
+import { DIRECTIONS, TEMPO, accentFor, type Direction } from "./directions";
 import { esc, photoCredits, plain, srcOf, type Ctx, type RenderOptions } from "./kit";
 import { LAYOUTS, isLayout, layoutFor, type LayoutId, type SectionId } from "./layouts";
 import { opening } from "./openings";
@@ -62,12 +62,12 @@ export function renderSite(spec: SiteSpec, o: RenderOptions): string {
   const three = layout.three;
   const star = three ? starOf(s) : null;
   const stageCanvas = star
-    ? `<canvas class="stage3d" data-stage="${layout.id}" ${star.sculpt ? `data-model="sculpt" data-sculpt="${esc(JSON.stringify(star.sculpt))}"` : `data-model="${srcOf(o, star.src)}"`}${star.anims ? ` data-anims="${esc(JSON.stringify(star.anims))}"` : ""}${star.side ? ' data-turn="side"' : ""} data-accent="${accent}" data-mode="${d.mode}" aria-hidden="true"></canvas>`
+    ? `<canvas class="stage3d" data-stage="${layout.id}" ${star.sculpt ? `data-model="sculpt" data-sculpt="${esc(JSON.stringify(star.sculpt))}"` : `data-model="${srcOf(o, star.src)}"`}${star.anims ? ` data-anims="${esc(JSON.stringify(star.anims))}"` : ""}${star.side ? ' data-turn="side"' : ""} data-tempo="${TEMPO[d.id] ?? "calm"}" data-accent="${accent}" data-mode="${d.mode}" aria-hidden="true"></canvas>`
     : "";
   const posed = (html: string, id: SectionId) => {
     const pose = three?.poses[id];
     const side = three?.sides?.[id];
-    return pose ? html.replace(/^<section /, `<section data-pose="${pose}"${side ? ` data-side="${side}"` : ""} `) : html;
+    return pose ? html.replace(/^<section /, `<section data-pose="${pose}" data-beat="${id}"${side ? ` data-side="${side}"` : ""} `) : html;
   };
   const navHref = (_: string, i: number) => targets[i] ?? "#top";
   const year = new Date().getFullYear();

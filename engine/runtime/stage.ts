@@ -34,6 +34,11 @@ import { buildSculpt } from "./sculpt";
 // grows from one pose to the next with the scroll, eased. Characters with animations play their
 // idle loop and a gesture when they arrive somewhere that asks for one (a wave in the opening, a
 // cheer at the call to action). Objects without animations float and turn.
+//
+// The model also moves with the page itself: each look has a tempo (calm looks glide, bold ones
+// snap and lean), the scroll's speed drives its pace and lean, it banks or turns the way it is
+// travelling, and each kind of section gets its own beat (it pops at the numbers, settles and
+// faces you for the quote, slows for questions, and perks up when you point at a button).
 
 type Pose = { x: number; y: number; s: number; ry: number; dim: number; clip?: "hello" | "yes" };
 
@@ -69,6 +74,20 @@ const NARROW: Record<string, Pose> = {
   "orbit-cta": { x: 0, y: -0.26, s: 0.34, ry: 0, dim: 1, clip: "yes" },
 };
 
+type Tempo = { ease: number; pace: number; lean: number; travel: number; bob: number };
+const TEMPOS: Record<string, Tempo> = {
+  calm: { ease: 3.2, pace: 0.85, lean: 0.6, travel: 0.8, bob: 0.8 },
+  lively: { ease: 5, pace: 1.05, lean: 1, travel: 1, bob: 1.3 },
+  bold: { ease: 8, pace: 1.2, lean: 1.6, travel: 1.25, bob: 0.6 },
+};
+// How each kind of section changes the model's pace (1 is its own), and how much it turns to face you.
+const BEATS: Record<string, { pace: number; face: number }> = {
+  quote: { pace: 0.55, face: 0.75 },
+  faq: { pace: 0.75, face: 0.3 },
+  stats: { pace: 1.15, face: 0 },
+};
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -96,6 +115,8 @@ export function stage(canvas: HTMLCanvasElement) {
   const accent = canvas.dataset.accent || "#ffffff";
   const dark = canvas.dataset.mode !== "light";
   const narrow = () => innerWidth < 760;
+  const tempo = TEMPOS[canvas.dataset.tempo || "calm"] ?? TEMPOS.calm;
+  const long = canvas.dataset.turn === "side";
 
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, narrow() ? 1.35 : 1.6));
@@ -155,7 +176,7 @@ export function stage(canvas: HTMLCanvasElement) {
   };
 
   // Where each pose holds: from when its section reaches the middle of the screen until it leaves.
-  type Key = { at: number; pose: string };
+  type Key = { at: number; pose: string; beat: string };
   let keys: Key[] = [];
   const measure = () => {
     const vh = innerHeight;
@@ -165,32 +186,34 @@ export function stage(canvas: HTMLCanvasElement) {
       const r = el.getBoundingClientRect();
       const top = r.top + y;
       const pose = el.dataset.pose!;
+      const beat = el.dataset.beat || "hero";
       const a = Math.max(0, top - vh * 0.35);
       const b = Math.max(a + 1, top + r.height - vh * 0.65);
-      list.push({ at: a, pose }, { at: b, pose });
+      list.push({ at: a, pose, beat }, { at: b, pose, beat });
     });
     keys = list.sort((p, q) => p.at - q.at);
   };
 
-  const target = (y: number): { pose: Pose; name: string } => {
+  const target = (y: number): { pose: Pose; name: string; beat: string } => {
     const table = narrow() ? NARROW : WIDE;
     const get = (n: string) => table[n] ?? table.right;
-    if (!keys.length) return { pose: get(orbit ? "orbit-hero" : "hero"), name: "hero" };
-    if (y <= keys[0].at) return { pose: get(keys[0].pose), name: keys[0].pose };
+    if (!keys.length) return { pose: get(orbit ? "orbit-hero" : "hero"), name: "hero", beat: "hero" };
+    if (y <= keys[0].at) return { pose: get(keys[0].pose), name: keys[0].pose, beat: keys[0].beat };
     for (let i = 0; i < keys.length - 1; i++) {
       const a = keys[i], b = keys[i + 1];
       if (y < b.at) {
-        if (a.pose === b.pose) return { pose: get(a.pose), name: a.pose };
+        if (a.pose === b.pose) return { pose: get(a.pose), name: a.pose, beat: a.beat };
         const t = smooth((y - a.at) / Math.max(1, b.at - a.at));
         const p = get(a.pose), q = get(b.pose);
         return {
           pose: { x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t), s: lerp(p.s, q.s, t), ry: lerp(p.ry, q.ry, t), dim: lerp(p.dim, q.dim, t) },
           name: t < 0.5 ? a.pose : b.pose,
+          beat: t < 0.5 ? a.beat : b.beat,
         };
       }
     }
     const last = keys[keys.length - 1];
-    return { pose: get(last.pose), name: last.pose };
+    return { pose: get(last.pose), name: last.pose, beat: last.beat };
   };
 
   // The model
@@ -306,7 +329,33 @@ export function stage(canvas: HTMLCanvasElement) {
     mouse.ty = (e.clientY / innerHeight) * 2 - 1;
   });
 
+  // Pointing at a link or button perks the model up; at the main button it cheers (now and then).
+  let excite = 0;
+  let cheered = 0;
+  addEventListener("pointerover", (e) => {
+    const t = (e.target as Element | null)?.closest?.("a, button");
+    if (!t) return;
+    excite = 1;
+    const now = performance.now();
+    if (t.matches(".btn-primary") && now - cheered > 4000) {
+      cheered = now;
+      gesture("yes");
+    }
+  });
+
   const cur = { x: 0, y: -0.06, s: 0.8, ry: 0, dim: 1 };
+  // What the page is doing: scroll speed (screens a second), the model's sideways travel, its
+  // heading and lean, the pace of its clip, and a pop when it reaches the numbers.
+  let lastY = scrollY;
+  let vel = 0;
+  let prevX = cur.x;
+  let head = 0;
+  let bank = 0;
+  let pitch = 0;
+  let pace = 1;
+  let pop = 1;
+  let face = 0;
+  let lastBeat = "";
   let appear = 0;
   let lastPose = "";
   let spin = 0;
@@ -318,13 +367,15 @@ export function stage(canvas: HTMLCanvasElement) {
     last = now;
     if (!ready || document.hidden) return;
     const y = scrollY;
-    const { pose, name } = target(y);
-    const k = first || reduced ? 1 : 1 - Math.exp(-5 * dt);
+    const { pose, name, beat } = target(y);
+    const k = first || reduced ? 1 : 1 - Math.exp(-tempo.ease * dt);
     first = false;
     cur.x += (pose.x - cur.x) * k;
     cur.y += (pose.y - cur.y) * k;
     cur.s += (pose.s - cur.s) * k;
-    cur.ry += (pose.ry - cur.ry) * k;
+    const b = BEATS[beat];
+    face += ((b?.face ?? 0) - face) * (1 - Math.exp(-3 * dt));
+    cur.ry += (pose.ry * (1 - face) - cur.ry) * k;
     cur.dim += (pose.dim - cur.dim) * k;
     if (name !== lastPose) {
       const p = (narrow() ? NARROW : WIDE)[name];
@@ -332,20 +383,47 @@ export function stage(canvas: HTMLCanvasElement) {
       else if (p?.clip && name.includes("hero")) setTimeout(() => gesture("hello"), 700);
       lastPose = name;
     }
+    if (beat !== lastBeat) {
+      // The numbers: a character says hello, anything else does a quick hop and turn.
+      if (beat === "stats" && lastBeat !== "" && !reduced) {
+        if (gestures.hello) gesture("hello");
+        else pop = 0;
+      }
+      lastBeat = beat;
+    }
+    // The page's own motion, eased so nothing jitters.
+    const e = 1 - Math.exp(-4 * dt);
+    const v = dt > 0 ? (y - lastY) / dt / innerHeight : 0;
+    lastY = y;
+    vel += (clamp(v, -3, 3) - vel) * e;
+    const vx = dt > 0 ? (cur.x - prevX) / dt : 0;
+    prevX = cur.x;
+    const travel = clamp(vx * 4, -1, 1) * tempo.travel;
+    // A character turns to walk the way it goes; a long animal banks into the turn like a swimmer.
+    head += ((long ? 0 : travel * 0.55) - head) * e;
+    bank += ((long ? -travel * 0.35 : -travel * 0.08) - bank) * e;
+    pitch += (clamp(vel * 0.07 * tempo.lean, -0.16, 0.16) - pitch) * e;
+    pace += (tempo.pace * (b?.pace ?? 1) * (1 + Math.min(1.4, Math.abs(vel) * 0.9)) + excite * 0.5 - pace) * e;
+    excite = Math.max(0, excite - dt * 0.8);
+    if (mixer) mixer.timeScale = reduced ? 1 : pace;
+    pop = Math.min(1, pop + dt / 0.9);
     const m = 1 - Math.exp(-3 * dt);
     mouse.x += (mouse.tx - mouse.x) * m;
     mouse.y += (mouse.ty - mouse.y) * m;
 
     // The floor goes under the model, so a low, long one (a car, a shoe) still sits in the middle.
     rig.position.set(cur.x * viewW, cur.y * viewH - viewH * 0.5 * cur.s * high, 0);
-    rig.scale.setScalar(cur.s * viewH);
-    if (!reduced) spin += dt * (mixer ? 0 : 0.3);
+    const hop = pop < 1 ? Math.sin(pop * Math.PI) : 0;
+    rig.scale.setScalar(cur.s * viewH * (1 + hop * 0.06));
+    if (!reduced) spin += dt * (mixer ? 0 : 0.3 * pace) + (pop < 1 && !mixer ? dt * 5.5 * Math.sin(pop * Math.PI) : 0);
     // Orbit: the model turns a full circle over the length of the page.
     const page = Math.max(1, document.documentElement.scrollHeight - innerHeight);
     const around = orbit ? (y / page) * Math.PI * 2 : 0;
-    turn.rotation.y = cur.ry + around + spin + mouse.x * 0.28;
-    turn.rotation.x = mouse.y * 0.05;
-    holder.position.y = mixer || reduced ? 0 : 0.05 + Math.sin(now / 1100) * 0.035;
+    const look = 0.28 * (1 + face + excite * 0.6);
+    turn.rotation.y = cur.ry + around + spin + head + mouse.x * look;
+    turn.rotation.x = mouse.y * 0.05 + pitch;
+    turn.rotation.z = bank;
+    holder.position.y = reduced ? 0 : (mixer ? 0 : 0.05 + Math.sin((now / 1100) * pace) * 0.035 * tempo.bob) + hop * 0.12;
     appear = reduced ? 1 : Math.min(1, appear + dt / 1.1);
     canvas.style.opacity = (cur.dim * smooth(appear)).toFixed(3);
     mixer?.update(dt);
