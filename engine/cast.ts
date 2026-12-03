@@ -23,6 +23,13 @@ export interface Star {
 export const MASCOT = "sculpt";
 const mascotOf = (spec: SculptSpec): Star => ({ id: MASCOT, name: spec.subject, src: "", sculpt: spec, anims: { idle: "idle", hello: "hello", yes: "yes" } });
 
+/** The id of the model made from the owner's photo (Photo to 3D). */
+export const PHOTO = "photo";
+/** Where a model made in this browser is found: the preview asks the builder for its bytes, the
+ * download packs it as a file (engine/export.ts). */
+export const MADE = "made:";
+const photoOf = (p: NonNullable<SiteSpec["photo3d"]>): Star => ({ id: PHOTO, name: p.name, src: MADE + p.id, credit: p.credit });
+
 const c = (id: string, name: string, anims?: Star["anims"], credit?: string, creditUrl?: string): Star => ({
   id,
   name,
@@ -79,17 +86,18 @@ const FOR: Record<string, string[]> = {
 const ANYONE = ["character-robot-001", "character-astronaut-001", "character-robot-bee-001", "character-dragon-pink-001"];
 
 /** The models offered for a site: its own mascot, the ones that suit it, then the friendliest characters. */
-export function castFor(spec: Pick<SiteSpec, "business" | "kind" | "sculpt">): Star[] {
+export function castFor(spec: Pick<SiteSpec, "business" | "kind" | "sculpt" | "photo3d">): Star[] {
   const ids = [...(FOR[spec.kind === "portfolio" ? "portfolio" : spec.business] ?? []), ...ANYONE];
   const lib = [...new Set(ids)].map(asStar).filter((x): x is Star => !!x);
-  return spec.sculpt ? [mascotOf(spec.sculpt), ...lib] : lib;
+  return [...(spec.photo3d ? [photoOf(spec.photo3d)] : []), ...(spec.sculpt ? [mascotOf(spec.sculpt)] : []), ...lib];
 }
 
 /** The model a 3D layout is built around: the one chosen, or the first that suits the business. */
 export function starOf(spec: SiteSpec): Star {
   if (spec.star === MASCOT && spec.sculpt) return mascotOf(spec.sculpt);
+  if (spec.star === PHOTO && spec.photo3d) return photoOf(spec.photo3d);
   const chosen = spec.star && asStar(spec.star);
-  const lib = castFor({ ...spec, sculpt: undefined });
+  const lib = castFor({ ...spec, sculpt: undefined, photo3d: undefined });
   return chosen || lib[Math.abs(spec.seed) % Math.min(2, lib.length)];
 }
 

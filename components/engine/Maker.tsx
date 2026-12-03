@@ -8,7 +8,9 @@ import { buildZip } from "@/engine/export";
 import { footageWords, hasPhotos, withPhotos, withoutPhotos } from "@/engine/media";
 import { hasObject, nextObject, objectsFor, withObject } from "@/engine/objects";
 import { LAYOUTS, LAYOUT_IDS, flatLayoutFor, type LayoutId } from "@/engine/layouts";
-import { MASCOT, castFor, isCharacter, nextStar, starOf } from "@/engine/cast";
+import { MASCOT, PHOTO, castFor, isCharacter, nextStar, starOf } from "@/engine/cast";
+import { getModel, putModel } from "@/lib/model-store";
+import { photoTo3D } from "@/lib/photo3d";
 import { layoutOf, renderSite } from "@/engine/render";
 import { backdrop } from "@/engine/runtime/shader";
 import type { DirectionId, Media, SiteSpec } from "@/engine/types";
@@ -162,6 +164,8 @@ export default function Maker() {
   const [sculptOn, setSculptOn] = useState(false);
   const sculptTurn = useRef(0);
   const [note, setNote] = useState("");
+  // Long jobs (Photo to 3D) keep their progress on screen until they finish.
+  const holdNote = useRef(false);
   useEffect(() => {
     fetch("/api/sculpt")
       .then((r) => r.json())
@@ -169,7 +173,7 @@ export default function Maker() {
       .catch(() => {});
   }, []);
   useEffect(() => {
-    if (!note) return;
+    if (!note || holdNote.current) return;
     const t = setTimeout(() => setNote(""), 6000);
     return () => clearTimeout(t);
   }, [note]);
@@ -296,6 +300,43 @@ export default function Maker() {
   const scrollY = useRef(0);
   const photoSlot = useRef("");
   const fileInput = useRef<HTMLInputElement>(null);
+  // Photo to 3D: the owner's photo becomes the model the 3D site is built around.
+  const modelInput = useRef<HTMLInputElement>(null);
+  const making = useRef<AbortController | null>(null);
+  const [makingModel, setMakingModel] = useState(false);
+  const makeModel = async (file: File) => {
+    if (!file.type.startsWith("image/") || making.current) return;
+    const stop = new AbortController();
+    making.current = stop;
+    setMakingModel(true);
+    setBusy("Making 3D");
+    holdNote.current = true;
+    try {
+      const made = await photoTo3D(file, (st) => st && setNote(st), stop.signal);
+      holdNote.current = false;
+      const id = `photo-${Date.now().toString(36)}`;
+      // The photo's own name when it says something ("red-sneaker.jpg"), else the brand's.
+      const base = file.name.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").trim().slice(0, 40);
+      const name = base && !/^(img|image|photo|pic|dsc|pxl|screenshot|whatsapp|\d)/i.test(base) ? base : `${(specRef.current?.brand.name ?? "Your").replace(/\*/g, "")} in 3D`;
+      await putModel({ id, bytes: made.bytes, name, credit: made.credit, made: Date.now() });
+      const now = specRef.current;
+      // It goes on stage: a 3D layout keeps its own layout, any other becomes Orbit (objects turn there).
+      if (now) update({ ...now, photo3d: { id, name, credit: made.credit }, star: PHOTO, layout: LAYOUTS[layoutOf(now)].three ? layoutOf(now) : "orbit" });
+      setNote(`Your 3D model is on stage (${(made.bytes.byteLength / 1048576).toFixed(1)} MB).`);
+    } catch (e) {
+      holdNote.current = false;
+      if (!stop.signal.aborted) {
+        const tried = (e as Error & { tried?: string[] }).tried;
+        if (tried) console.warn("Photo to 3D:", tried.join(" | "));
+        setNote((e as Error).message || "The 3D makers could not be reached. Try again.");
+      } else setNote("Stopped.");
+    } finally {
+      holdNote.current = false;
+      making.current = null;
+      setMakingModel(false);
+      setBusy("");
+    }
+  };
   const specRef = useRef(spec);
   specRef.current = spec;
   const editingRef = useRef(editing);
@@ -308,7 +349,7 @@ export default function Maker() {
       frames.current.forEach((f, k) => f.contentWindow === e.source && (id = k));
       if (!id) return;
       const win = frames.current.get(id)!.contentWindow!;
-      const m = e.data as { type: string; key?: string; value?: string; slot?: string; y?: number };
+      const m = e.data as { type: string; key?: string; value?: string; slot?: string; y?: number; id?: string };
       if (m.type === "engine-ready") {
         const first = liveRef.current === 0;
         const newLook = lookOf.current.get(id) !== lookOf.current.get(liveRef.current);
@@ -321,6 +362,11 @@ export default function Maker() {
         setTimeout(() => promote.current(id), 1400);
       }
       if (m.type === "engine-painted") promote.current(id);
+      // A model made from the owner's photo: the sandboxed preview asks for its bytes.
+      if (m.type === "engine-need-model" && typeof m.id === "string") {
+        const want = m.id;
+        getModel(want).then((got) => win.postMessage({ type: "engine-model", id: want, bytes: got?.bytes.slice(0) }, "*"));
+      }
       if (id !== liveRef.current) return;
       if (m.type === "engine-at") scrollY.current = m.y ?? 0;
       if (m.type === "engine-text" && m.key && typeof m.value === "string" && specRef.current) {
@@ -498,6 +544,14 @@ export default function Maker() {
               {spec.sculpt ? "New mascot" : "AI mascot"}
             </button>
           )}
+          <button
+            className={spec.star === PHOTO ? "on" : ""}
+            disabled={!!busy && !makingModel}
+            title={makingModel ? "Stop making the 3D model" : "Turn a photo of your product, logo or pet into a 3D model and build the page around it (free, takes a few minutes)"}
+            onClick={() => (making.current ? making.current.abort() : modelInput.current?.click())}
+          >
+            {makingModel ? "Stop" : "Photo to 3D"}
+          </button>
           {staged && castFor(spec).length > 1 && (
             <button onClick={() => set(nextStar)} title={`Put the next 3D model on stage (now: ${starOf(spec).name})`}>
               Next model
@@ -610,6 +664,7 @@ export default function Maker() {
               />
             ))}
           </div>
+          <input ref={modelInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) makeModel(f); e.target.value = ""; }} />
           <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putPhoto(f); e.target.value = ""; }} />
           {editing && <p className="mk-hint">Click any words to type over them. Click a photo to use your own.</p>}
         </div>
