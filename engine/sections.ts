@@ -46,7 +46,7 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
     const beats = s.features.items.slice(0, 3);
     return `<section class="vfilm" id="film" data-vfilm aria-label="${esc(plain(s.brand.name))} in motion">
   <div class="vf-stage">
-    <video data-film="${srcOf(c.o, m.src)}" muted playsinline preload="auto" aria-hidden="true"></video>
+    <video data-film="${srcOf(c.o, m.src)}" muted loop playsinline preload="auto" aria-hidden="true"></video>
     <div class="vf-shade"></div>
     <div class="vf-beats wrap">${beats.map((b, i) => `<div class="vf-beat" data-beat="${i}"><span class="num">${String(i + 1).padStart(2, "0")}</span><h3 class="display">${esc(b.title)}</h3><p>${esc(b.body)}</p></div>`).join("")}</div>
     <div class="vf-bar"><i></i></div>
