@@ -105,6 +105,22 @@ function hero(s: SiteSpec, d: Direction, accent: string, o: RenderOptions): stri
   const ids = { links: s.nav.links };
   void ids;
   const actions = `<div class="actions" data-reveal style="--d:500ms"><a class="btn btn-primary" data-magnetic href="#contact"><span${k("hero.cta")}>${esc(s.hero.cta)}</span> <span class="arr">→</span></a>${s.hero.cta2 ? `<a class="btn btn-ghost" href="#process">${esc(s.hero.cta2)}</a>` : ""}</div>`;
+  // Footage always opens full bleed, whatever the direction's layout: the clip is the opening.
+  if (s.media.hero?.kind === "video") {
+    return `<section class="hero hero-cinema" data-hero id="top">
+  ${media(s.media.hero, d, accent, o, "media intro", d.backdrop, "hero")}
+  <div class="veil"></div>
+  <div class="cine wrap">
+    <p class="pill" data-reveal><span class="dot"></span><span${k("hero.eyebrow")}>${esc(s.hero.eyebrow)}</span></p>
+    <h1 class="display" data-split style="--d:150ms"${k("hero.title")}>${rich(s.hero.title)}</h1>
+    <div class="cine-foot">
+      <p class="lead" data-reveal style="--d:450ms"${k("hero.sub")}>${esc(s.hero.sub)}</p>
+      ${actions.replace(' style="--d:500ms"', ' style="--d:600ms"')}
+    </div>
+  </div>
+  ${credit(s.media.hero)}
+</section>`;
+  }
   if (d.hero === "split") {
     return `<section class="hero hero-split" data-hero id="top">
   <div class="grid">
