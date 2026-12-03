@@ -248,7 +248,28 @@ export default function Maker() {
     return () => clearTimeout(t);
   }, [html, details]);
 
-  const frame = useRef<HTMLIFrameElement>(null);
+  // Two frames: a change renders into a hidden frame that takes the reader's place and fades in
+  // over the old one once it has painted, so the preview never flashes blank. Only a new look
+  // replays the opening (and only at the top); other changes swap in place.
+  const [bufs, setBufs] = useState<{ id: number; html: string }[]>([]);
+  const [liveId, setLiveId] = useState(0);
+  const liveRef = useRef(0);
+  const lookOf = useRef(new Map<number, string>());
+  const bufId = useRef(0);
+  const frames = useRef(new Map<number, HTMLIFrameElement>());
+  const liveWin = () => frames.current.get(liveRef.current)?.contentWindow ?? null;
+  useEffect(() => {
+    if (!frameHtml) return;
+    const id = ++bufId.current;
+    lookOf.current.set(id, specRef.current?.direction ?? "");
+    setBufs((b) => [...b.filter((x) => x.id === liveRef.current), { id, html: frameHtml }]);
+  }, [frameHtml]);
+  const promote = useRef((id: number) => {
+    if (id === liveRef.current || !frames.current.has(id)) return;
+    liveRef.current = id;
+    setLiveId(id);
+    setTimeout(() => setBufs((b) => b.filter((x) => x.id >= id)), 340);
+  });
   const scrollY = useRef(0);
   const photoSlot = useRef("");
   const fileInput = useRef<HTMLInputElement>(null);
@@ -259,12 +280,22 @@ export default function Maker() {
 
   useEffect(() => {
     const on = (e: MessageEvent) => {
-      if (e.source !== frame.current?.contentWindow || !e.data) return;
+      if (!e.data) return;
+      let id = 0;
+      frames.current.forEach((f, k) => f.contentWindow === e.source && (id = k));
+      if (!id) return;
+      const win = frames.current.get(id)!.contentWindow!;
       const m = e.data as { type: string; key?: string; value?: string; slot?: string; y?: number };
       if (m.type === "engine-ready") {
-        frame.current?.contentWindow?.postMessage({ type: "engine-scroll", y: scrollY.current }, "*");
-        if (editingRef.current) frame.current?.contentWindow?.postMessage({ type: "engine-edit", on: true }, "*");
+        const first = liveRef.current === 0;
+        const newLook = lookOf.current.get(id) !== lookOf.current.get(liveRef.current);
+        win.postMessage({ type: "engine-scroll", y: scrollY.current, instant: !first && !(newLook && scrollY.current < 40) }, "*");
+        if (editingRef.current) win.postMessage({ type: "engine-edit", on: true }, "*");
+        // In case the page never says it has painted.
+        setTimeout(() => promote.current(id), 1400);
       }
+      if (m.type === "engine-painted") promote.current(id);
+      if (id !== liveRef.current) return;
       if (m.type === "engine-at") scrollY.current = m.y ?? 0;
       if (m.type === "engine-text" && m.key && typeof m.value === "string" && specRef.current) {
         silent.current = true;
@@ -280,7 +311,7 @@ export default function Maker() {
   }, []);
 
   useEffect(() => {
-    frame.current?.contentWindow?.postMessage({ type: "engine-edit", on: editing }, "*");
+    liveWin()?.postMessage({ type: "engine-edit", on: editing }, "*");
   }, [editing]);
 
   const putPhoto = async (file: File) => {
@@ -471,7 +502,23 @@ export default function Maker() {
       </header>
       <div className="mk-body">
         <div className={`mk-frame ${device}`}>
-          <iframe ref={frame} title={`${spec.brand.name} preview`} srcDoc={frameHtml} sandbox="allow-scripts allow-popups" />
+          <div className="mk-screen">
+            {bufs.map((b) => (
+              <iframe
+                key={b.id}
+                ref={(el) => {
+                  if (el) frames.current.set(b.id, el);
+                  else frames.current.delete(b.id);
+                }}
+                className={b.id === liveId ? "live" : b.id > liveId ? "next" : "old"}
+                title={`${spec.brand.name} preview`}
+                srcDoc={b.html}
+                sandbox="allow-scripts allow-popups"
+                aria-hidden={b.id !== liveId}
+                tabIndex={b.id === liveId ? 0 : -1}
+              />
+            ))}
+          </div>
           <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putPhoto(f); e.target.value = ""; }} />
           {editing && <p className="mk-hint">Click any words to type over them. Click a photo to use your own.</p>}
         </div>
