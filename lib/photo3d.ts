@@ -43,8 +43,9 @@ export const RECIPES: Recipe[] = [
     minutes: 3,
     run: async (s, photo) => {
       await s.maybe("/start_session", {});
-      const image = await s.call("/preprocess_image", { image: await s.file(photo) });
-      await s.call("/image_to_3d", {
+      const pic = await s.file(photo);
+      const image = await s.call("/preprocess_image", { image: pic, input: pic });
+      const settings = {
         image: image[0],
         seed: Math.floor(Math.random() * 2 ** 31),
         resolution: "1024",
@@ -60,12 +61,17 @@ export const RECIPES: Recipe[] = [
         tex_slat_guidance_rescale: 0,
         tex_slat_sampling_steps: 12,
         tex_slat_rescale_t: 3,
-      });
-      // The lightest mesh the Space offers, with a 2K texture: sharp, and still quick on a phone.
-      return s.call("/extract_glb", { decimation_target: 100000, texture_size: 2048 });
+        // The lightest mesh the Space offers, with a 2K texture: sharp, and still quick on a phone.
+        decimation_target: 100000,
+        texture_size: 2048,
+      };
+      // The live Space builds and exports in one step; its source code does it in two.
+      if (s.has("/generate_glb")) return s.call("/generate_glb", settings);
+      await s.call("/image_to_3d", settings);
+      return s.call("/extract_glb", settings);
     },
   },
-  ...["trellis-community/TRELLIS", "JeffreyXiang/TRELLIS"].map(
+  ...["trellis-community/TRELLIS"].map(
     (space): Recipe => ({
       id: "trellis",
       space,
@@ -74,8 +80,9 @@ export const RECIPES: Recipe[] = [
       minutes: 2,
       run: async (s, photo) => {
         await s.maybe("/start_session", {});
-        const image = await s.call("/preprocess_image", { image: await s.file(photo) });
-        await s.call("/image_to_3d", {
+        const pic = await s.file(photo);
+        const image = await s.call("/preprocess_image", { image: pic, input: pic });
+        const settings = {
           image: image[0],
           multiimages: [],
           seed: Math.floor(Math.random() * 2 ** 31),
@@ -84,8 +91,12 @@ export const RECIPES: Recipe[] = [
           slat_guidance_strength: 3,
           slat_sampling_steps: 12,
           multiimage_algo: "stochastic",
-        });
-        return s.call("/extract_glb", { mesh_simplify: 0.95, texture_size: 1024 });
+          mesh_simplify: 0.95,
+          texture_size: 1024,
+        };
+        if (s.has("/generate_and_extract_glb")) return s.call("/generate_and_extract_glb", settings);
+        await s.call("/image_to_3d", settings);
+        return s.call("/extract_glb", settings);
       },
     }),
   ),
@@ -204,12 +215,10 @@ export class Session {
     await this.call(endpoint, params).catch(() => undefined);
   }
 
+  /** Lets the session go. The client closes its own event stream once the last job is done;
+   * closing it by hand aborts that stream with an error nobody can catch, so this only drops it. */
   close() {
-    try {
-      this.app.close();
-    } catch {
-      /* already closed */
-    }
+    this.api = {};
   }
 }
 
