@@ -11,8 +11,8 @@ const year = () => new Date().getFullYear();
 
 /** The opening for a layout. A 3D object always uses the direction's own opening. */
 export function opening(layout: LayoutId, c: Ctx): string {
-  if (c.s.media.hero.kind === "model") return directionHero(c);
-  return (OPENINGS[layout] ?? OPENINGS.cinema)(c);
+  if (c.s.media.hero.kind === "model" && layout !== "stage" && layout !== "orbit") return directionHero(c);
+  return (THREE_OPENINGS[layout] ?? OPENINGS[layout as keyof typeof OPENINGS] ?? OPENINGS.cinema)(c);
 }
 
 /** The opening's picture. Words sit over it in most openings, so a backdrop there glows dark
@@ -33,7 +33,7 @@ const lead = (c: Ctx, delay = 450) => `<p class="lead" data-reveal style="--d:${
 const pill = (c: Ctx) => `<p class="pill" data-reveal><span class="dot"></span><span${k("hero.eyebrow")}>${esc(c.s.hero.eyebrow)}</span></p>`;
 const kicker = (c: Ctx) => `<p class="kicker" data-reveal${k("hero.eyebrow")}>${esc(c.s.hero.eyebrow)}</p>`;
 
-const OPENINGS: Record<LayoutId, (c: Ctx) => string> = {
+const OPENINGS: Record<Exclude<LayoutId, "stage" | "orbit">, (c: Ctx) => string> = {
   // Full-screen footage, the headline low and to the left.
   cinema: (c) => `<section class="hero hero-cinema on-media" data-hero id="top">
   ${hm(c)}
@@ -228,6 +228,32 @@ const OPENINGS: Record<LayoutId, (c: Ctx) => string> = {
     ${credit(c.s.media.hero)}
   </div>
 </section>`,
+};
+
+/** The 3D layouts' openings. The model (engine/runtime/stage.ts) stands in a fixed canvas between
+ * the page's background and its words: the giant name sits behind it, everything else in front. */
+const THREE_OPENINGS: Partial<Record<LayoutId, (c: Ctx) => string>> = {
+  stage: (c) => {
+    const name = plain(c.s.brand.name);
+    return `<section class="hero hero-stage" data-hero id="top">
+  <div class="sg-spot" aria-hidden="true"></div>
+  <div class="sg-name display" data-fit="fill" aria-hidden="true">${esc(name)}</div>
+  <div class="sg-top wrap">${pill(c)}<p class="index" data-reveal>${esc(c.s.city || plain(c.s.brand.tagline))}</p></div>
+  <div class="sg-foot wrap">
+    <div class="sg-copy">${title(c)}${lead(c)}</div>
+    <div class="sg-side">${actions(c.s, 600)}<div class="sg-stats">${c.s.hero.stats.slice(0, 2).map(stat).join("")}</div></div>
+  </div>
+</section>`;
+  },
+  orbit: (c) => {
+    const [a, b] = balance(plain(c.s.hero.title).split(/\s+/), 2);
+    return `<section class="hero hero-orbit" data-hero id="top">
+  <div class="ob-ring" aria-hidden="true"><i></i><b></b></div>
+  <div class="ob-top wrap">${kicker(c)}<p class="index" data-reveal>${esc(c.s.city || plain(c.s.brand.tagline))}</p></div>
+  <h1 class="ob-title display" aria-label="${esc(plain(c.s.hero.title))}"${k("hero.title")}><span class="ob-l" data-reveal style="--d:200ms">${esc((a ?? []).join(" "))}</span> <span class="ob-r" data-reveal style="--d:320ms">${esc((b ?? []).join(" "))}</span></h1>
+  <div class="ob-foot wrap">${lead(c)}${actions(c.s, 600)}</div>
+</section>`;
+  },
 };
 
 /** The direction's own opening, used when the opening is a 3D object. */

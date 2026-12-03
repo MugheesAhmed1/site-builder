@@ -118,6 +118,24 @@ const DRAW: Record<LayoutId, React.ReactNode> = {
       <rect x="41" y="18" width="4" height="1.4" {...L} />
     </>
   ),
+  stage: (
+    <>
+      <ellipse cx="31" cy="27" rx="9" ry="2" {...F} />
+      <circle cx="31" cy="9" r="3.4" {...L} />
+      <rect x="27.5" y="13" width="7" height="12" rx="3" {...L} />
+      <rect x="4" y="9" width="15" height="3" rx="1" {...L} opacity={0.6} />
+      <rect x="4" y="14" width="11" height="3" rx="1" {...L} opacity={0.6} />
+    </>
+  ),
+  orbit: (
+    <>
+      <circle cx="24" cy="15" r="12" fill="none" stroke="currentColor" strokeOpacity={0.45} strokeDasharray="2 2" />
+      <circle cx="24" cy="9" r="3" {...L} />
+      <rect x="21" y="12.5" width="6" height="10" rx="3" {...L} />
+      <rect x="2" y="13" width="6" height="3" rx="1" {...L} opacity={0.6} />
+      <rect x="40" y="13" width="6" height="3" rx="1" {...L} opacity={0.6} />
+    </>
+  ),
 };
 
 export function LayoutIcon({ id }: { id: LayoutId }) {

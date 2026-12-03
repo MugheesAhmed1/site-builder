@@ -6,11 +6,11 @@
 
 export type LayoutId =
   | "cinema" | "billboard" | "window" | "split" | "masked" | "letterbox" | "portal"
-  | "columns" | "cover" | "reel" | "horizon" | "ticker" | "mosaic" | "chapters";
+  | "columns" | "cover" | "reel" | "horizon" | "ticker" | "mosaic" | "chapters" | "stage" | "orbit";
 
 /** The sections a layout can use, in the order it lists them. */
 export type SectionId =
-  | "marquee" | "intro" | "film" | "bento" | "rows" | "sticky" | "gallery" | "process" | "stats" | "quote" | "faq" | "cta";
+  | "marquee" | "intro" | "film" | "bento" | "rows" | "sticky" | "gallery" | "process" | "stats" | "quote" | "faq" | "cta" | "finale";
 
 export interface Layout {
   id: LayoutId;
@@ -18,6 +18,9 @@ export interface Layout {
   /** One line for the switcher. */
   note: string;
   sections: SectionId[];
+  /** 3D layouts: the whole page is built around one model (engine/cast.ts). Where it stands while
+   * each section is on screen (engine/runtime/stage.ts), and which side the words take. */
+  three?: { poses: Partial<Record<SectionId, string>>; sides?: Partial<Record<SectionId, "left" | "right" | "center">> };
 }
 
 export const LAYOUTS: Record<LayoutId, Layout> = {
@@ -105,36 +108,53 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     note: "The opening is a film in three chapters as you scroll",
     sections: ["intro", "sticky", "quote", "faq", "cta"],
   },
+  stage: {
+    id: "stage",
+    name: "Stage",
+    note: "A 3D character or object walks the page with you, section by section",
+    sections: ["intro", "rows", "film", "stats", "quote", "faq", "finale"],
+    three: { poses: { intro: "right", rows: "left", film: "away", stats: "right", quote: "left", faq: "right", finale: "cta" } },
+  },
+  orbit: {
+    id: "orbit",
+    name: "Orbit",
+    note: "A 3D model in the middle turns a full circle as the page goes by",
+    sections: ["intro", "rows", "stats", "film", "quote", "faq", "finale"],
+    three: {
+      poses: { intro: "orbit-r", rows: "orbit-l", stats: "orbit-r", film: "away", quote: "orbit-l", faq: "orbit-r", finale: "orbit-cta" },
+      sides: { intro: "left", rows: "right", stats: "left", quote: "right", faq: "left", finale: "center" },
+    },
+  },
 };
 
 export const LAYOUT_IDS = Object.keys(LAYOUTS) as LayoutId[];
 
 /** Layouts that suit each kind of business. */
 const FITS: Record<string, LayoutId[]> = {
-  portfolio: ["masked", "billboard", "cover", "columns", "letterbox", "chapters"],
+  portfolio: ["masked", "billboard", "cover", "columns", "letterbox", "chapters", "orbit"],
   hotel: ["window", "letterbox", "horizon", "portal", "chapters", "cinema"],
   property: ["window", "split", "horizon", "mosaic", "chapters"],
   law: ["split", "cover", "letterbox", "window", "mosaic"],
-  consulting: ["split", "mosaic", "ticker", "window", "horizon"],
-  agency: ["masked", "billboard", "columns", "cover", "chapters", "ticker"],
+  consulting: ["split", "mosaic", "ticker", "window", "horizon", "orbit"],
+  agency: ["masked", "billboard", "columns", "cover", "chapters", "ticker", "stage"],
   trades: ["ticker", "split", "mosaic", "cinema", "billboard"],
-  auto: ["letterbox", "billboard", "cinema", "chapters", "masked"],
+  auto: ["letterbox", "billboard", "cinema", "chapters", "masked", "orbit"],
   beauty: ["reel", "cover", "portal", "columns", "split"],
-  school: ["mosaic", "horizon", "split", "reel", "window"],
-  creator: ["reel", "columns", "masked", "billboard", "ticker"],
+  school: ["mosaic", "horizon", "split", "reel", "window", "stage"],
+  creator: ["reel", "columns", "masked", "billboard", "ticker", "stage"],
   nonprofit: ["horizon", "chapters", "window", "split", "mosaic"],
-  fitness: ["billboard", "reel", "ticker", "columns", "chapters"],
-  events: ["ticker", "masked", "billboard", "letterbox", "columns"],
+  fitness: ["billboard", "reel", "ticker", "columns", "chapters", "stage"],
+  events: ["ticker", "masked", "billboard", "letterbox", "columns", "stage"],
   food: ["portal", "cover", "reel", "window", "cinema", "columns"],
   dentist: ["split", "window", "horizon", "mosaic", "portal"],
   health: ["split", "horizon", "window", "chapters", "mosaic"],
   hospital: ["split", "mosaic", "horizon", "window"],
   photo: ["columns", "letterbox", "masked", "cover", "chapters"],
-  shop: ["reel", "cover", "mosaic", "billboard", "columns"],
-  product: ["chapters", "portal", "window", "masked", "reel"],
-  pets: ["reel", "portal", "mosaic", "horizon", "columns"],
+  shop: ["reel", "cover", "mosaic", "billboard", "columns", "orbit"],
+  product: ["chapters", "portal", "window", "masked", "reel", "stage"],
+  pets: ["reel", "portal", "mosaic", "horizon", "columns", "stage"],
 };
-const ANY: LayoutId[] = ["cinema", "window", "split", "mosaic", "chapters", "horizon"];
+const ANY: LayoutId[] = ["cinema", "window", "split", "mosaic", "chapters", "horizon", "stage", "orbit"];
 
 /** The layouts that suit a business. */
 export function layoutsFor(business: string, kind: "website" | "portfolio"): LayoutId[] {
@@ -146,6 +166,12 @@ export function layoutsFor(business: string, kind: "website" | "portfolio"): Lay
 export function layoutFor(business: string, kind: "website" | "portfolio", turn = 0): LayoutId {
   const list = layoutsFor(business, kind);
   return list[Math.abs(Math.floor(turn)) % list.length];
+}
+
+/** A layout without a 3D model on stage that suits the business, for leaving a 3D layout. */
+export function flatLayoutFor(business: string, kind: "website" | "portfolio", turn = 0): LayoutId {
+  const list = layoutsFor(business, kind).filter((id) => !LAYOUTS[id].three);
+  return list.length ? list[Math.abs(Math.floor(turn)) % list.length] : "cinema";
 }
 
 export const isLayout = (x: unknown): x is LayoutId => typeof x === "string" && x in LAYOUTS;

@@ -7,7 +7,8 @@ import { DIRECTIONS, DIRECTION_IDS } from "@/engine/directions";
 import { buildZip } from "@/engine/export";
 import { footageWords, hasPhotos, withPhotos, withoutPhotos } from "@/engine/media";
 import { hasObject, nextObject, objectsFor, withObject } from "@/engine/objects";
-import { LAYOUTS, LAYOUT_IDS, type LayoutId } from "@/engine/layouts";
+import { LAYOUTS, LAYOUT_IDS, flatLayoutFor, type LayoutId } from "@/engine/layouts";
+import { castFor, isCharacter, nextStar, starOf } from "@/engine/cast";
 import { layoutOf, renderSite } from "@/engine/render";
 import { backdrop } from "@/engine/runtime/shader";
 import type { DirectionId, Media, SiteSpec } from "@/engine/types";
@@ -412,6 +413,8 @@ export default function Maker() {
   }
 
   const set = (path: (s: SiteSpec) => SiteSpec) => update(path(spec));
+  // A 3D layout builds the page around one model, so the opening's own media buttons step aside.
+  const staged = !!LAYOUTS[layoutOf(spec)].three;
   const field = (label: string, value: string, put: (v: string) => SiteSpec, long = false) => (
     <label className="mk-field">
       <span>{label}</span>
@@ -444,10 +447,24 @@ export default function Maker() {
           <button onClick={() => set((s) => (hasPhotos(s) ? withoutPhotos(s) : withPhotos(s)))} title="Photographs or light only">
             {hasPhotos(spec) ? "Light only" : "Photos"}
           </button>
-          <button className={hasObject(spec) ? "on" : ""} onClick={() => set((s) => (hasObject(s) ? withPhotos({ ...s, media: { ...s.media, hero: { kind: "shader", preset: DIRECTIONS[s.direction].backdrop } } }) : withObject(s)))} title="Open on a turning 3D object">
-            3D
+          <button
+            className={staged ? "on" : ""}
+            onClick={() => set((s) => ({ ...s, layout: LAYOUTS[layoutOf(s)].three ? flatLayoutFor(s.business, s.kind, s.seed) : isCharacter(starOf(s)) ? "stage" : "orbit" }))}
+            title="Build the whole page around one 3D character or object"
+          >
+            3D site
           </button>
-          {videoOn && (
+          {staged && castFor(spec).length > 1 && (
+            <button onClick={() => set(nextStar)} title={`Put the next 3D model on stage (now: ${starOf(spec).name})`}>
+              Next model
+            </button>
+          )}
+          {!staged && (
+            <button className={hasObject(spec) ? "on" : ""} onClick={() => set((s) => (hasObject(s) ? withPhotos({ ...s, media: { ...s.media, hero: { kind: "shader", preset: DIRECTIONS[s.direction].backdrop } } }) : withObject(s)))} title="Open on a turning 3D object">
+              3D
+            </button>
+          )}
+          {videoOn && !staged && (
             <button
               className={spec.media.hero.kind === "video" ? "on" : ""}
               disabled={busy === "video"}
@@ -489,7 +506,7 @@ export default function Maker() {
               {spec.media.film ? "Next scroll film" : "Scroll film"}
             </button>
           )}
-          {hasObject(spec) && objectsFor(spec).length > 1 && (
+          {!staged && hasObject(spec) && objectsFor(spec).length > 1 && (
             <button onClick={() => set(nextObject)} title="Show the next 3D object">
               Next object
             </button>

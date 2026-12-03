@@ -3,7 +3,9 @@ import { accentWords, briefFromLine, withDirection } from "@/engine/brief";
 import { mergeDirector } from "@/engine/director";
 import { DIRECTION_IDS } from "@/engine/directions";
 import { footageWords, searchWords, slotPrompt, withPhotos, withoutPhotos } from "@/engine/media";
-import { LAYOUTS, LAYOUT_IDS, layoutFor } from "@/engine/layouts";
+import { LAYOUTS, LAYOUT_IDS, flatLayoutFor, layoutFor, layoutsFor } from "@/engine/layouts";
+import { CHARACTERS, castFor, nextStar, starOf } from "@/engine/cast";
+import type { SiteSpec } from "@/engine/types";
 import { layoutOf, renderSite, rich } from "@/engine/render";
 import { OBJECTS, nextObject, objectsFor, withObject } from "@/engine/objects";
 import { existsSync } from "node:fs";
@@ -138,7 +140,7 @@ describe("engine", () => {
         expect(new Set(ids).size).toBe(ids.length);
         for (const [, href] of html.matchAll(/href="#([^"]*)"/g)) expect(href === "" || ids.includes(href)).toBe(true);
         // Each section the layout lists is on the page, in its order.
-        const order = LAYOUTS[layout].sections.map((x) => ({ intro: 'id="intro"', film: "data-vfilm", bento: 'class="bento"', rows: 'class="rows"', sticky: "data-sticky", gallery: "data-hscroll", process: 'id="process"', stats: 'id="numbers"', quote: 'id="voices"', faq: 'id="faq"', cta: 'id="contact"', marquee: 'class="marquee"' })[x]);
+        const order = LAYOUTS[layout].sections.map((x) => ({ intro: 'id="intro"', film: "data-vfilm", bento: 'class="bento"', rows: 'class="rows"', sticky: "data-sticky", gallery: "data-hscroll", process: 'id="process"', stats: 'id="numbers"', quote: 'id="voices"', faq: 'id="faq"', cta: 'id="contact"', finale: 'id="contact"', marquee: 'class="marquee"' })[x]);
         const at = order.map((m) => html.indexOf(m, html.indexOf("</header>")));
         expect(at.every((x) => x > 0)).toBe(true);
         expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -158,6 +160,48 @@ describe("engine", () => {
     expect(LAYOUT_IDS).toContain(layoutOf(old));
     // The AI moving the site to another business moves it to a layout that suits that business.
     const merged = mergeDirector(briefFromLine("A dentist clinic in Islamabad"), { business: "fitness" });
-    expect(["billboard", "reel", "ticker", "columns", "chapters"]).toContain(merged.layout);
+    expect(layoutsFor("fitness", "website")).toContain(merged.layout);
+  });
+
+  it("builds a 3D layout around one model that moves section by section", () => {
+    for (const line of ["A robotics startup in Lahore", "Sneaker shop in Karachi", "Wedding planners in Dubai", "A school in Karachi"])
+      for (const layout of ["stage", "orbit"] as const) {
+        const s = { ...briefFromLine(line), layout };
+        const star = starOf(s);
+        const html = renderSite(s, { runtime: "/r.js" });
+        // One model on one canvas, behind the words and in front of the background.
+        expect(html.match(/<canvas class="stage3d"/g)).toHaveLength(1);
+        expect(html).toContain(`data-stage="${layout}" data-model="${star.src}"`);
+        // It waves in the opening, steps aside for the film, comes back for the call to action and
+        // leaves before the footer.
+        const poses = [...html.matchAll(/data-pose="([^"]+)"/g)].map((m) => m[1]);
+        expect(poses[0]).toBe(layout === "orbit" ? "orbit-hero" : "hero");
+        expect(poses).toContain(layout === "orbit" ? "orbit-cta" : "cta");
+        expect(poses.at(-1)).toBe("away");
+        expect(poses.length).toBe(LAYOUTS[layout].sections.filter((x) => x !== "film").length + 2); // no footage, no film
+        if (layout === "orbit") expect(html).toContain('data-side="left"');
+        // A download points the stage at its own copy of the model.
+        const local = renderSite(s, { runtime: "./runtime.js", mapSrc: (x) => (x === star.src ? "./models/star.glb" : x) });
+        expect(local).toContain('data-model="./models/star.glb"');
+        expect(html).not.toMatch(/undefined|NaN|\[object/);
+      }
+    // Every model offered exists, and models that need credit get it on the page.
+    for (const b of ["agency", "shop", "auto", "pets", "events", "food", "law", "nope"])
+      for (const star of castFor({ business: b, kind: "website" })) expect(existsSync("public" + star.src), star.src).toBe(true);
+    const fox = renderSite({ ...briefFromLine("Dog grooming in Lahore"), layout: "stage", star: "animal-fox-001" }, { runtime: "/r.js" });
+    expect(fox).toContain("PixelMannen");
+    // Next model walks the whole cast and comes back round.
+    let s: SiteSpec = { ...briefFromLine("A robotics startup in Lahore"), layout: "stage" };
+    const first = starOf(s).id;
+    const seen = new Set<string>();
+    for (let i = 0; i < castFor(s).length; i++) {
+      seen.add(starOf(s).id);
+      s = nextStar(s);
+    }
+    expect(seen.size).toBe(castFor(s).length);
+    expect(starOf(s).id).toBe(first);
+    expect(CHARACTERS.some((x) => x.id === starOf({ ...s, star: undefined }).id)).toBe(true);
+    // Leaving a 3D layout lands on one without a model that suits the business.
+    for (const b of ["shop", "agency", "fitness", "nope"]) expect(LAYOUTS[flatLayoutFor(b, "website", 3)].three).toBeUndefined();
   });
 });

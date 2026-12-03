@@ -64,8 +64,8 @@ export function credit(m: Media | undefined): string {
 }
 
 /** Every photograph's licence credit, in one quiet line in the footer. */
-export function photoCredits(s: SiteSpec): string {
-  const all = [s.media.hero, s.media.feature, ...s.media.gallery, s.media.film].filter((m): m is Exclude<Media, { kind: "shader" }> => !!m && m.kind !== "shader" && !!m.credit);
+export function photoCredits(s: SiteSpec, extra: Media[] = []): string {
+  const all = [s.media.hero, s.media.feature, ...s.media.gallery, s.media.film, ...extra].filter((m): m is Exclude<Media, { kind: "shader" }> => !!m && m.kind !== "shader" && !!m.credit);
   const seen = new Set<string>();
   const unique = all.filter((m) => !seen.has(m.credit!) && seen.add(m.credit!));
   if (!unique.length) return "";
