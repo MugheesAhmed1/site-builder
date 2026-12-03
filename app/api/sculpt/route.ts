@@ -36,26 +36,28 @@ export async function POST(req: Request) {
     dark: body.dark !== false,
     turn: Math.abs(Number(body.turn) || 0) % 1000,
   });
-  // The full Flash models design better; they get most of the minute with a short think, and the
-  // quick Lite models take over when they are busy or slow. A design must have enough parts to read
+  // The full Flash models design better; they get about half the minute with a short think, and
+  // the quick Lite models take over when they are busy or slow. Each step has a deadline, so the
+  // whole answer comes back inside the function's limit. A design must have enough parts to read
   // as designed.
   const started = Date.now();
   const skipped: string[] = [];
-  const tries: { models: string[]; timeout: number; thinking?: number }[] = [
-    { models: VISION_MODELS.filter((m) => !m.includes("lite")), timeout: 30_000, thinking: 512 },
-    { models: MODELS, timeout: 22_000 },
+  const tries: { models: string[]; until: number; thinking?: number }[] = [
+    { models: VISION_MODELS.filter((m) => !m.includes("lite")), until: 27_000, thinking: 512 },
+    { models: MODELS, until: 54_000 },
   ];
   for (const t of tries) {
-    const left = 56_000 - (Date.now() - started);
-    if (left < 8_000) break;
+    const deadline = started + t.until;
+    if (deadline - Date.now() < 8_000) continue;
     try {
-      const { text, model, skipped: passed } = await callGemini(MASCOT_SYSTEM, user, key, { models: t.models, temperature: 0.9, maxTokens: 12000, timeout: Math.min(t.timeout, left), thinking: t.thinking });
+      const { text, model, skipped: passed } = await callGemini(MASCOT_SYSTEM, user, key, { models: t.models, temperature: 0.9, maxTokens: 12000, timeout: 26_000, deadline, thinking: t.thinking });
       skipped.push(...passed);
       const spec = normalizeSpec(parseJson(text));
       if (spec && spec.parts.length >= 8) return NextResponse.json({ ok: true, spec: { ...spec, kind: "character" }, model, skipped });
       skipped.push(`${model}: too few parts`);
     } catch (e) {
-      skipped.push((e as Error).message.slice(0, 80));
+      const why = (e as Error & { skipped?: string[] }).skipped;
+      skipped.push(...(why?.length ? why : [(e as Error).message.slice(0, 80)]));
     }
   }
   return NextResponse.json({ ok: false, note: "model-failed", error: "The sculptor did not answer in time. Try again.", skipped });
