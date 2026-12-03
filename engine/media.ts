@@ -4,7 +4,7 @@ import { DIRECTIONS } from "./directions";
 import type { Media, SiteSpec } from "./types";
 
 // Real photographs for a site. Each slot gets a written prompt and short search words; /api/image
-// finds a freely licensed photo on Openverse (or makes one with Gemini when that is switched on). The address is
+// finds a photo on Pixabay or a freely licensed one on Openverse (or makes one with Gemini when that is on). The address is
 // the prompt itself, so the same picture is served from the CDN cache every time after the first.
 
 export type Slot = "hero" | "feature" | "detail" | "space" | "closing" | "texture";
@@ -64,6 +64,7 @@ const FOOTAGE: Record<string, string[]> = {
   school: ["students classroom", "learning", "university campus"],
   trades: ["carpenter", "construction worker", "workshop tools"],
   auto: ["car driving", "sports car", "car night city"],
+  pets: ["dog playing", "puppy", "cat"],
   portfolio: ["ink in water", "abstract motion", "light"],
   general: ["abstract light", "city timelapse", "nature"],
 };
@@ -96,7 +97,7 @@ export function imageUrl(prompt: string, slot: Slot, seed: number, words = ""): 
   if (words) {
     q.set("q", words);
     q.set("k", String(SLOTS.indexOf(slot)));
-    q.set("v", "2");
+    q.set("v", "3");
   }
   return `/api/image?${q.toString()}`;
 }

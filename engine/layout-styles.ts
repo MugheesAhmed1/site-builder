@@ -274,6 +274,8 @@ export const LAYOUT_CSS = String.raw`
 [data-side=right]>.wrap{padding-left:min(64%,820px)}
 }
 [data-pose] .sec-head{grid-template-columns:1fr}
+/* A side column is about a third of the screen: its headings shrink so a long word (in a wide face, in capitals) still fits */
+[data-side=left] .h2,[data-side=right] .h2{font-size:clamp(30px,3.5vw,56px);overflow-wrap:break-word}
 [data-pose] .sec-head .lead{justify-self:start}
 [data-pose] .statement{font-size:clamp(28px,3.4vw,54px)}
 [data-pose] .statement-body{grid-template-columns:1fr;margin-top:32px}
