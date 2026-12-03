@@ -46,6 +46,10 @@ describe("realistic cast", () => {
     expect(html).toContain('data-model="https://site.test/assets/3d/real/real-whale-humpback.glb"');
     expect(html).toContain('data-turn="side"');
     expect(html).toContain("pepetrincado");
+    // The model moves with the page: the look's tempo and each section's beat ride on the page.
+    expect(html).toMatch(/data-tempo="(calm|lively|bold)"/);
+    expect(html).toContain('data-beat="stats"');
+    expect(html).toContain('data-beat="quote"');
 
     expect(starOf(briefFromLine("A parrot and bird shop in Karachi")).id).toBe("real-macaw");
     expect(starOf(briefFromLine("Scuba diving school with shark dives")).id).toBe("real-shark-white");

@@ -21,6 +21,14 @@ export interface Direction {
   radius: number;
 }
 
+/** How each look moves its 3D model (layouts Stage and Orbit): calm looks glide and linger, lively
+ * ones bounce along, bold ones snap from pose to pose and lean hard into the scroll. */
+export const TEMPO: Record<DirectionId, "calm" | "lively" | "bold"> = {
+  nocturne: "calm", editorial: "calm", atelier: "calm", gallery: "calm", velvet: "calm", dune: "calm", ledger: "calm", botanic: "calm", clear: "calm", terra: "calm", tide: "calm", mono: "calm",
+  aurora: "lively", studio: "lively", bloom: "lively", playground: "lively", arcade: "lively",
+  pulse: "bold", forge: "bold", noir: "bold",
+};
+
 export const DIRECTIONS: Record<DirectionId, Direction> = {
   nocturne: {
     id: "nocturne",
