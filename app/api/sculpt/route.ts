@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { MASCOT_SYSTEM, mascotPrompt, normalizeSpec } from "@/engine/sculpt";
-import { VISION_MODELS, callGemini, geminiKey, limited, parseJson } from "@/lib/gemini";
+import { MODELS, VISION_MODELS, callGemini, geminiKey, limited, parseJson } from "@/lib/gemini";
 
 // POST { line, business, name, accent, bg, ink, dark, turn? } -> { spec }
 // The AI sculptor: Gemini designs an original mascot for the business and writes it as a part tree
@@ -36,15 +36,29 @@ export async function POST(req: Request) {
     dark: body.dark !== false,
     turn: Math.abs(Number(body.turn) || 0) % 1000,
   });
-  try {
-    const { text, model } = await callGemini(MASCOT_SYSTEM, user, key, { models: VISION_MODELS, temperature: 0.9, maxTokens: 14000, timeout: 50_000 });
-    const spec = normalizeSpec(parseJson(text));
-    // A mascot needs enough parts to read as designed, and a body to stand on.
-    if (!spec || spec.parts.length < 8) return NextResponse.json({ ok: false, note: "model-failed", error: "The sculptor's design did not come out. Try again." });
-    return NextResponse.json({ ok: true, spec: { ...spec, kind: "character" }, model });
-  } catch {
-    return NextResponse.json({ ok: false, note: "model-failed", error: "The sculptor did not answer in time. Try again." });
+  // The full Flash models design better; they get most of the minute with a short think, and the
+  // quick Lite models take over when they are busy or slow. A design must have enough parts to read
+  // as designed.
+  const started = Date.now();
+  const skipped: string[] = [];
+  const tries: { models: string[]; timeout: number; thinking?: number }[] = [
+    { models: VISION_MODELS.filter((m) => !m.includes("lite")), timeout: 30_000, thinking: 512 },
+    { models: MODELS, timeout: 22_000 },
+  ];
+  for (const t of tries) {
+    const left = 56_000 - (Date.now() - started);
+    if (left < 8_000) break;
+    try {
+      const { text, model, skipped: passed } = await callGemini(MASCOT_SYSTEM, user, key, { models: t.models, temperature: 0.9, maxTokens: 12000, timeout: Math.min(t.timeout, left), thinking: t.thinking });
+      skipped.push(...passed);
+      const spec = normalizeSpec(parseJson(text));
+      if (spec && spec.parts.length >= 8) return NextResponse.json({ ok: true, spec: { ...spec, kind: "character" }, model, skipped });
+      skipped.push(`${model}: too few parts`);
+    } catch (e) {
+      skipped.push((e as Error).message.slice(0, 80));
+    }
   }
+  return NextResponse.json({ ok: false, note: "model-failed", error: "The sculptor did not answer in time. Try again.", skipped });
 }
 
 export async function GET() {

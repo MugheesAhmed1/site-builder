@@ -38,8 +38,10 @@ export function imagePart(dataUrl: string): GeminiPart | null {
   return m ? { inlineData: { mimeType: m[1], data: m[2] } } : null;
 }
 
-export async function callGemini(system: string, user: string | GeminiPart[] | GeminiTurn[], apiKey: string, opts: { temperature?: number; maxTokens?: number; timeout?: number; models?: string[]; json?: boolean } = {}): Promise<{ text: string; model: string }> {
+export async function callGemini(system: string, user: string | GeminiPart[] | GeminiTurn[], apiKey: string, opts: { temperature?: number; maxTokens?: number; timeout?: number; models?: string[]; json?: boolean; thinking?: number } = {}): Promise<{ text: string; model: string; skipped: string[] }> {
   let last = "No model answered";
+  // Why each earlier model was passed over (status codes only), for the logs.
+  const skipped: string[] = [];
   const contents: GeminiTurn[] =
     typeof user === "string" ? [{ role: "user", parts: [{ text: user }] }] : user.length && "role" in user[0] ? (user as GeminiTurn[]) : [{ role: "user", parts: user as GeminiPart[] }];
   for (const model of opts.models ?? MODELS) {
@@ -53,20 +55,28 @@ export async function callGemini(system: string, user: string | GeminiPart[] | G
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents,
-          generationConfig: { ...(opts.json === false ? {} : { responseMimeType: "application/json" }), temperature: opts.temperature ?? 0.7, maxOutputTokens: opts.maxTokens ?? 4096 },
+          generationConfig: {
+            ...(opts.json === false ? {} : { responseMimeType: "application/json" }),
+            ...(opts.thinking !== undefined ? { thinkingConfig: { thinkingBudget: opts.thinking } } : {}),
+            temperature: opts.temperature ?? 0.7,
+            maxOutputTokens: opts.maxTokens ?? 4096,
+          },
         }),
       });
       if (!res.ok) {
         last = `${model}: ${res.status}`;
+        skipped.push(last);
         if (res.status === 401 || res.status === 403) break; // a key problem: other models will say the same
         continue; // 400 can mean this model does not exist or take pictures: try the next one
       }
       const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
       const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-      if (text) return { text, model };
+      if (text) return { text, model, skipped };
       last = `${model}: empty answer`;
+      skipped.push(last);
     } catch (e) {
       last = `${model}: ${(e as Error).name === "AbortError" ? "timed out" : "unreachable"}`;
+      skipped.push(last);
     } finally {
       clearTimeout(timer);
     }
