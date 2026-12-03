@@ -1,5 +1,6 @@
 import { CATEGORIES } from "@/lib/categories";
 import { DIRECTION_IDS, DIRECTIONS } from "./directions";
+import { layoutFor } from "./layouts";
 import type { DirectionId, Item, SiteSpec, Stat } from "./types";
 
 // The AI director's brief and the guard on its answer. The model writes words and makes choices;
@@ -58,6 +59,12 @@ function items(v: unknown, fallback: Item[], min: number, max: number, titleKey 
   return list.length >= min ? list : fallback;
 }
 
+const hashLine = (s: string) => {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+};
+
 /** Lays the model's answer over the rules spec, field by field. */
 export function mergeDirector(base: SiteSpec, raw: unknown): SiteSpec {
   const r = obj(raw);
@@ -85,6 +92,8 @@ export function mergeDirector(base: SiteSpec, raw: unknown): SiteSpec {
     business,
     city: str(r.city, 40, base.city),
     direction,
+    // A different business than the rules guessed takes a layout that suits it.
+    layout: business === base.business ? base.layout : layoutFor(business, r.kind === "portfolio" ? "portfolio" : base.kind, hashLine(base.query) + base.seed),
     accent: accent ?? base.accent,
     brand: { name, tagline: str(r.tagline, 60, base.brand.tagline) },
     nav: { ...base.nav, cta: str(r.navCta, 24, base.nav.cta) },

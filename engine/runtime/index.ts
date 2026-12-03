@@ -12,6 +12,11 @@ import { backdrop, type Backdrop } from "./shader";
 //   data-magnetic buttons lean toward the pointer (eased, with the label leaning further)
 //   data-spot     cards light up under the pointer
 //   data-hero     sets --hp (0 to 1) as the opening scrolls away
+//   data-pinned   on the opening: it holds the screen and --hp runs while it does (--he eased)
+//   data-late     inside the opening: shows (and its words enter) once --hp passes its value
+//   data-sticky   features beside a sticky picture: the item at the middle takes it over
+//   data-fit      a one-line title that shrinks to its width once the font is in
+//   data-clock    the visitor's time, kept current
 //   data-pin      a pinned scene: sets --p and switches its steps
 //   data-hscroll  a pinned row that slides sideways: sets --p
 //   data-backdrop a WebGL backdrop (shader.ts)
@@ -96,7 +101,10 @@ function boot() {
     },
     { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
   );
-  document.querySelectorAll("[data-split],[data-reveal],[data-clip]").forEach((el) => io.observe(el));
+  // Words in a late part of the opening enter when the scroll reaches it, not when it loads.
+  const entering = (root: ParentNode = document) =>
+    Array.from(root.querySelectorAll<HTMLElement>("[data-split],[data-reveal],[data-clip]")).filter((el) => !el.closest("[data-late]"));
+  entering().forEach((el) => io.observe(el));
 
   // Counters: ease out over a time that grows a little with the number's size.
   const counted = new IntersectionObserver(
@@ -181,6 +189,25 @@ function boot() {
     );
   }
 
+  // Rows: the hovered row's picture follows the pointer, eased in the loop, leaning into the move.
+  const peek = { el: null as HTMLElement | null, tx: 0, ty: 0, x: 0, y: 0, tilt: 0 };
+  if (fine && !reduced)
+    document.querySelectorAll<HTMLElement>(".row").forEach((row) => {
+      const pic = row.querySelector<HTMLElement>(".row-peek");
+      if (!pic) return;
+      const at = (e: PointerEvent) => {
+        const r = row.getBoundingClientRect();
+        peek.tx = e.clientX - r.left;
+        peek.ty = e.clientY - r.top;
+      };
+      row.addEventListener("pointerenter", (e) => {
+        at(e);
+        if (peek.el !== pic) (peek.x = peek.tx), (peek.y = peek.ty), (peek.tilt = 0);
+        peek.el = pic;
+      });
+      row.addEventListener("pointermove", at);
+    });
+
   // Backdrops
   const scale = phone ? 0.45 : 0.6;
   const drops: { el: HTMLCanvasElement; b: Backdrop; cover: HTMLElement | null }[] = [];
@@ -232,6 +259,30 @@ function boot() {
 
   // Scroll-linked state, measured once and re-measured when the layout changes.
   const hero = document.querySelector<HTMLElement>("[data-hero]");
+  const pinned = !!hero?.hasAttribute("data-pinned");
+  const lates = hero
+    ? Array.from(hero.querySelectorAll<HTMLElement>("[data-late]")).map((el) => ({
+        el,
+        at: Number(el.dataset.late) || 0.7,
+        on: null as boolean | null,
+        kids: Array.from(el.querySelectorAll<HTMLElement>("[data-split],[data-reveal],[data-clip]")),
+      }))
+    : [];
+  const beats = hero ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-beat")) : [];
+  const rail = hero ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-rail li")) : [];
+  let beat = 0;
+  const windowHead = hero?.querySelector<HTMLElement>(".hw-head") ?? null;
+  const stickies = Array.from(document.querySelectorAll<HTMLElement>("[data-sticky]")).map((el) => ({
+    el,
+    items: Array.from(el.querySelectorAll<HTMLElement>(".st-item")),
+    slides: Array.from(el.querySelectorAll<HTMLElement>(".st-slide")),
+    count: el.querySelector<HTMLElement>(".st-count b"),
+    mids: [] as number[],
+    idx: 0,
+  }));
+  const fits = Array.from(document.querySelectorAll<HTMLElement>("[data-fit]")).map((el) => ({ el, size: el.style.fontSize, fill: el.dataset.fit === "fill" }));
+  // The masked opening's word: sized so it spans most of the screen, whatever the font.
+  const maskWord = hero?.querySelector<SVGTextElement>(".mx-mask text") ?? null;
   const pins = Array.from(document.querySelectorAll<HTMLElement>("[data-pin]")).map((el) => ({
     el,
     n: Number(el.dataset.steps ?? 1),
@@ -268,7 +319,25 @@ function boot() {
       k.lines.forEach((l) => (l.style.justifyContent = ""));
       if (worst > 1.001) k.el.style.fontSize = (parseFloat(getComputedStyle(k.el).fontSize) / worst) * 0.98 + "px";
     }
+    for (const f of fits) {
+      f.el.style.fontSize = f.size;
+      // "fill" also grows a short line to the full width (never past a third of the screen's height).
+      const room = f.el.clientWidth;
+      f.el.style.width = "max-content";
+      const over = f.el.offsetWidth / Math.max(1, room);
+      f.el.style.width = "";
+      if (over > 1.001 || (f.fill && over < 0.97)) f.el.style.fontSize = Math.min(vh * 0.3, (parseFloat(getComputedStyle(f.el).fontSize) / over) * 0.98) + "px";
+    }
+    if (maskWord) {
+      maskWord.style.fontSize = "";
+      const wide = maskWord.getBBox().width;
+      const size = parseFloat(getComputedStyle(maskWord).fontSize);
+      if (wide > 0) maskWord.style.fontSize = Math.min(vh * 0.5, (size * innerWidth * (phone ? 0.9 : 0.84)) / wide) + "px";
+    }
     heroH = hero?.offsetHeight || 1;
+    // The window opens from just under the headline, wherever the headline ends.
+    if (hero && windowHead) put(hero, "--hw-top", Math.round(windowHead.offsetTop + windowHead.offsetHeight + 26) + "px");
+    for (const st of stickies) st.mids = st.items.map((it) => { const b = box(it); return b.top + b.h / 2; });
     for (const p of pins) Object.assign(p, box(p.el));
     for (const r of rows) {
       Object.assign(r, box(r.el));
@@ -301,9 +370,38 @@ function boot() {
   let hidden = false;
   const scrollFrame = (y: number) => {
     if (hero) {
-      const hp = clamp(y / (heroH * 0.9));
+      // A pinned opening plays while it holds the screen; any other, as it scrolls away.
+      const hp = pinned ? clamp(y / Math.max(1, heroH - vh)) : clamp(y / (heroH * 0.9));
       shared.hp = hp;
       put(hero, "--hp", hp.toFixed(4));
+      if (pinned) put(hero, "--he", (hp < 0.5 ? 4 * hp ** 3 : 1 - (-2 * hp + 2) ** 3 / 2).toFixed(4));
+      if (!html.classList.contains("editing"))
+        for (const g of lates) {
+          const on = hp >= g.at;
+          if (on === g.on) continue;
+          g.on = on;
+          g.el.classList.toggle("on", on);
+          g.kids.forEach((el) => el.classList.toggle("in", on));
+        }
+      if (beats.length) {
+        const b = Math.min(beats.length - 1, Math.floor(hp * beats.length * 0.999));
+        if (b !== beat) {
+          beats.forEach((el, i) => el.classList.toggle("on", i === b));
+          rail.forEach((el, i) => el.classList.toggle("on", i === b));
+          beat = b;
+        }
+      }
+    }
+    for (const st of stickies) {
+      const line = y + vh * (phone ? 0.68 : 0.5);
+      let idx = 0;
+      st.mids.forEach((m, i) => m - vh * 0.1 <= line && (idx = i));
+      if (idx !== st.idx) {
+        st.items.forEach((el, i) => el.classList.toggle("on", i === idx));
+        st.slides.forEach((el, i) => el.classList.toggle("on", i === idx));
+        if (st.count) st.count.textContent = String(idx + 1).padStart(2, "0");
+        st.idx = idx;
+      }
     }
     for (const pin of pins) {
       const p = clamp((y - pin.top) / Math.max(1, pin.h - vh));
@@ -370,6 +468,16 @@ function boot() {
       const dy = ((eased[1] - 0.5) * -10).toFixed(2);
       for (const img of drift) put(img, "transform", `scale(1.08) translate3d(${dx}px,${dy}px,0)`);
 
+      if (peek.el) {
+        const pk = damp(10, dt);
+        const vx = (peek.tx - peek.x) * pk;
+        peek.x += vx;
+        peek.y += (peek.ty - peek.y) * pk;
+        peek.tilt += (clamp(vx * 0.6, -10, 10) - peek.tilt) * damp(8, dt);
+        put(peek.el, "translate", `calc(${peek.x.toFixed(1)}px - 50%) calc(${peek.y.toFixed(1)}px - 50%)`);
+        put(peek.el, "rotate", `${peek.tilt.toFixed(2)}deg`);
+      }
+
       const mk = damp(11, dt);
       for (const m of magnets) {
         m.x += (m.tx - m.x) * mk;
@@ -399,13 +507,22 @@ function boot() {
     }
   };
   requestAnimationFrame(tick);
+  if (reduced) addEventListener("scroll", () => scrollFrame(scrollY), { passive: true });
+
+  // The visitor's own time, for openings that show one.
+  const clocks = document.querySelectorAll<HTMLElement>("[data-clock]");
+  if (clocks.length) {
+    const now = () => clocks.forEach((el) => (el.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })));
+    now();
+    setInterval(now, 15000);
+  }
 
   // The opening plays once fonts are in, so words never jump.
   const go = () => {
     if (html.classList.contains("ready")) return;
     html.classList.add("ready");
     const h = document.querySelector("[data-hero]");
-    h?.querySelectorAll("[data-split],[data-reveal],[data-clip]").forEach((el) => el.classList.add("in"));
+    if (h) entering(h).forEach((el) => el.classList.add("in"));
     remeasure();
   };
   const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
@@ -432,6 +549,9 @@ function boot() {
       else el.removeAttribute("contenteditable");
     });
     if (on) showAll();
+    // Late parts of the opening follow the scroll again once editing ends.
+    lates.forEach((g) => (g.on = null));
+    dirty = true;
   };
   document.addEventListener("input", (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>("[data-k]");
@@ -460,7 +580,8 @@ function boot() {
   const jump = (y: number, instant: boolean) => {
     if (instant) {
       html.classList.add("instant", "ready");
-      document.querySelector("[data-hero]")?.querySelectorAll("[data-split],[data-reveal],[data-clip]").forEach((el) => el.classList.add("in"));
+      const h = document.querySelector("[data-hero]");
+      if (h) entering(h).forEach((el) => el.classList.add("in"));
     }
     if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
     else scrollTo(0, y);
@@ -468,7 +589,7 @@ function boot() {
     scrollFrame(lenis ? lenis.animatedScroll : scrollY);
     if (instant) {
       // Whatever is on screen now is shown at once; the rest still enters as it scrolls in.
-      for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-split],[data-reveal],[data-clip]"))) {
+      for (const el of entering()) {
         const r = el.getBoundingClientRect();
         if (r.top < innerHeight && r.bottom > 0) el.classList.add("in");
       }

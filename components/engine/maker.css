@@ -142,3 +142,13 @@
 .hm-btn:hover{transform:translateY(-2px)}
 }
 @media (prefers-reduced-motion:reduce){.mk *,.mk *::before,.mk *::after,.hm *,.hm *::before,.hm *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Layout picker: a row of small drawings of each opening under the toolbar */
+.mk-layouts{flex:none;display:flex;gap:6px;padding:8px 14px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--mk-line);background:#0b0b0f;animation:mk-row .35s var(--mk-ease) both}
+.mk-layouts::-webkit-scrollbar{display:none}
+@keyframes mk-row{from{opacity:0;translate:0 -8px}}
+.mk-layouts button{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 10px 7px;border-radius:10px;font-size:12px;color:var(--mk-muted);border:1px solid transparent;transition:background-color .2s,color .2s,border-color .2s,scale .16s var(--mk-ease)}
+.mk-layouts button:active{scale:.97}
+.mk-layouts button.on{color:var(--mk-ink);background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
+.mk-tools button.mk-keep{display:inline-block!important}
+@media (hover:hover) and (pointer:fine){.mk-layouts button:not(.on):hover{color:var(--mk-ink);background:rgba(255,255,255,.04)}}
