@@ -1,5 +1,6 @@
+import { starMedia, starOf } from "./cast";
 import { DIRECTIONS, accentFor, type Direction } from "./directions";
-import { esc, photoCredits, plain, type Ctx, type RenderOptions } from "./kit";
+import { esc, photoCredits, plain, srcOf, type Ctx, type RenderOptions } from "./kit";
 import { LAYOUTS, isLayout, layoutFor, type LayoutId, type SectionId } from "./layouts";
 import { opening } from "./openings";
 import { SECTION_IDS, section } from "./sections";
@@ -57,6 +58,17 @@ export function renderSite(spec: SiteSpec, o: RenderOptions): string {
   // The film needs footage; without it the next section moves up.
   const sections = layout.sections.filter((x) => x !== "film" || s.media.film?.kind === "video");
   const targets = navTargets(sections);
+  // A 3D layout: one model in a fixed canvas, and each section says where it stands.
+  const three = layout.three;
+  const star = three ? starOf(s) : null;
+  const stageCanvas = star
+    ? `<canvas class="stage3d" data-stage="${layout.id}" data-model="${srcOf(o, star.src)}"${star.anims ? ` data-anims="${esc(JSON.stringify(star.anims))}"` : ""} data-accent="${accent}" data-mode="${d.mode}" aria-hidden="true"></canvas>`
+    : "";
+  const posed = (html: string, id: SectionId) => {
+    const pose = three?.poses[id];
+    const side = three?.sides?.[id];
+    return pose ? html.replace(/^<section /, `<section data-pose="${pose}"${side ? ` data-side="${side}"` : ""} `) : html;
+  };
   const navHref = (_: string, i: number) => targets[i] ?? "#top";
   const year = new Date().getFullYear();
   const title = `${plain(s.brand.name)} | ${plain(s.brand.tagline)}`;
@@ -77,19 +89,19 @@ export function renderSite(spec: SiteSpec, o: RenderOptions): string {
 <style>${tokens(d, accent)}${KIT_CSS}${LAYOUT_CSS}</style>
 </head>
 <body>
-<div class="grain" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>${stageCanvas}
 <header class="nav"><nav class="nav-pill" aria-label="Main">
   <a class="brand" href="#top"><span class="mark">${esc(plain(s.brand.name).charAt(0).toUpperCase())}</span>${esc(plain(s.brand.name))}</a>
   <div class="nav-links">${s.nav.links.map((l, i) => `<a href="${navHref(l, i)}">${esc(l)}</a>`).join("")}</div>
   <a class="btn btn-primary" href="#contact">${esc(s.nav.cta)}</a>
 </nav></header>
 <main>
-${opening(layout.id, c)}
+${three ? opening(layout.id, c).replace(/^<section /, `<section data-pose="${layout.id === "orbit" ? "orbit-hero" : "hero"}" `) : opening(layout.id, c)}
 
-${sections.map((x, i) => section(x, c, i === 0)).join("\n\n")}
+${sections.map((x, i) => posed(section(x, c, i === 0), x)).join("\n\n")}
 </main>
 
-<footer class="foot" data-foot><div class="wrap">
+<footer class="foot" data-foot${three ? ' data-pose="away"' : ""}><div class="wrap">
   <div class="foot-grid">
     <div><h4>${esc(plain(s.brand.name))}</h4><p>${esc(s.brand.tagline)}.</p></div>
     <div><h4>Visit</h4>${s.contact.address ? `<p>${esc(s.contact.address)}</p>` : ""}${s.contact.hours ? `<p>${esc(s.contact.hours)}</p>` : "<p>By appointment</p>"}</div>
@@ -97,7 +109,7 @@ ${sections.map((x, i) => section(x, c, i === 0)).join("\n\n")}
     <div><h4>Explore</h4>${s.nav.links.map((l, i) => `<a href="${navHref(l, i)}">${esc(l)}</a>`).join("")}</div>
   </div>
   <div class="wordmark" style="--n:${(Math.max(4, plain(s.brand.name).length) * (d.display.case === "uppercase" ? 1.3 : 1)).toFixed(1)}" aria-hidden="true">${esc(plain(s.brand.name))}</div>
-  <div class="legal"><span>© ${year} ${esc(plain(s.brand.name))}</span>${photoCredits(s)}<a href="#top">Back to top ↑</a></div>
+  <div class="legal"><span>© ${year} ${esc(plain(s.brand.name))}</span>${photoCredits(s, star ? [starMedia(star)] : [])}<a href="#top">Back to top ↑</a></div>
 </div></footer>
 <script src="${esc(o.runtime)}" defer></script>
 </body>

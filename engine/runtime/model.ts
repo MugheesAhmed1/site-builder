@@ -1,6 +1,7 @@
 import { ACESFilmicToneMapping, Box3, Group, PerspectiveCamera, PMREMGenerator, Scene, SRGBColorSpace, Vector3, WebGLRenderer, type Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { stage } from "./stage";
 
 // The 3D opening object (public/engine/model.js). runtime.js loads this file only when the page
 // has a <canvas data-model>, so sites without an object never pay for three.js. The object sits in
@@ -102,7 +103,14 @@ function run(canvas: HTMLCanvasElement) {
   requestAnimationFrame(tick);
 }
 
-document.querySelectorAll<HTMLCanvasElement>("canvas[data-model]").forEach((c) => {
+document.querySelectorAll<HTMLCanvasElement>("canvas[data-stage]").forEach((c) => {
+  try {
+    stage(c);
+  } catch {
+    c.remove();
+  }
+});
+document.querySelectorAll<HTMLCanvasElement>("canvas[data-model]:not([data-stage])").forEach((c) => {
   try {
     run(c);
   } catch {

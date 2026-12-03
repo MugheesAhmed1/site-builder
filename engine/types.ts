@@ -43,6 +43,8 @@ export interface SiteSpec {
   direction: DirectionId;
   /** The page structure (engine/layouts.ts): the opening and the order of the sections. */
   layout?: LayoutId;
+  /** The 3D model the 3D layouts are built around (engine/cast.ts); one that suits the business when unset. */
+  star?: string;
   /** Picks the remix: alternate accent, wording and layout details. */
   seed: number;
   /** Overrides the direction's accent colour. */

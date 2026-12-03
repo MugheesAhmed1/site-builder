@@ -19,6 +19,7 @@ export const SECTION_IDS: Record<SectionId, string> = {
   quote: "voices",
   faq: "faq",
   cta: "contact",
+  finale: "contact",
 };
 
 export function section(id: SectionId, c: Ctx, first: boolean): string {
@@ -149,6 +150,14 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
   <div>${s.faq.map((f, i) => `<details${i === 0 ? " open" : ""} data-reveal style="--d:${i * 70}ms"><summary><span${k(`faq.${i}.q`)}>${esc(f.q)}</span><i aria-hidden="true"></i></summary><p${k(`faq.${i}.a`)}>${esc(f.a)}</p></details>`).join("")}</div>
 </div></section>`
       : "",
+
+  // The 3D layouts' close: the words above, the model below them, cheering.
+  finale: ({ s }) => `<section class="sec finale" id="contact"><div class="wrap">
+  <p class="kicker" data-reveal>${esc(plain(s.brand.name))}</p>
+  <h2 class="display" data-split${k("cta.title")}>${rich(s.cta.title)}</h2>
+  <p class="lead" data-reveal${k("cta.sub")}>${esc(s.cta.sub)}</p>
+  <a class="btn btn-primary" data-magnetic data-reveal style="--d:200ms" href="${s.contact.email ? "mailto:" + esc(s.contact.email) : "#top"}"><span${k("cta.button")}>${esc(s.cta.button)}</span> <span class="arr">→</span></a>
+</div></section>`,
 
   cta: (c) => {
     const { s, d, accent } = c;

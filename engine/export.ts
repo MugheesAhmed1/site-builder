@@ -1,5 +1,7 @@
 import JSZip from "jszip";
-import { renderSite } from "./render";
+import { starMedia, starOf } from "./cast";
+import { LAYOUTS } from "./layouts";
+import { layoutOf, renderSite } from "./render";
 import type { Media, SiteSpec } from "./types";
 
 // The download: one index.html, the motion runtime and the photographs, ready for any static
@@ -11,11 +13,15 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: string }> {
   const zip = new JSZip();
   const files = new Map<string, string>();
-  const slots: [keyof SiteSpec["media"] | number, Media | undefined][] = [
-    ["hero", spec.media.hero],
+  const three = !!LAYOUTS[layoutOf(spec)].three;
+  const slots: [keyof SiteSpec["media"] | number | "star", Media | undefined][] = [
+    // A 3D layout opens on its own model, so a 3D object meant for another opening stays behind.
+    ["hero", three && spec.media.hero.kind === "model" ? undefined : spec.media.hero],
     ["feature", spec.media.feature],
     ...spec.media.gallery.map((m, i) => [i, m] as [number, Media]),
     ["film", spec.media.film],
+    // A 3D layout's model travels with the site too.
+    ...(three ? [["star", starMedia(starOf(spec))] as ["star", Media]] : []),
   ];
   const media = { ...spec.media, gallery: [...spec.media.gallery] };
   const credits: string[] = [];
@@ -32,7 +38,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
           files.set(m.src, "./" + path);
           if (m.credit) credits.push(`${path}: ${m.credit}${m.creditUrl ? " " + m.creditUrl : ""}`);
         } catch {
-          media.hero = { kind: "shader", preset: "silk" };
+          if (slot === "hero") media.hero = { kind: "shader", preset: "silk" };
         }
         return;
       }
