@@ -3,10 +3,12 @@
 // it into one HTML page; engine/runtime brings that page to life. The builder's preview and the
 // download are the same HTML, so what you see is what you ship.
 
-export type DirectionId = "nocturne" | "aurora" | "editorial" | "studio" | "atelier" | "mono" | "bloom" | "pulse";
+export type DirectionId =
+  | "nocturne" | "aurora" | "editorial" | "studio" | "atelier" | "mono" | "bloom" | "pulse"
+  | "noir" | "terra" | "clear" | "tide" | "forge" | "arcade" | "botanic" | "ledger" | "playground" | "gallery" | "velvet" | "dune";
 
 /** A WebGL backdrop drawn by engine/runtime/shader.ts. No files, no licences, instant. */
-export type BackdropId = "silk" | "aurora" | "mesh" | "rays";
+export type BackdropId = "silk" | "aurora" | "mesh" | "rays" | "grid" | "liquid" | "dunes" | "topo";
 
 /** What fills a picture slot. `shader` is always available; photos and video come from a provider. */
 export type Media =

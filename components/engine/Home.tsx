@@ -8,7 +8,7 @@ import { Stage } from "./Maker";
 import "./maker.css";
 
 // The home page, made the way the sites are made: a film-like opening, one line to type, then the
-// eight art directions and how it works. Typing goes straight to /create.
+// twenty art directions and how it works. Typing goes straight to /create.
 
 const EXAMPLES = ["A dentist clinic in Islamabad", "An AI startup that reads contracts", "A boutique hotel by the sea", "A boxing gym in Karachi"];
 
@@ -88,7 +88,7 @@ export default function Home() {
 
       <section className="hm-sec" id="looks">
         <Reveal className="hm-head">
-          <p className="hm-kicker">Eight art directions</p>
+          <p className="hm-kicker">Twenty art directions</p>
           <h2>
             Not templates. <em>Directions.</em>
           </h2>

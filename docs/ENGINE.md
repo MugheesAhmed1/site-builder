@@ -21,15 +21,15 @@ one line
 | File | What it does |
 | --- | --- |
 | `engine/types.ts` | `SiteSpec`, the single data shape. |
-| `engine/directions.ts` | Eight hand-designed art directions: Nocturne (cinematic dark), Aurora (glowing tech), Editorial (warm serif), Studio (loud kinetic type), Atelier (quiet luxury), Mono (Swiss and exact), Bloom (soft and friendly), Pulse (loud and electric). Each sets its type pairing, palette, opening (centre, split, kinetic or poster) and backdrop. |
+| `engine/directions.ts` | Twenty hand-designed art directions: Nocturne, Aurora, Editorial, Studio, Atelier, Mono, Bloom, Pulse, Noir, Terra, Clear, Tide, Forge, Arcade, Botanic, Ledger, Playground, Gallery, Velvet and Dune. Each sets its type pairing, palette, opening (centre, split, kinetic or poster) and backdrop. `FITS` lists the directions that suit each business, best first; the site's seed turns through them, so two sites for the same trade need not look alike. |
 | `engine/brief.ts` | Rules writer. Stats only count true things (services, steps); the quote is the brand's promise, never a fake review. |
 | `engine/director.ts` | The AI director's prompt and `mergeDirector`, which lays the model's answer over the rules spec field by field and refuses invented numbers and markup. |
 | `engine/media.ts` | Photo prompts per slot (hero, feature, detail) and the `/api/image` addresses. |
 | `app/api/image` | Gemini image generation on the server (`GEMINI_API_KEY`, optional `GEMINI_IMAGE_MODEL`), Pollinations when Gemini is not available. Only the engine's own prompts are served, rate limited, and cached by the CDN for a year per address. |
 | `engine/render.ts` + `engine/styles.ts` | The section kit: glass pill nav, opening (centre, split, kinetic or poster), marquee, a pinned photo gallery that slides past, scroll-lit statement, bento features, pinned process scene, counters, quote, FAQ, call to action, giant wordmark footer. |
-| `engine/runtime/` | Lenis smooth scroll, word reveals, clip reveals, scroll-lit words, counters, magnetic buttons, card spotlights, pinned scenes, and WebGL backdrops (`shader.ts`: silk, aurora, mesh, rays) that play while photos load and replace any photo that fails. Reduced motion shows everything at once. |
+| `engine/runtime/` | Lenis smooth scroll, word reveals, clip reveals, scroll-lit words, counters, magnetic buttons, card spotlights, pinned scenes, and WebGL backdrops (`shader.ts`: silk, aurora, mesh, rays, grid, liquid, dunes, topo) that play while photos load and replace any photo that fails. Reduced motion shows everything at once. |
 | `components/engine/Maker.tsx` | `/create`: prompt, progress, then the preview with direction switcher, Remix, Photos or light only, Rewrite, phone view, Edit text (type over any words in the page; click a photo to use your own), Details (contact, colour) and Download. Text with `data-k` maps to a spec path; the runtime posts edits back. |
-| `components/engine/Home.tsx` | The home page: the same opening, the eight looks (stills in `public/home/looks`) and how it works. |
+| `components/engine/Home.tsx` | The home page: the same opening, the twenty looks (stills in `public/home/looks`, 960x600 hero screenshots) and how it works. |
 
 ## Checking it
 

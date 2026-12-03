@@ -69,6 +69,36 @@ col+=uC2*rays*1.3;
 col+=uC2*.15*smoothstep(1.4,0.,r);
 col+=(hash(gl_FragCoord.xy+uTime)-.5)*.04;
 gl_FragColor=vec4(col,1.);}`,
+  // A horizon of glowing grid lines running toward the viewer, for nights and games.
+  grid: `void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 p=(gl_FragCoord.xy-.5*uRes)/uRes.y;
+p.x+=(uMouse.x-.5)*.15;float hz=-.02+uScroll*.1;vec3 col=mix(uC0,uC1,smoothstep(.6,hz,p.y)*.9);
+float sun=smoothstep(.26,.24,length(p-vec2(0.,hz+.3)))*.6;float bands=step(.5,fract((p.y-hz)*28.-uTime*.15))+step(hz+.3,p.y);
+col=mix(col,uC2,sun*min(1.,bands)*smoothstep(hz,hz+.02,p.y));
+col+=uC2*.25*exp(-abs(p.y-hz)*14.);
+if(p.y<hz){float d=hz-p.y;vec2 g=vec2(p.x/d,1./d+uTime*.9);vec2 f=abs(fract(g)-.5);
+float line=smoothstep(.06*d*8.,0.,min(f.x,f.y)*d*8.)*smoothstep(0.,.25,d);col+=uC2*line*.9;}
+col+=(hash(gl_FragCoord.xy+uTime)-.5)*.04;gl_FragColor=vec4(col,1.);}`,
+  // Slow liquid metal: bright folds over a deep base, for luxury and products.
+  liquid: `void main(){vec2 p=(gl_FragCoord.xy-.5*uRes)/uRes.y;float t=uTime*.06;p+=(uMouse-.5)*.1;
+vec2 q=p*1.4;for(int i=0;i<3;i++){q+=.35*vec2(sin(q.y*2.1+t*3.+float(i)),cos(q.x*1.7-t*2.+float(i)*1.3));}
+float n=.5+.5*sin(q.x*2.+q.y*1.5);float spec=pow(n,14.);
+vec3 col=mix(uC0,uC1,smoothstep(.1,.9,n));col+=uC2*spec*.9+vec3(1.)*pow(n,40.)*.25;
+float v=smoothstep(1.3,.2,length(p*vec2(.9,1.1)));col*=mix(.45,1.,v);
+col+=(hash(gl_FragCoord.xy+uTime)-.5)*.03;gl_FragColor=vec4(col,1.);}`,
+  // Layered ridges of sand or hills under a soft sun, for travel and quiet places.
+  dunes: `void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 p=(gl_FragCoord.xy-.5*uRes)/uRes.y;float t=uTime*.03;
+vec3 col=mix(uC1,uC0,smoothstep(-.4,.6,p.y));col+=uC2*.35*exp(-length(p-vec2(.35+(uMouse.x-.5)*.1,.22))*4.);
+for(int i=0;i<4;i++){float fi=float(i);float x=p.x*(1.1+fi*.5)+t*(1.+fi)+fi*2.3;
+float y=-.05-fi*.13+.07*sin(x*1.3)+.05*fbm(vec2(x*.9,fi))-uScroll*.05*fi;
+float m=smoothstep(.004,-.004,p.y-y);vec3 c=mix(uC1,uC2,.25+fi*.12)*(1.-fi*.12);
+float shade=.85+.15*sin(x*1.3+.8);col=mix(col,c*shade,m);}
+col+=(hash(gl_FragCoord.xy+uTime)-.5)*.035;gl_FragColor=vec4(col,1.);}`,
+  // Contour lines drifting like a map of a quiet landscape, for calm, exact brands.
+  topo: `void main(){vec2 p=(gl_FragCoord.xy-.5*uRes)/uRes.y;float t=uTime*.04;p+=(uMouse-.5)*.08;
+float h=fbm(p*1.8+vec2(t,-t*.6))+.3*fbm(p*4.-t);float f=fract(h*14.);
+float line=smoothstep(.08,0.,min(f,1.-f));float major=smoothstep(.06,0.,abs(fract(h*14./5.)-.5)-.45);
+vec3 col=mix(uC0,uC1,smoothstep(.2,.9,h)*.6);col=mix(col,uC2,line*(.22+.33*major));
+col+=(hash(gl_FragCoord.xy+uTime)-.5)*.03;gl_FragColor=vec4(col,1.);}`,
 };
 
 function rgb(hex: string): [number, number, number] {

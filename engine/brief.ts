@@ -135,7 +135,7 @@ export function briefFromLine(query: string, seed = 0, direction?: DirectionId):
       ? "Your Name"
       : `${pick(NAME_WORDS[category] ?? ["Northfield", "Brightwater", "Harbor"], h)}${SUFFIX[category] ? " " + SUFFIX[category] : ""}`);
   const v = { name, city, what };
-  const dir = direction ?? directionFor(category, kind);
+  const dir = direction ?? directionFor(category, kind, seed);
   // Lines that need a city only when there is one; lines that open with the name only when nothing better fits.
   const own = HEADLINES[kind === "portfolio" ? "portfolio" : category];
   const fits = own ?? cat.headlines.filter((x) => (city || !x.includes("{city}")) && !x.includes("{name}"));
