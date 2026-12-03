@@ -1,5 +1,6 @@
 import JSZip from "jszip";
-import { starMedia, starOf } from "./cast";
+import { MADE, starMedia, starOf } from "./cast";
+import { getModel } from "@/lib/model-store";
 import { LAYOUTS } from "./layouts";
 import { layoutOf, renderSite } from "./render";
 import type { Media, SiteSpec } from "./types";
@@ -25,6 +26,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   ];
   const media = { ...spec.media, gallery: [...spec.media.gallery] };
   const credits: string[] = [];
+  let lostStar = false;
   await Promise.all(
     slots.map(async ([slot, m]) => {
       if (m?.kind === "model" && !m.src) {
@@ -35,15 +37,24 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
       if (m?.kind === "model") {
         // The 3D object travels with the site, with the player that draws it.
         try {
-          const res = await fetch(m.src);
-          if (!res.ok) throw new Error(String(res.status));
           const path = `models/${m.id}.glb`;
-          zip.file(path, await res.blob());
+          if (m.src.startsWith(MADE)) {
+            // Made from the owner's photo: the bytes are in this browser.
+            const made = await getModel(m.src.slice(MADE.length));
+            if (!made) throw new Error("model not in this browser");
+            zip.file(path, made.bytes);
+          } else {
+            const res = await fetch(m.src);
+            if (!res.ok) throw new Error(String(res.status));
+            zip.file(path, await res.blob());
+          }
           zip.file("model.js", await (await fetch("/engine/model.js")).text());
           files.set(m.src, "./" + path);
           if (m.credit) credits.push(`${path}: ${m.credit}${m.creditUrl ? " " + m.creditUrl : ""}`);
         } catch {
           if (slot === "hero") media.hero = { kind: "shader", preset: "silk" };
+          // A model made in another browser is not here: the site takes the library's instead.
+          if (slot === "star") lostStar = true;
         }
         return;
       }
@@ -91,7 +102,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   );
   const runtime = await (await fetch("/engine/runtime.js")).text();
   zip.file("runtime.js", runtime);
-  zip.file("index.html", renderSite({ ...spec, media }, { runtime: "./runtime.js", mapSrc: (s) => files.get(s) ?? s }));
+  zip.file("index.html", renderSite({ ...spec, media, ...(lostStar ? { star: undefined, photo3d: undefined } : {}) }, { runtime: "./runtime.js", mapSrc: (s) => files.get(s) ?? s }));
   zip.file(
     "README.txt",
     `${spec.brand.name}\n\nThis folder is your whole website. To put it online for free, drag the folder onto https://app.netlify.com/drop, or upload it to any web host.\nTo change a word, open index.html in a text editor. The motion lives in runtime.js.\n${credits.length ? "\nPhoto credits (keep these with the site; the licences ask for it):\n" + credits.sort().join("\n") + "\n" : ""}`,

@@ -264,7 +264,21 @@ export function stage(canvas: HTMLCanvasElement) {
         canvas.remove();
       }
     });
-  else new GLTFLoader().load(canvas.dataset.model!, place, undefined, () => canvas.remove());
+  else if (canvas.dataset.model!.startsWith("made:")) {
+    // A model made from the owner's photo lives in the builder's browser storage: the builder
+    // sends its bytes over (the preview is sandboxed, so it cannot read that storage itself).
+    const id = canvas.dataset.model!.slice(5);
+    const got = (e: MessageEvent) => {
+      const m = e.data as { type?: string; id?: string; bytes?: ArrayBuffer } | null;
+      if (m?.type !== "engine-model" || m.id !== id) return;
+      removeEventListener("message", got);
+      if (m.bytes) new GLTFLoader().parse(m.bytes, "", place, () => canvas.remove());
+      else canvas.remove();
+    };
+    addEventListener("message", got);
+    if (parent !== window) parent.postMessage({ type: "engine-need-model", id }, "*");
+    else canvas.remove();
+  } else new GLTFLoader().load(canvas.dataset.model!, place, undefined, () => canvas.remove());
 
   const gesture = (k: "hello" | "yes") => {
     const a = gestures[k];

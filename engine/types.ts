@@ -48,6 +48,9 @@ export interface SiteSpec {
   star?: string;
   /** An AI-sculpted mascot made for this site (engine/sculpt.ts); on stage when star is "sculpt". */
   sculpt?: SculptSpec;
+  /** A model made from the owner's photo (Photo to 3D, lib/photo3d.ts). Its GLB lives in this
+   * browser's IndexedDB under id (lib/model-store.ts); on stage when star is "photo". */
+  photo3d?: { id: string; name: string; credit: string };
   /** Picks the remix: alternate accent, wording and layout details. */
   seed: number;
   /** Overrides the direction's accent colour. */

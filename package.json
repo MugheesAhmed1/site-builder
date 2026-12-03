@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@gradio/client": "2.8.0",
     "jszip": "^3.10.2",
     "lenis": "1.1.13",
     "motion": "14.7.1",

@@ -21,6 +21,7 @@ It works with no environment variables: words come from rules and photos from th
 
 - `GEMINI_API_KEY`: the AI director rewrites every word and picks the art direction (`/api/brief`). `GEMINI_IMAGES=on` also lets it make photographs, which needs a paid Gemini plan.
 - `PEXELS_API_KEY` and `PIXABAY_API_KEY`: hero video and the scroll film (`/api/video`).
+- `HF_TOKEN` (a free Hugging Face token, read access): a fallback for **Photo to 3D** when the free Spaces are busy for a visitor (`/api/photo3d`). Photo to 3D works without it.
 
 ## Checks
 
