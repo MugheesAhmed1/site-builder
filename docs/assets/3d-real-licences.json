@@ -1,0 +1,874 @@
+{
+  "version": 1,
+  "generated": "2026-12-03",
+  "note": "Realistic models from Objaverse 1.0 (allenai/objaverse on Hugging Face), each published on Sketchfab under CC BY 4.0 by its creator. Changed for the web: textures resized to 1024 px WebP, geometry quantised (KHR_mesh_quantization), heavy meshes simplified, unused morph targets, stray ground planes and props removed, spec-gloss materials converted to metal-rough.",
+  "assets": [
+    {
+      "id": "real-whale-humpback",
+      "name": "Humpback whale",
+      "file": "public/assets/3d/real/real-whale-humpback.glb",
+      "title": "Ballena",
+      "creator": "pepetrincado",
+      "creatorUrl": "https://sketchfab.com/pepetrincado",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/8554d9c0cea14e30a5ac1dc220cabf66",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 8554d9c0cea14e30a5ac1dc220cabf66)",
+      "animated": true
+    },
+    {
+      "id": "real-whale-right",
+      "name": "Southern right whale",
+      "file": "public/assets/3d/real/real-whale-right.glb",
+      "title": "Model 55A - Southern Right Whale",
+      "creator": "DigitalLife3D",
+      "creatorUrl": "https://sketchfab.com/DigitalLife3D",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/3bddfdfafc6c43758df9b94bc9e0fe9e",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 3bddfdfafc6c43758df9b94bc9e0fe9e)",
+      "animated": true
+    },
+    {
+      "id": "real-whale-fin",
+      "name": "Fin whale",
+      "file": "public/assets/3d/real/real-whale-fin.glb",
+      "title": "Fin Whale (Rorqual Commun)",
+      "creator": "BlueMesh",
+      "creatorUrl": "https://sketchfab.com/VapTor",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/90059846c46b4f84b181701fce3d980d",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 90059846c46b4f84b181701fce3d980d)",
+      "animated": true
+    },
+    {
+      "id": "real-dolphin",
+      "name": "Bottlenose dolphin",
+      "file": "public/assets/3d/real/real-dolphin.glb",
+      "title": "Model 61A - Bottlenose Dolphin",
+      "creator": "DigitalLife3D",
+      "creatorUrl": "https://sketchfab.com/DigitalLife3D",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/2ec20f15b08c4c2fb16e4df5d837b893",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 2ec20f15b08c4c2fb16e4df5d837b893)",
+      "animated": true
+    },
+    {
+      "id": "real-porpoise",
+      "name": "Harbour porpoise",
+      "file": "public/assets/3d/real/real-porpoise.glb",
+      "title": "Model 75A - Harbor Porpoise",
+      "creator": "DigitalLife3D",
+      "creatorUrl": "https://sketchfab.com/DigitalLife3D",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/eb02e57f17d741329a66844a3a8d2094",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid eb02e57f17d741329a66844a3a8d2094)",
+      "animated": true
+    },
+    {
+      "id": "real-shark-white",
+      "name": "Great white shark",
+      "file": "public/assets/3d/real/real-shark-white.glb",
+      "title": "White Pointer",
+      "creator": "artStevenz",
+      "creatorUrl": "https://sketchfab.com/3dCoast",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/8e429052939a4677861d0d550a0e27cd",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 8e429052939a4677861d0d550a0e27cd)",
+      "animated": true
+    },
+    {
+      "id": "real-shark-hammerhead",
+      "name": "Hammerhead shark",
+      "file": "public/assets/3d/real/real-shark-hammerhead.glb",
+      "title": "Model 73A - Great Hammerhead Shark",
+      "creator": "DigitalLife3D",
+      "creatorUrl": "https://sketchfab.com/DigitalLife3D",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/77d52f2b0e084fe7bcefbc86b920f080",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 77d52f2b0e084fe7bcefbc86b920f080)",
+      "animated": true
+    },
+    {
+      "id": "real-shark-blacktip",
+      "name": "Blacktip shark",
+      "file": "public/assets/3d/real/real-shark-blacktip.glb",
+      "title": "Model 9A - Blacktip Shark",
+      "creator": "DigitalLife3D",
+      "creatorUrl": "https://sketchfab.com/DigitalLife3D",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/3bdfcf9c47134d4b9dc9888963622be9",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 3bdfcf9c47134d4b9dc9888963622be9)",
+      "animated": true
+    },
+    {
+      "id": "real-shark-porbeagle",
+      "name": "Porbeagle shark",
+      "file": "public/assets/3d/real/real-shark-porbeagle.glb",
+      "title": "Porbeagle Shark",
+      "creator": "ghostlyfail",
+      "creatorUrl": "https://sketchfab.com/ghostlyfail",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/f15298421b3d4e0fab4c43863a7e72fd",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid f15298421b3d4e0fab4c43863a7e72fd)",
+      "animated": true
+    },
+    {
+      "id": "real-manta",
+      "name": "Manta ray",
+      "file": "public/assets/3d/real/real-manta.glb",
+      "title": "Model 84A - Manta Ray Feeding",
+      "creator": "DigitalLife3D",
+      "creatorUrl": "https://sketchfab.com/DigitalLife3D",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/7dfe925693d24f7395ea8166c3de042c",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 7dfe925693d24f7395ea8166c3de042c)",
+      "animated": true
+    },
+    {
+      "id": "real-turtle-green",
+      "name": "Green sea turtle",
+      "file": "public/assets/3d/real/real-turtle-green.glb",
+      "title": "Model 46A - Green sea turtle with shark bite",
+      "creator": "DigitalLife3D",
+      "creatorUrl": "https://sketchfab.com/DigitalLife3D",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/79d10dc4aa45412ca40f7cf6f099230c",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 79d10dc4aa45412ca40f7cf6f099230c)",
+      "animated": true
+    },
+    {
+      "id": "real-turtle-flatback",
+      "name": "Flatback sea turtle",
+      "file": "public/assets/3d/real/real-turtle-flatback.glb",
+      "title": "Model 53A - Flatback sea turtle",
+      "creator": "DigitalLife3D",
+      "creatorUrl": "https://sketchfab.com/DigitalLife3D",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/442372b7f02b4730882d41d959726156",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 442372b7f02b4730882d41d959726156)",
+      "animated": true
+    },
+    {
+      "id": "real-turtle-painted",
+      "name": "Painted turtle",
+      "file": "public/assets/3d/real/real-turtle-painted.glb",
+      "title": "Model 64A - Eastern Painted Turtle",
+      "creator": "DigitalLife3D",
+      "creatorUrl": "https://sketchfab.com/DigitalLife3D",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/154214dec4c14e959e975aa8d17b1578",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 154214dec4c14e959e975aa8d17b1578)",
+      "animated": true
+    },
+    {
+      "id": "real-jellyfish",
+      "name": "Crystal jellyfish",
+      "file": "public/assets/3d/real/real-jellyfish.glb",
+      "title": "Crystal Jellyfish (Leptomedusae)",
+      "creator": "n-",
+      "creatorUrl": "https://sketchfab.com/n-",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/38ac0d91213d447eb3366f615298ce8f",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 38ac0d91213d447eb3366f615298ce8f)",
+      "animated": true
+    },
+    {
+      "id": "real-sturgeon",
+      "name": "Atlantic sturgeon",
+      "file": "public/assets/3d/real/real-sturgeon.glb",
+      "title": "Model 66A - Atlantic Sturgeon",
+      "creator": "DigitalLife3D",
+      "creatorUrl": "https://sketchfab.com/DigitalLife3D",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/ffeabdae926d4cf798cd82da55ebd222",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid ffeabdae926d4cf798cd82da55ebd222)",
+      "animated": true
+    },
+    {
+      "id": "real-bass-striped",
+      "name": "Striped bass",
+      "file": "public/assets/3d/real/real-bass-striped.glb",
+      "title": "Model 69A - Striped Bass",
+      "creator": "DigitalLife3D",
+      "creatorUrl": "https://sketchfab.com/DigitalLife3D",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/35be3af9a7c4441c98109e5562d36c09",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 35be3af9a7c4441c98109e5562d36c09)",
+      "animated": true
+    },
+    {
+      "id": "real-betta",
+      "name": "Betta fish",
+      "file": "public/assets/3d/real/real-betta.glb",
+      "title": "Betta Splendens",
+      "creator": "BlueMesh",
+      "creatorUrl": "https://sketchfab.com/VapTor",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/f4eeb7f50ad24873842bd954ad27d23b",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid f4eeb7f50ad24873842bd954ad27d23b)",
+      "animated": true
+    },
+    {
+      "id": "real-goldfish-tosakin",
+      "name": "Tosakin goldfish",
+      "file": "public/assets/3d/real/real-goldfish-tosakin.glb",
+      "title": "Tosakin goldfish",
+      "creator": "somitsu",
+      "creatorUrl": "https://sketchfab.com/somitsu",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/b2f0681c1e2145bcb0289f03ed75ea37",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid b2f0681c1e2145bcb0289f03ed75ea37)",
+      "animated": true
+    },
+    {
+      "id": "real-goldfish-ryukin",
+      "name": "Ryukin goldfish",
+      "file": "public/assets/3d/real/real-goldfish-ryukin.glb",
+      "title": "Ryukin goldfish",
+      "creator": "somitsu",
+      "creatorUrl": "https://sketchfab.com/somitsu",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/df9a7c57c2b34d5a818f360e679b576a",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid df9a7c57c2b34d5a818f360e679b576a)",
+      "animated": true
+    },
+    {
+      "id": "real-goldfish-moor",
+      "name": "Black moor goldfish",
+      "file": "public/assets/3d/real/real-goldfish-moor.glb",
+      "title": "Broadtail Moor goldfish",
+      "creator": "somitsu",
+      "creatorUrl": "https://sketchfab.com/somitsu",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/e8f3238186914ce5bee41f5518a4b6ff",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid e8f3238186914ce5bee41f5518a4b6ff)",
+      "animated": true
+    },
+    {
+      "id": "real-clownfish",
+      "name": "Clownfish",
+      "file": "public/assets/3d/real/real-clownfish.glb",
+      "title": "Clown Fish",
+      "creator": "BlueMesh",
+      "creatorUrl": "https://sketchfab.com/VapTor",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/fe11968d55574131b1bfaa8c87566a79",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid fe11968d55574131b1bfaa8c87566a79)",
+      "animated": true
+    },
+    {
+      "id": "real-macaw",
+      "name": "Scarlet macaw",
+      "file": "public/assets/3d/real/real-macaw.glb",
+      "title": "Parrot",
+      "creator": "fakepad",
+      "creatorUrl": "https://sketchfab.com/fakepad",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/92e36afa506e492eabc12b6fd34c45c9",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 92e36afa506e492eabc12b6fd34c45c9)",
+      "animated": false
+    },
+    {
+      "id": "real-cockatoo",
+      "name": "Sulphur-crested cockatoo",
+      "file": "public/assets/3d/real/real-cockatoo.glb",
+      "title": "Sulphur-Crested Cockatoo",
+      "creator": "AlexGiardiniere",
+      "creatorUrl": "https://sketchfab.com/AlexGiardiniere",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/18fca4e421094c789c63cd78565e38b6",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 18fca4e421094c789c63cd78565e38b6)",
+      "animated": false
+    },
+    {
+      "id": "real-hummingbird",
+      "name": "Hummingbird",
+      "file": "public/assets/3d/real/real-hummingbird.glb",
+      "title": "Animated Hovering Flying Hummingbird Loop",
+      "creator": "LasquetiSpice",
+      "creatorUrl": "https://sketchfab.com/LasquetiSpice",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/102884713a2742ce829e368d2a790c45",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 102884713a2742ce829e368d2a790c45)",
+      "animated": true
+    },
+    {
+      "id": "real-owl-snowy",
+      "name": "Snowy owl",
+      "file": "public/assets/3d/real/real-owl-snowy.glb",
+      "title": "Day 20 - Snowy Owl",
+      "creator": "Lilly!",
+      "creatorUrl": "https://sketchfab.com/LillyTr",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/745c105544784b9a80bbec49cccd1580",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 745c105544784b9a80bbec49cccd1580)",
+      "animated": true
+    },
+    {
+      "id": "real-penguin-blue",
+      "name": "Little blue penguin",
+      "file": "public/assets/3d/real/real-penguin-blue.glb",
+      "title": "Little Blue Penguin / Kororā",
+      "creator": "Auckland Museum",
+      "creatorUrl": "https://sketchfab.com/aucklandmuseum",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/8a58020139cf43bc821bfdfa01e13208",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 8a58020139cf43bc821bfdfa01e13208)",
+      "animated": false
+    },
+    {
+      "id": "real-butterfly-monarch",
+      "name": "Monarch butterfly",
+      "file": "public/assets/3d/real/real-butterfly-monarch.glb",
+      "title": "Animated Flying Fluttering Butterfly Loop",
+      "creator": "LasquetiSpice",
+      "creatorUrl": "https://sketchfab.com/LasquetiSpice",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/80f8d9a6dadc411e89ca366cb0cfb0d9",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 80f8d9a6dadc411e89ca366cb0cfb0d9)",
+      "animated": true
+    },
+    {
+      "id": "real-bee",
+      "name": "Honeybee",
+      "file": "public/assets/3d/real/real-bee.glb",
+      "title": "Bee",
+      "creator": "Jakob Henerey",
+      "creatorUrl": "https://sketchfab.com/hellonintendo8",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/d4683f98637745f1a989bb013215c8de",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid d4683f98637745f1a989bb013215c8de)",
+      "animated": true
+    },
+    {
+      "id": "real-hornet",
+      "name": "Hornet",
+      "file": "public/assets/3d/real/real-hornet.glb",
+      "title": "Flying Hornet",
+      "creator": "Damco",
+      "creatorUrl": "https://sketchfab.com/jondameron5",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/49d47ed316c24567953223fbc4d1700e",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 49d47ed316c24567953223fbc4d1700e)",
+      "animated": true
+    },
+    {
+      "id": "real-hoverfly",
+      "name": "Hoverfly",
+      "file": "public/assets/3d/real/real-hoverfly.glb",
+      "title": "Syrphus ribesii",
+      "creator": "Digital Archive of Natural History (DiNArDa)",
+      "creatorUrl": "https://sketchfab.com/disc3d",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/215c74ff0fdc4758adc561727c1cc447",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 215c74ff0fdc4758adc561727c1cc447)",
+      "animated": true
+    },
+    {
+      "id": "real-dog-shepherd",
+      "name": "German shepherd",
+      "file": "public/assets/3d/real/real-dog-shepherd.glb",
+      "title": "Dog rigged",
+      "creator": "Nyilonelycompany",
+      "creatorUrl": "https://sketchfab.com/Nyilonelycompany",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/c421cc55801544d1b40d30478fb9d88f",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid c421cc55801544d1b40d30478fb9d88f)",
+      "animated": true
+    },
+    {
+      "id": "real-dog-shiba",
+      "name": "Shiba Inu",
+      "file": "public/assets/3d/real/real-dog-shiba.glb",
+      "title": "Animated Dog, Shiba Inu",
+      "creator": "quander",
+      "creatorUrl": "https://sketchfab.com/quander",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/9abfce885a834399b2c3ccaed51cd474",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 9abfce885a834399b2c3ccaed51cd474)",
+      "animated": true
+    },
+    {
+      "id": "real-fox-red",
+      "name": "Red fox",
+      "file": "public/assets/3d/real/real-fox-red.glb",
+      "title": "Fox",
+      "creator": "Alexei Ostapenko",
+      "creatorUrl": "https://sketchfab.com/alexanders823",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/4e37c303f8a241aaa2511bd9f3019273",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 4e37c303f8a241aaa2511bd9f3019273)",
+      "animated": true
+    },
+    {
+      "id": "real-tiger",
+      "name": "Bengal tiger",
+      "file": "public/assets/3d/real/real-tiger.glb",
+      "title": "Tiger",
+      "creator": "Nyilonelycompany",
+      "creatorUrl": "https://sketchfab.com/Nyilonelycompany",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/51ed5186afb04487ae6adb51f8ffd09b",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 51ed5186afb04487ae6adb51f8ffd09b)",
+      "animated": true
+    },
+    {
+      "id": "real-jaguar",
+      "name": "Jaguar",
+      "file": "public/assets/3d/real/real-jaguar.glb",
+      "title": "jaguar",
+      "creator": "Ear.Rodriguez",
+      "creatorUrl": "https://sketchfab.com/Ear.Rodriguez",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/91c61c329d2a4668816f81f08dfcd492",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 91c61c329d2a4668816f81f08dfcd492)",
+      "animated": true
+    },
+    {
+      "id": "real-bear",
+      "name": "Brown bear",
+      "file": "public/assets/3d/real/real-bear.glb",
+      "title": "Bear",
+      "creator": "Nyilonelycompany",
+      "creatorUrl": "https://sketchfab.com/Nyilonelycompany",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/ce0d5eb86cf5459bb6bd20244cb44b27",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid ce0d5eb86cf5459bb6bd20244cb44b27)",
+      "animated": true
+    },
+    {
+      "id": "real-elephant",
+      "name": "Elephant",
+      "file": "public/assets/3d/real/real-elephant.glb",
+      "title": "Elephant CYCLE",
+      "creator": "exegetpro",
+      "creatorUrl": "https://sketchfab.com/exegetpro",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/50e17ba5c2dc4e3d9ed0effc7d2f9fd5",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 50e17ba5c2dc4e3d9ed0effc7d2f9fd5)",
+      "animated": true
+    },
+    {
+      "id": "real-giraffe",
+      "name": "Giraffe",
+      "file": "public/assets/3d/real/real-giraffe.glb",
+      "title": "Giraffe+motions",
+      "creator": "Kapi777",
+      "creatorUrl": "https://sketchfab.com/Kapi777",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/20a57636ec0c44c996e7f36313792cea",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 20a57636ec0c44c996e7f36313792cea)",
+      "animated": true
+    },
+    {
+      "id": "real-rhino",
+      "name": "Rhinoceros",
+      "file": "public/assets/3d/real/real-rhino.glb",
+      "title": "Animated 3D Grey Rhino Running Loop",
+      "creator": "LasquetiSpice",
+      "creatorUrl": "https://sketchfab.com/LasquetiSpice",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/2345603eec5e4e54a293c39833684525",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 2345603eec5e4e54a293c39833684525)",
+      "animated": true
+    },
+    {
+      "id": "real-pig",
+      "name": "Pig",
+      "file": "public/assets/3d/real/real-pig.glb",
+      "title": "Pig",
+      "creator": "BojanBabic",
+      "creatorUrl": "https://sketchfab.com/bokadigimon",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/6d78fe9cec03483ba6d3e4ff30dc6265",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 6d78fe9cec03483ba6d3e4ff30dc6265)",
+      "animated": true
+    },
+    {
+      "id": "real-bat",
+      "name": "Fruit bat",
+      "file": "public/assets/3d/real/real-bat.glb",
+      "title": "Bat",
+      "creator": "Dzimge",
+      "creatorUrl": "https://sketchfab.com/Dzimge",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/8719886cf8f645ca9d53d766976baf9c",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 8719886cf8f645ca9d53d766976baf9c)",
+      "animated": true
+    },
+    {
+      "id": "real-crocodile",
+      "name": "Crocodile",
+      "file": "public/assets/3d/real/real-crocodile.glb",
+      "title": "Crocodile Free",
+      "creator": "animated3d.us",
+      "creatorUrl": "https://sketchfab.com/animated3d.us",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/5dc01e4327be4864840d110d7b7f4428",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 5dc01e4327be4864840d110d7b7f4428)",
+      "animated": true
+    },
+    {
+      "id": "real-gecko-tokay",
+      "name": "Tokay gecko",
+      "file": "public/assets/3d/real/real-gecko-tokay.glb",
+      "title": "Model 40A - Tokay Gecko \"Big Mama\"",
+      "creator": "DigitalLife3D",
+      "creatorUrl": "https://sketchfab.com/DigitalLife3D",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/27231576e5d44349891dd5e7d43056a9",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 27231576e5d44349891dd5e7d43056a9)",
+      "animated": true
+    },
+    {
+      "id": "real-gecko-house",
+      "name": "House gecko",
+      "file": "public/assets/3d/real/real-gecko-house.glb",
+      "title": "Model 58A - House gecko",
+      "creator": "DigitalLife3D",
+      "creatorUrl": "https://sketchfab.com/DigitalLife3D",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/50eca44a12d84a39b500658f2f8d891e",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 50eca44a12d84a39b500658f2f8d891e)",
+      "animated": true
+    },
+    {
+      "id": "real-cobra",
+      "name": "Cobra",
+      "file": "public/assets/3d/real/real-cobra.glb",
+      "title": "Cobra",
+      "creator": "Miguelangelo Rosario",
+      "creatorUrl": "https://sketchfab.com/miguelangelo2k",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/b15833b5d1314dce8cdc297cb5dd6c0f",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid b15833b5d1314dce8cdc297cb5dd6c0f)",
+      "animated": true
+    },
+    {
+      "id": "real-trex",
+      "name": "Tyrannosaurus rex",
+      "file": "public/assets/3d/real/real-trex.glb",
+      "title": "Animated Tyrannosaurus Rex Dinosaur Running Loop",
+      "creator": "LasquetiSpice",
+      "creatorUrl": "https://sketchfab.com/LasquetiSpice",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/38007d947ae74dea83988cb0b08ee053",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 38007d947ae74dea83988cb0b08ee053)",
+      "animated": true
+    },
+    {
+      "id": "real-dragon",
+      "name": "Dragon",
+      "file": "public/assets/3d/real/real-dragon.glb",
+      "title": "Animated Dragon Three Motion Loops",
+      "creator": "LasquetiSpice",
+      "creatorUrl": "https://sketchfab.com/LasquetiSpice",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/eca98cf6cd084c1596cecf716e110c29",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid eca98cf6cd084c1596cecf716e110c29)",
+      "animated": true
+    },
+    {
+      "id": "real-astronaut",
+      "name": "Astronaut",
+      "file": "public/assets/3d/real/real-astronaut.glb",
+      "title": "Animated Astronaut Character in Space Suit Loop",
+      "creator": "LasquetiSpice",
+      "creatorUrl": "https://sketchfab.com/LasquetiSpice",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/8fe5c8d3365e4d87bb7bc253d53a64e1",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 8fe5c8d3365e4d87bb7bc253d53a64e1)",
+      "animated": true
+    },
+    {
+      "id": "real-firefighter",
+      "name": "Firefighter",
+      "file": "public/assets/3d/real/real-firefighter.glb",
+      "title": "Free Realistic Female Woman",
+      "creator": "Semantic Creation",
+      "creatorUrl": "https://sketchfab.com/nepalvr360",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/fa943206b3884b69aa71765837c555f4",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid fa943206b3884b69aa71765837c555f4)",
+      "animated": true
+    },
+    {
+      "id": "real-model-walk",
+      "name": "Fashion model",
+      "file": "public/assets/3d/real/real-model-walk.glb",
+      "title": "Animated Supermodel Catwalk Walking Loop",
+      "creator": "LasquetiSpice",
+      "creatorUrl": "https://sketchfab.com/LasquetiSpice",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/73cb5c1901cf4325a93a2e1de5c1e4a0",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 73cb5c1901cf4325a93a2e1de5c1e4a0)",
+      "animated": true
+    },
+    {
+      "id": "real-man-sitting",
+      "name": "Man in sunglasses",
+      "file": "public/assets/3d/real/real-man-sitting.glb",
+      "title": "Man",
+      "creator": "TheJagStudio",
+      "creatorUrl": "https://sketchfab.com/thejagstudio",
+      "license": {
+        "type": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "commercialUse": true,
+        "attributionRequired": true
+      },
+      "source": "https://sketchfab.com/3d-models/3af196cfa5254227ba169c04bea427f9",
+      "via": "https://huggingface.co/datasets/allenai/objaverse (uid 3af196cfa5254227ba169c04bea427f9)",
+      "animated": true
+    }
+  ]
+}

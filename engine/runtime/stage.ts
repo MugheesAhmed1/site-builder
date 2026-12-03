@@ -236,6 +236,13 @@ export function stage(canvas: HTMLCanvasElement) {
       mixer.addEventListener("finished", () => idle && idle.reset().fadeIn(0.35).play());
       mixer.update(0);
     }
+    // A long animal (a whale, a tiger) seen head-on is a blob: turn it to a three-quarter view.
+    if (canvas.dataset.turn === "side") {
+      obj.updateMatrixWorld(true);
+      const d0 = new Box3().setFromObject(obj, true).getSize(new Vector3());
+      if (d0.z > d0.x * 1.15) obj.rotation.y += 0.95;
+      else if (d0.x > d0.z * 1.15) obj.rotation.y -= 0.4;
+    }
     // Stand it on the floor, centred, 1 unit tall (the pose scales it to the screen). Measured in
     // its idle pose, so a rigged character's bind pose does not throw the size off.
     obj.updateMatrixWorld(true);
