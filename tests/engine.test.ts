@@ -218,6 +218,24 @@ describe("engine", () => {
     expect(n.parts[1].arc).toBe(180);
     expect(n.materials[0].color).toBe("#aabbcc");
     expect(normalizeSpec({ parts: [] })).toBeNull();
+    // The slips a quick model makes are put right: a part left below the ground joins the body,
+    // arms lean out and touch the body, and a mirrored arm whose twin was written out stops mirroring.
+    const slips = normalizeSpec({
+      materials: [{ id: "m", color: "#ffffff" }],
+      parts: [
+        { id: "body", shape: "capsule", size: [1, 1, 0.8], position: [0, 0.7, 0], role: "body" },
+        { id: "belly", shape: "sphere", size: [0.6, 0.5, 0.5], position: [0, -0.1, 0.35] },
+        { id: "arm", parent: "body", shape: "capsule", size: [0.2, 0.6, 0.2], position: [0.9, 0, 0], rotation: [0, 0, -25], role: "arm", mirror: true },
+        { id: "arm2", parent: "body", shape: "capsule", size: [0.2, 0.6, 0.2], position: [-0.9, 0, 0], rotation: [0, 0, 20], role: "arm" },
+      ],
+    })!;
+    const at = (id: string) => slips.parts.find((p) => p.id === id)!;
+    expect(at("belly").parent).toBe("body");
+    expect(at("arm").mirror).toBeUndefined();
+    expect(at("arm").rotation![2]).toBe(25);
+    expect(at("arm2").rotation![2]).toBe(-20);
+    expect(at("arm").position[0]).toBeLessThan(0.6);
+    expect(at("arm2").position[0]).toBeGreaterThan(-0.6);
     expect(mascotPrompt({ line: "A bakery", business: "food", name: "Bun", colors: { accent: "#ff0000", bg: "#000000", ink: "#ffffff" }, dark: true, turn: 1 })).toContain("animal");
 
     // Built in three.js: standing on the ground, about 2 tall, with idle, hello and yes, and every

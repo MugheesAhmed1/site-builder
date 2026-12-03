@@ -147,15 +147,46 @@ export function normalizeSpec(raw: unknown): SculptSpec | null {
       q = q.parent ? byId.get(q.parent) : undefined;
     }
   }
+  tidy(parts);
   const kind = r.kind === "character" || r.kind === "hybrid" ? r.kind : "object";
   const idle = ["bob", "sway", "spin", "flap", "none"].includes(r.idle as string) ? (r.idle as SculptSpec["idle"]) : kind === "object" ? "spin" : "bob";
   return { subject: String(r.subject ?? "model").slice(0, 80), kind, materials: mats, parts, idle, ...(typeof r.notes === "string" ? { notes: r.notes.slice(0, 400) } : {}) };
 }
 
 
+/**
+ * Fixes the slips a quick model makes, so the mascot holds together and its gestures read: parts
+ * left without a parent below the ground hang from the body; a mirrored limb whose twin was also
+ * written out stops mirroring; arms lean out from the body, not into it; arms that float beside
+ * the body move in to touch it.
+ */
+function tidy(parts: SculptPart[]) {
+  const body = parts.find((p) => p.role === "body" && !p.parent) ?? parts.find((p) => !p.parent);
+  if (!body) return;
+  for (const p of parts) if (p !== body && !p.parent && p.role !== "base" && (p.position[1] < 0.05 || p.position[1] + p.size[1] / 2 < 0.15)) p.parent = body.id;
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.12;
+  for (const p of parts) {
+    if (!p.mirror) continue;
+    const twin = parts.find((q) => q !== p && !q.mirror && q.parent === p.parent && (q.role ?? "detail") === (p.role ?? "detail") && near(q.position[0], -p.position[0]) && near(q.position[1], p.position[1]) && Math.abs(p.position[0]) > 0.05);
+    if (twin) delete p.mirror;
+  }
+  for (const p of parts) {
+    if (p.role !== "arm" || p.parent !== body.id) continue;
+    const side = Math.sign(p.position[0]) || 1;
+    const r = (p.rotation ??= [0, 0, 0]);
+    if (Math.abs(r[2]) < 60) r[2] = side * Math.abs(r[2]);
+    const edge = body.size[0] / 2;
+    const gap = Math.abs(p.position[0]) - p.size[0] / 2 - edge;
+    if (gap > 0.02) p.position[0] = side * (edge + p.size[0] * 0.25);
+  }
+}
+
 const SPEC_SHAPE = `{"subject":"<what it is, a few words>","kind":"character","idle":"bob|sway|flap",
 "materials":[{"id":"<short id>","color":"#rrggbb","roughness":0.5,"metalness":0,"emissive":"#rrggbb (optional, for things that glow)","opacity":1}],
 "parts":[{"id":"<short id>","parent":"<id of the part it is attached to, or omit>","shape":"sphere|box|capsule|cylinder|cone|torus|lathe","size":[w,h,d],"position":[x,y,z],"rotation":[rx,ry,rz],"material":"<material id>","mirror":false,"only":false,"round":0.1,"taper":1,"arc":360,"profile":[[r,h]],"role":"head|body|arm|leg|wing|tail|eye|wheel|detail|base"}]}`;
+
+/** A finished mascot (a little baker), shown to the AI as an example of structure and finish. */
+const EXAMPLE = `{"subject":"little baker bun","kind":"character","materials":[{"id":"dough","color":"#f3c98b","roughness":0.75,"metalness":0},{"id":"crust","color":"#c9853f","roughness":0.7,"metalness":0},{"id":"white","color":"#fbf7f0","roughness":0.8,"metalness":0},{"id":"accent","color":"#e2553b","roughness":0.6,"metalness":0},{"id":"dark","color":"#2a1d18","roughness":0.4,"metalness":0},{"id":"steel","color":"#d9dde3","roughness":0.2,"metalness":0.9},{"id":"blush","color":"#f08f7a","roughness":0.8,"metalness":0}],"parts":[{"id":"body","shape":"capsule","size":[0.82,0.8,0.7],"position":[0,0.62,0],"material":"white","role":"body"},{"id":"apron","shape":"box","size":[0.6,0.5,0.08],"position":[0,-0.05,0.33],"material":"accent","parent":"body","round":0.3,"role":"detail"},{"id":"pocket","shape":"box","size":[0.24,0.12,0.04],"position":[0,-0.08,0.04],"material":"white","parent":"apron","round":0.4,"role":"detail"},{"id":"head","shape":"sphere","size":[1,0.86,0.9],"position":[0,0.74,0],"material":"dough","parent":"body","role":"head"},{"id":"crust","shape":"sphere","size":[1.02,0.5,0.92],"position":[0,0.2,-0.02],"material":"crust","parent":"head","role":"detail"},{"id":"hat-band","shape":"cylinder","size":[0.62,0.16,0.62],"position":[0,0.42,0],"material":"white","parent":"head","role":"detail"},{"id":"hat-puff","shape":"sphere","size":[0.78,0.46,0.72],"position":[0,0.26,0],"material":"white","parent":"hat-band","role":"detail"},{"id":"hat-puff2","shape":"sphere","size":[0.42,0.34,0.42],"position":[0.18,0.12,0.04],"material":"white","parent":"hat-puff","mirror":true,"role":"detail"},{"id":"eye","shape":"sphere","size":[0.13,0.17,0.08],"position":[0.17,-0.02,0.42],"material":"dark","parent":"head","mirror":true,"role":"eye"},{"id":"shine","shape":"sphere","size":[0.05,0.05,0.03],"position":[0.025,0.04,0.035],"material":"white","parent":"eye","role":"detail"},{"id":"cheek","shape":"sphere","size":[0.14,0.08,0.04],"position":[0.3,-0.14,0.38],"material":"blush","parent":"head","mirror":true,"role":"detail"},{"id":"smile","shape":"torus","size":[0.16,0.16,0.03],"position":[0,-0.16,0.44],"rotation":[0,0,180],"material":"dark","parent":"head","arc":180,"role":"detail"},{"id":"arm","shape":"capsule","size":[0.18,0.5,0.18],"position":[0.48,0,0.02],"rotation":[0,0,16],"material":"white","parent":"body","mirror":true,"role":"arm"},{"id":"hand","shape":"sphere","size":[0.2,0.2,0.2],"position":[0,-0.28,0],"material":"dough","parent":"arm","role":"detail"},{"id":"whisk-handle","shape":"cylinder","size":[0.06,0.3,0.06],"position":[0.02,-0.4,0.08],"rotation":[20,0,0],"material":"accent","parent":"arm","only":true,"role":"detail"},{"id":"whisk-head","shape":"lathe","size":[0.2,0.3,0.2],"position":[0,-0.28,0],"material":"steel","parent":"whisk-handle","profile":[[0,0],[0.7,0.3],[0.9,0.7],[0.15,1]],"role":"detail"},{"id":"leg","shape":"capsule","size":[0.22,0.36,0.22],"position":[0.18,-0.5,0],"material":"dark","parent":"body","mirror":true,"role":"leg"},{"id":"shoe","shape":"capsule","size":[0.24,0.16,0.34],"position":[0,-0.17,0.05],"material":"dark","parent":"leg","role":"detail"}],"idle":"bob"}`;
 
 /** The instructions for designing a mascot for a business (img2threejs spec stage, from words). */
 export const MASCOT_SYSTEM = `You are a character designer at a motion design studio. You design one original 3D mascot for a business's website, built only from simple shapes, that stands on the homepage, waves hello, walks beside the words as the visitor scrolls and cheers at the call to action.
@@ -167,9 +198,11 @@ Build:
 4. Coordinates: y is up, x is to the viewer's right, z points at the viewer. The mascot stands on y = 0 and is about 2 units tall, facing the viewer. Positions are each part's centre RELATIVE TO ITS PARENT's centre (or to the origin with no parent). Rotations are degrees.
 5. Structure, so it can move: one "body" part (role body) with no parent; the head (role head) hangs from the body; arms (role arm) and legs (role leg) hang from the body; hands, props and sleeves hang from an arm; hats, ears, eyes and mouth hang from the head. Put each symmetric pair once on the +x side with "mirror": true (one arm at +x, one leg at +x, one eye at +x); the twin is made at -x. An arm hangs down beside the body, slightly out, roughly as long as the body is tall. A prop held in one hand hangs from the +x arm with "only": true, so the other hand stays empty. Wings (role wing) and tails (role tail) flap and swish.
 6. Materials: few, reused, exact #rrggbb. Skin, fabric and plastic are rough (0.5 to 0.85), polished metal has metalness 0.8 to 1 and low roughness, glass has opacity 0.3 to 0.5, screens and lamps glow (emissive).
-7. 18 to 44 parts: enough to feel designed and finished, no tiny noise. Parts should touch or overlap so nothing floats.
+7. 22 to 44 parts: enough to feel designed and finished (hands, feet, a costume piece, the prop, eye highlights, cheeks, a smile), no tiny noise. Parts should touch or overlap so nothing floats.
 Never output text, letters or logos.
-Return JSON only, exactly like: ${SPEC_SHAPE}`;
+Return JSON only, exactly like: ${SPEC_SHAPE}
+Here is a finished example for a bakery, to show the structure and the level of finish only. For any other trade, design something completely different.
+${EXAMPLE}`;
 
 /** The words sent with the instructions: the business and its colours. */
 export function mascotPrompt(o: { line: string; business: string; name: string; colors: { accent: string; bg: string; ink: string }; dark: boolean; turn?: number }): string {

@@ -215,7 +215,11 @@ function clips(spec: SculptSpec, root: Group): AnimationClip[] {
       .filter((p) => p.role === role)
       .flatMap((p) => [nodes.get(p.id), nodes.get(p.id + "_m")])
       .filter((n): n is Object3D => !!n);
-  const side = (n: Object3D) => (n.name.endsWith("_m") ? -1 : 1);
+  // Which side of the middle a limb hangs on (the viewer's right is +1), from where it really is,
+  // so a limb the AI wrote on the left still raises outward.
+  root.updateMatrixWorld(true);
+  const mid = new Box3().setFromObject(root).getCenter(new Vector3()).x;
+  const side = (n: Object3D) => (n.getWorldPosition(new Vector3()).x >= mid ? 1 : -1);
   const heads = of("head").slice(0, 1);
   const arms = of("arm");
   // The waving arm: the first one on the viewer's right. Its twin (if any) stays down.
