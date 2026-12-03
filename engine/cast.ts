@@ -28,6 +28,8 @@ export interface Star {
 interface Real extends Star {
   named: RegExp;
   about?: RegExp;
+  /** Search words for real footage of it (Pexels, Pixabay). */
+  film: string;
 }
 
 /** The id of the site's own AI-sculpted mascot. */
@@ -67,12 +69,24 @@ const r = (id: string, name: string, named: RegExp, about: RegExp | undefined, c
   name,
   src: `/assets/3d/real/real-${id}.glb`,
   named,
+  film: FILM[id] ?? name.toLowerCase(),
   ...(about ? { about } : {}),
   credit,
   creditUrl,
   ...(anims ? { anims } : {}),
   ...(side ? { side } : {}),
 });
+
+/** Footage searches where the plain name finds the wrong clips. */
+const FILM: Record<string, string> = {
+  "whale-right": "whale underwater", "whale-fin": "whale ocean", "whale-humpback": "humpback whale", porpoise: "dolphin underwater",
+  "shark-blacktip": "shark underwater", "shark-hammerhead": "hammerhead shark", "shark-porbeagle": "shark underwater", "shark-white": "great white shark",
+  "turtle-flatback": "sea turtle", "turtle-painted": "turtle", "bass-striped": "fish underwater", "goldfish-ryukin": "goldfish", "goldfish-moor": "goldfish",
+  "goldfish-tosakin": "goldfish", betta: "betta fish", "dog-shepherd": "german shepherd dog", "dog-shiba": "dog playing", "fox-red": "red fox",
+  "gecko-tokay": "gecko", "gecko-house": "lizard", "owl-snowy": "owl", "penguin-blue": "penguins", "butterfly-monarch": "butterfly",
+  bee: "bees honey", hoverfly: "insect flower", trex: "dinosaur", dragon: "fantasy dragon", astronaut: "astronaut space", firefighter: "firefighter",
+  "model-walk": "fashion runway", "man-sitting": "man sunglasses city", bat: "bats flying", jellyfish: "jellyfish", sturgeon: "fish underwater",
+};
 
 /** Lifelike animals and people: scans and hand-made models with their own swim, walk or flight loops. */
 export const REAL: Real[] = [
