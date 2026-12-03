@@ -5,6 +5,7 @@ import { LIVING, heroOf, livingFor, livingOf, namesLiving, nextLiving } from "@/
 import { layoutsFor } from "@/engine/layouts";
 import { renderSite } from "@/engine/render";
 import { esc } from "@/engine/kit";
+import { mergeDirector } from "@/engine/director";
 
 // Living photos: real photographs with depth maps, which the runtime moves a camera through.
 
@@ -47,6 +48,8 @@ describe("living photos", () => {
     // Three beats over the photo, and the photographer's credit.
     expect(html.match(/class="ch-beat( on)?"/g)?.length).toBe(3);
     expect(html).toContain(esc(livingOf(whale).credit));
+    // The AI director may file the line under another business; the whale stays.
+    expect(mergeDirector(whale, { business: "hotel" }).layout).toBe("living");
     expect(livingOf(briefFromLine("Tiger safari lodge")).id).toBe("tiger");
     expect(livingOf(briefFromLine("Honey from our own bees")).id).toBe("bee");
   });

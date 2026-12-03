@@ -1,6 +1,8 @@
 import { CATEGORIES } from "@/lib/categories";
 import { DIRECTION_IDS, DIRECTIONS } from "./directions";
 import { layoutFor } from "./layouts";
+import { namesLiving } from "./living";
+import { namesReal } from "./cast";
 import type { DirectionId, Item, SiteSpec, Stat } from "./types";
 
 // The AI director's brief and the guard on its answer. The model writes words and makes choices;
@@ -93,7 +95,8 @@ export function mergeDirector(base: SiteSpec, raw: unknown): SiteSpec {
     city: str(r.city, 40, base.city),
     direction,
     // A different business than the rules guessed takes a layout that suits it.
-    layout: business === base.business ? base.layout : layoutFor(business, r.kind === "portfolio" ? "portfolio" : base.kind, hashLine(base.query) + base.seed),
+    // A line that names an animal keeps the opening built around it (Living photo or Stage).
+    layout: business === base.business || namesLiving(base.query) || namesReal(base.query) ? base.layout : layoutFor(business, r.kind === "portfolio" ? "portfolio" : base.kind, hashLine(base.query) + base.seed),
     accent: accent ?? base.accent,
     brand: { name, tagline: str(r.tagline, 60, base.brand.tagline) },
     nav: { ...base.nav, cta: str(r.navCta, 24, base.nav.cta) },
