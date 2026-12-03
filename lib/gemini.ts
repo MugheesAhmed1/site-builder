@@ -38,15 +38,22 @@ export function imagePart(dataUrl: string): GeminiPart | null {
   return m ? { inlineData: { mimeType: m[1], data: m[2] } } : null;
 }
 
-export async function callGemini(system: string, user: string | GeminiPart[] | GeminiTurn[], apiKey: string, opts: { temperature?: number; maxTokens?: number; timeout?: number; models?: string[]; json?: boolean; thinking?: number } = {}): Promise<{ text: string; model: string; skipped: string[] }> {
+export async function callGemini(system: string, user: string | GeminiPart[] | GeminiTurn[], apiKey: string, opts: { temperature?: number; maxTokens?: number; timeout?: number; models?: string[]; json?: boolean; thinking?: number; deadline?: number } = {}): Promise<{ text: string; model: string; skipped: string[] }> {
   let last = "No model answered";
   // Why each earlier model was passed over (status codes only), for the logs.
   const skipped: string[] = [];
   const contents: GeminiTurn[] =
     typeof user === "string" ? [{ role: "user", parts: [{ text: user }] }] : user.length && "role" in user[0] ? (user as GeminiTurn[]) : [{ role: "user", parts: user as GeminiPart[] }];
   for (const model of opts.models ?? MODELS) {
+    // The timeout is per model; a deadline (a time, in ms) caps the whole call, so a list of slow
+    // models cannot run past the function's own limit.
+    const left = opts.deadline ? opts.deadline - Date.now() : Infinity;
+    if (left < 4_000) {
+      last = `${model}: no time left`;
+      break;
+    }
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), opts.timeout ?? 18_000);
+    const timer = setTimeout(() => ctl.abort(), Math.min(opts.timeout ?? 18_000, left));
     try {
       const res = await fetch(ENDPOINT + encodeURIComponent(model) + ":generateContent", {
         method: "POST",
@@ -81,7 +88,7 @@ export async function callGemini(system: string, user: string | GeminiPart[] | G
       clearTimeout(timer);
     }
   }
-  throw new Error(last);
+  throw Object.assign(new Error(last), { skipped });
 }
 
 export function parseJson(text: string): unknown {
