@@ -2,6 +2,7 @@ import { starMedia, starOf } from "./cast";
 import { DIRECTIONS, TEMPO, accentFor, type Direction } from "./directions";
 import { esc, photoCredits, plain, srcOf, type Ctx, type RenderOptions } from "./kit";
 import { LAYOUTS, isLayout, layoutFor, type LayoutId, type SectionId } from "./layouts";
+import { heroOf } from "./living";
 import { opening } from "./openings";
 import { SECTION_IDS, section } from "./sections";
 import { LAYOUT_CSS } from "./layout-styles";
@@ -52,9 +53,10 @@ function navTargets(sections: SectionId[]): string[] {
 export function renderSite(spec: SiteSpec, o: RenderOptions): string {
   const d = DIRECTIONS[spec.direction] ?? DIRECTIONS.nocturne;
   const accent = accentFor(d, spec.seed, spec.accent);
-  const s = spec;
-  const c: Ctx = { s, d, accent, o };
   const layout = LAYOUTS[layoutOf(spec)];
+  // The Living layout opens on a living photo (engine/living.ts).
+  const s: SiteSpec = layout.id === "living" ? { ...spec, media: { ...spec.media, hero: heroOf(spec, layout.id) } } : spec;
+  const c: Ctx = { s, d, accent, o };
   // The film needs footage; without it the next section moves up.
   const sections = layout.sections.filter((x) => x !== "film" || s.media.film?.kind === "video");
   const targets = navTargets(sections);

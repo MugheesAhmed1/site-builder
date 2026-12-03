@@ -6,7 +6,7 @@
 
 export type LayoutId =
   | "cinema" | "billboard" | "window" | "split" | "masked" | "letterbox" | "portal"
-  | "columns" | "cover" | "reel" | "horizon" | "ticker" | "mosaic" | "chapters" | "stage" | "orbit";
+  | "columns" | "cover" | "reel" | "horizon" | "ticker" | "mosaic" | "chapters" | "living" | "stage" | "orbit";
 
 /** The sections a layout can use, in the order it lists them. */
 export type SectionId =
@@ -108,6 +108,12 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     note: "The opening is a film in three chapters as you scroll",
     sections: ["intro", "sticky", "quote", "faq", "cta"],
   },
+  living: {
+    id: "living",
+    name: "Living photo",
+    note: "A real photo turns 3D: the camera glides into it as you scroll",
+    sections: ["intro", "bento", "film", "quote", "stats", "faq", "cta"],
+  },
   stage: {
     id: "stage",
     name: "Stage",
@@ -131,30 +137,30 @@ export const LAYOUT_IDS = Object.keys(LAYOUTS) as LayoutId[];
 
 /** Layouts that suit each kind of business. */
 const FITS: Record<string, LayoutId[]> = {
-  portfolio: ["masked", "billboard", "cover", "columns", "letterbox", "chapters", "orbit"],
-  hotel: ["window", "letterbox", "horizon", "portal", "chapters", "cinema"],
-  property: ["window", "split", "horizon", "mosaic", "chapters"],
-  law: ["split", "cover", "letterbox", "window", "mosaic"],
-  consulting: ["split", "mosaic", "ticker", "window", "horizon", "orbit"],
-  agency: ["masked", "billboard", "columns", "cover", "chapters", "ticker", "stage"],
-  trades: ["ticker", "split", "mosaic", "cinema", "billboard"],
-  auto: ["letterbox", "billboard", "cinema", "chapters", "masked", "orbit"],
-  beauty: ["reel", "cover", "portal", "columns", "split"],
-  school: ["mosaic", "horizon", "split", "reel", "window", "stage"],
-  creator: ["reel", "columns", "masked", "billboard", "ticker", "stage"],
-  nonprofit: ["horizon", "chapters", "window", "split", "mosaic"],
-  fitness: ["billboard", "reel", "ticker", "columns", "chapters", "stage"],
-  events: ["ticker", "masked", "billboard", "letterbox", "columns", "stage"],
-  food: ["portal", "cover", "reel", "window", "cinema", "columns"],
-  dentist: ["split", "window", "horizon", "mosaic", "portal"],
-  health: ["split", "horizon", "window", "chapters", "mosaic"],
-  hospital: ["split", "mosaic", "horizon", "window"],
-  photo: ["columns", "letterbox", "masked", "cover", "chapters"],
-  shop: ["reel", "cover", "mosaic", "billboard", "columns", "orbit"],
-  product: ["chapters", "portal", "window", "masked", "reel", "stage"],
-  pets: ["reel", "portal", "mosaic", "horizon", "columns", "stage"],
+  portfolio: ["masked", "billboard", "cover", "columns", "letterbox", "chapters", "orbit", "living"],
+  hotel: ["window", "letterbox", "horizon", "portal", "chapters", "cinema", "living"],
+  property: ["window", "split", "horizon", "mosaic", "chapters", "living"],
+  law: ["split", "cover", "letterbox", "window", "mosaic", "living"],
+  consulting: ["split", "mosaic", "ticker", "window", "horizon", "orbit", "living"],
+  agency: ["masked", "billboard", "columns", "cover", "chapters", "ticker", "stage", "living"],
+  trades: ["ticker", "split", "mosaic", "cinema", "billboard", "living"],
+  auto: ["letterbox", "billboard", "cinema", "chapters", "masked", "orbit", "living"],
+  beauty: ["reel", "cover", "portal", "columns", "split", "living"],
+  school: ["mosaic", "horizon", "split", "reel", "window", "stage", "living"],
+  creator: ["reel", "columns", "masked", "billboard", "ticker", "stage", "living"],
+  nonprofit: ["horizon", "chapters", "window", "split", "mosaic", "living"],
+  fitness: ["billboard", "reel", "ticker", "columns", "chapters", "stage", "living"],
+  events: ["ticker", "masked", "billboard", "letterbox", "columns", "stage", "living"],
+  food: ["portal", "cover", "reel", "window", "cinema", "columns", "living"],
+  dentist: ["split", "window", "horizon", "mosaic", "portal", "living"],
+  health: ["split", "horizon", "window", "chapters", "mosaic", "living"],
+  hospital: ["split", "mosaic", "horizon", "window", "living"],
+  photo: ["columns", "letterbox", "masked", "cover", "chapters", "living"],
+  shop: ["reel", "cover", "mosaic", "billboard", "columns", "orbit", "living"],
+  product: ["chapters", "portal", "window", "masked", "reel", "stage", "living"],
+  pets: ["reel", "portal", "mosaic", "horizon", "columns", "stage", "living"],
 };
-const ANY: LayoutId[] = ["cinema", "window", "split", "mosaic", "chapters", "horizon", "stage", "orbit"];
+const ANY: LayoutId[] = ["cinema", "window", "split", "mosaic", "chapters", "horizon", "living", "stage", "orbit"];
 
 /** The layouts that suit a business. */
 export function layoutsFor(business: string, kind: "website" | "portfolio"): LayoutId[] {
@@ -169,8 +175,8 @@ export function layoutFor(business: string, kind: "website" | "portfolio", turn 
 }
 
 /** A layout without a 3D model on stage that suits the business, for leaving a 3D layout. */
-export function flatLayoutFor(business: string, kind: "website" | "portfolio", turn = 0): LayoutId {
-  const list = layoutsFor(business, kind).filter((id) => !LAYOUTS[id].three);
+export function flatLayoutFor(business: string, kind: "website" | "portfolio", turn = 0, not?: LayoutId): LayoutId {
+  const list = layoutsFor(business, kind).filter((id) => !LAYOUTS[id].three && id !== not);
   return list.length ? list[Math.abs(Math.floor(turn)) % list.length] : "cinema";
 }
 

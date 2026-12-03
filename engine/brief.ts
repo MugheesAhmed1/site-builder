@@ -1,6 +1,7 @@
 import { categoryById, classify, extractHints } from "@/lib/categories";
 import { DIRECTIONS, directionFor } from "./directions";
 import { namesReal } from "./cast";
+import { namesLiving } from "./living";
 import { layoutFor } from "./layouts";
 import type { DirectionId, Item, SiteSpec, Stat } from "./types";
 
@@ -161,7 +162,8 @@ export function briefFromLine(query: string, seed = 0, direction?: DirectionId):
     city,
     direction: dir,
     // A line that names an animal we have in lifelike 3D ("whale-watching tours") gets a page built around it.
-    layout: namesReal(line) ? "stage" : layoutFor(category, kind, h),
+    // A line that names an animal opens on a real photo of it that moves (Living), or on its 3D model.
+    layout: namesLiving(line) ? "living" : namesReal(line) ? "stage" : layoutFor(category, kind, h),
     seed,
     brand: { name, tagline: cat.kicker },
     nav: { links: portfolio ? ["Work", "About", "Process", "Contact"] : ["About", "Services", "Process", "Contact"], cta: cat.primaryCta },

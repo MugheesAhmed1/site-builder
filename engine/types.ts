@@ -18,6 +18,9 @@ export type Media =
   | { kind: "shader"; preset: BackdropId }
   | { kind: "image"; src: string; alt: string; credit?: string; creditUrl?: string }
   | { kind: "video"; src: string; poster?: string; alt: string; credit?: string; creditUrl?: string }
+  /** A living photo: a real photo and its depth map (white is near), which the runtime draws in
+   * WebGL so the camera moves through it (engine/runtime/living.ts). focus is the subject's place. */
+  | { kind: "living"; src: string; depth: string; alt: string; focus?: [number, number]; tint?: string; credit?: string; creditUrl?: string }
   /** A 3D object (a GLB from public/assets/3d) turning over a light backdrop. */
   | { kind: "model"; id: string; src: string; alt: string; credit?: string; creditUrl?: string };
 
@@ -51,6 +54,8 @@ export interface SiteSpec {
   /** A model made from the owner's photo (Photo to 3D, lib/photo3d.ts). Its GLB lives in this
    * browser's IndexedDB under id (lib/model-store.ts); on stage when star is "photo". */
   photo3d?: { id: string; name: string; credit: string };
+  /** The living photo the Living layout opens on (engine/living.ts); one that suits the line when unset. */
+  living?: string;
   /** Picks the remix: alternate accent, wording and layout details. */
   seed: number;
   /** Overrides the direction's accent colour. */

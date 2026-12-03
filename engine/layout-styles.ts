@@ -211,6 +211,29 @@ export const LAYOUT_CSS = String.raw`
 .ch-rail li.on::before{width:36px;background:var(--accent)}
 @media (max-width:720px){.ch-rail{display:none}.ch-stats{flex-direction:column;gap:18px;margin-bottom:24px}}
 
+/* Living photo: a real photo turned 3D; the camera glides in as you scroll, the words in the middle */
+.hero-living{--ph:300svh}
+.hero-living .veil{background:radial-gradient(120% 90% at 50% 50%,rgba(0,0,0,0) 40%,rgba(0,0,0,.5)),linear-gradient(to bottom,rgba(0,0,0,.42),rgba(0,0,0,0) 28%,rgba(0,0,0,.08) 55%,rgba(0,0,0,.62))}
+.lv-top{position:absolute;inset:clamp(88px,13svh,124px) 0 auto;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.lv-top .index{margin:0;font:400 12px/1 var(--f-mono),monospace;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.lv-beats{align-items:center;justify-items:center;text-align:center;padding:0;padding-top:4svh}
+.lv-beats .display{font-size:clamp(44px,7.6vw,132px);max-width:14ch;margin-inline:auto;text-shadow:0 2px 40px rgba(0,0,0,.35)}
+.lv-beats .ch-big{max-width:22ch;margin-inline:auto;text-shadow:0 2px 30px rgba(0,0,0,.4)}
+.lv-beats .actions{justify-content:center;margin-top:30px}
+.lv-beats .ch-stats{justify-content:center;margin:0}
+.lv-beats .ch-stats span{margin-inline:auto}
+.lv-cue{position:absolute;left:50%;bottom:clamp(22px,4svh,40px);z-index:3;translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:10px;font:400 11px/1 var(--f-mono),monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.7);opacity:calc(1 - var(--hp,0)*8)}
+.lv-cue i{width:1px;height:42px;background:linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,0));transform-origin:top;animation:lv-cue 2.2s var(--ease) infinite}
+@keyframes lv-cue{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+.lv-bar{position:absolute;left:0;right:0;bottom:0;z-index:3;height:2px;background:rgba(255,255,255,.12)}
+.lv-bar i{display:block;height:100%;background:var(--accent);transform:scaleX(var(--hp,0));transform-origin:left}
+.hero-living .veil::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,0) 35%,rgba(0,0,0,.72));opacity:min(1,calc(var(--hp,0)*2.4))}
+.lv-beats .ch-beat:not([data-beat="0"]){align-self:end;padding-bottom:clamp(64px,12svh,140px)}
+.lv-beats .ch-stats b,.lv-beats .ch-stats span{text-shadow:0 2px 24px rgba(0,0,0,.45)}
+.hero-living .credit{z-index:3}
+@media (max-width:720px){.lv-beats .ch-stats{flex-direction:column;gap:18px}.lv-top .index{display:none}}
+@media (prefers-reduced-motion:reduce){.lv-cue i{animation:none}}
+
 /* Features as big numbered rows; with a mouse, the row's picture follows the pointer */
 .rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .row{position:relative;display:grid;grid-template-columns:64px minmax(0,1.1fr) minmax(0,1fr) 44px;gap:clamp(16px,3vw,48px);align-items:center;padding:clamp(24px,3vw,40px) 0;border-bottom:1px solid var(--line)}

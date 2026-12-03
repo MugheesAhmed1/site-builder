@@ -40,8 +40,10 @@ describe("realistic cast", () => {
   });
 
   it("builds the page around the animal the owner names", () => {
-    const whale = briefFromLine("Whale watching tours in Gwadar");
-    expect(whale.layout).toBe("stage");
+    // A named animal opens on its living photo (tests/living.test.ts); its 3D model is one click away.
+    const line = briefFromLine("Whale watching tours in Gwadar");
+    expect(line.layout).toBe("living");
+    const whale = { ...line, layout: "stage" as const };
     expect(starOf(whale).id).toBe("real-whale-humpback");
     const html = renderSite(whale, { runtime: "/r.js", origin: "https://site.test" });
     expect(html).toContain('data-model="https://site.test/assets/3d/real/real-whale-humpback.glb"');

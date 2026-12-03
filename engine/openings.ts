@@ -228,6 +228,24 @@ const OPENINGS: Record<Exclude<LayoutId, "stage" | "orbit">, (c: Ctx) => string>
     ${credit(c.s.media.hero)}
   </div>
 </section>`,
+
+  // A real photo turned 3D (a living photo): the camera settles in on arrival, drifts with the
+  // pointer and glides into the scene as you scroll, while the words take three beats over it.
+  living: (c) => `<section class="hero hero-living on-media" data-hero data-pinned id="top">
+  <div class="pin-hero">
+    ${hm(c)}
+    <div class="veil"></div>
+    <div class="lv-top wrap">${pill(c)}<p class="index" data-reveal>${esc(c.s.city || plain(c.s.brand.tagline))}</p></div>
+    <div class="ch-beats lv-beats wrap">
+      <div class="ch-beat on" data-beat="0">${title(c)}${actions(c.s, 600)}</div>
+      <div class="ch-beat" data-beat="1"><p class="ch-big display"${k("hero.sub")}>${esc(c.s.hero.sub)}</p></div>
+      <div class="ch-beat" data-beat="2"><div class="ch-stats">${c.s.hero.stats.slice(0, 3).map((x) => `<div><b${isNum(x.value) ? ` data-count="${esc(x.value)}"` : ""}>${esc(x.value)}</b><span>${esc(x.label)}</span></div>`).join("")}</div></div>
+    </div>
+    <div class="lv-cue" aria-hidden="true"><span>Scroll</span><i></i></div>
+    <div class="lv-bar" aria-hidden="true"><i></i></div>
+    ${credit(c.s.media.hero)}
+  </div>
+</section>`,
 };
 
 /** The 3D layouts' openings. The model (engine/runtime/stage.ts) stands in a fixed canvas between
