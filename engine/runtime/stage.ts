@@ -25,6 +25,8 @@ import {
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { normalizeSpec } from "../sculpt";
+import { buildSculpt } from "./sculpt";
 
 // The 3D stage: one model the whole page is built around (layouts "stage" and "orbit"). A fixed,
 // full-screen canvas sits between the page's background and its words. Each section says where
@@ -63,7 +65,7 @@ const NARROW: Record<string, Pose> = {
   orbit: { x: 0, y: 0.18, s: 0.36, ry: 0, dim: 0.24 },
   "orbit-r": { x: 0, y: 0.18, s: 0.36, ry: 0, dim: 0.24 },
   "orbit-l": { x: 0, y: 0.18, s: 0.36, ry: 0, dim: 0.24 },
-  "orbit-hero": { x: 0, y: 0.04, s: 0.4, ry: 0, dim: 1, clip: "hello" },
+  "orbit-hero": { x: 0, y: 0.04, s: 0.36, ry: 0, dim: 1, clip: "hello" },
   "orbit-cta": { x: 0, y: -0.26, s: 0.34, ry: 0, dim: 1, clip: "yes" },
 };
 
@@ -202,59 +204,67 @@ export function stage(canvas: HTMLCanvasElement) {
   const find = (clips: AnimationClip[], want: string | undefined, guess: RegExp) =>
     (want && clips.find((c) => c.name === want)) || clips.find((c) => guess.test(c.name));
 
-  new GLTFLoader().load(
-    canvas.dataset.model!,
-    (gltf) => {
-      const obj: Object3D = gltf.scene;
-      obj.traverse((o) => {
-        const m = o as Mesh;
-        if (m.isMesh) {
-          m.castShadow = true;
-          m.frustumCulled = false;
-        }
-      });
-      if (gltf.animations.length) {
-        let names: Record<string, string> = {};
-        try {
-          names = JSON.parse(canvas.dataset.anims || "{}");
-        } catch {
-          /* guess by name */
-        }
-        mixer = new AnimationMixer(obj);
-        const clipIdle = find(gltf.animations, names.idle, /idle|breath|stand/i) ?? gltf.animations[0];
-        idle = mixer.clipAction(clipIdle);
-        idle.play();
-        for (const [k, re] of [["hello", /wave|hello|greet|cheer|interact/i], ["yes", /yes|thumb|cheer|jump|dance/i]] as const) {
-          const c = find(gltf.animations, names[k], re);
-          if (c && c !== clipIdle) {
-            const a = mixer.clipAction(c);
-            a.setLoop(LoopOnce, 1);
-            a.clampWhenFinished = false;
-            gestures[k] = a;
-          }
-        }
-        mixer.addEventListener("finished", () => idle && idle.reset().fadeIn(0.35).play());
-        mixer.update(0);
+  const place = (gltf: { scene: Object3D; animations: AnimationClip[] }) => {
+    const obj: Object3D = gltf.scene;
+    obj.traverse((o) => {
+      const m = o as Mesh;
+      if (m.isMesh) {
+        m.castShadow = true;
+        m.frustumCulled = false;
       }
-      // Stand it on the floor, centred, 1 unit tall (the pose scales it to the screen). Measured in
-      // its idle pose, so a rigged character's bind pose does not throw the size off.
-      obj.updateMatrixWorld(true);
-      const box = new Box3().setFromObject(obj, true);
-      const dim = box.getSize(new Vector3());
-      const centre = box.getCenter(new Vector3());
-      obj.position.set(-centre.x, -box.min.y, -centre.z);
-      // Long things (a car, a shoe, a dragon's wings) are sized by their length, so they fit too.
-      const tall = Math.max(dim.y, Math.max(dim.x, dim.z), 1e-6);
-      holder.scale.setScalar(1 / tall);
-      high = dim.y / tall;
-      holder.add(obj);
-      ready = true;
-      canvas.classList.add("ok");
-      lastPose = "";
-    },
-    undefined,
-    () => canvas.remove(),
-  );
+    });
+    if (gltf.animations.length) {
+      let names: Record<string, string> = {};
+      try {
+        names = JSON.parse(canvas.dataset.anims || "{}");
+      } catch {
+        /* guess by name */
+      }
+      mixer = new AnimationMixer(obj);
+      const clipIdle = find(gltf.animations, names.idle, /idle|breath|stand/i) ?? gltf.animations[0];
+      idle = mixer.clipAction(clipIdle);
+      idle.play();
+      for (const [k, re] of [["hello", /wave|hello|greet|cheer|interact/i], ["yes", /yes|thumb|cheer|jump|dance/i]] as const) {
+        const c = find(gltf.animations, names[k], re);
+        if (c && c !== clipIdle) {
+          const a = mixer.clipAction(c);
+          a.setLoop(LoopOnce, 1);
+          a.clampWhenFinished = false;
+          gestures[k] = a;
+        }
+      }
+      mixer.addEventListener("finished", () => idle && idle.reset().fadeIn(0.35).play());
+      mixer.update(0);
+    }
+    // Stand it on the floor, centred, 1 unit tall (the pose scales it to the screen). Measured in
+    // its idle pose, so a rigged character's bind pose does not throw the size off.
+    obj.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(obj, true);
+    const dim = box.getSize(new Vector3());
+    const centre = box.getCenter(new Vector3());
+    obj.position.set(-centre.x, -box.min.y, -centre.z);
+    // Long things (a car, a shoe, a dragon's wings) are sized by their length, so they fit too.
+    const tall = Math.max(dim.y, Math.max(dim.x, dim.z), 1e-6);
+    holder.scale.setScalar(1 / tall);
+    high = dim.y / tall;
+    holder.add(obj);
+    ready = true;
+    canvas.classList.add("ok");
+    lastPose = "";
+  };
+  // An AI-sculpted mascot is built here from its part tree; any other model is a GLB file.
+  // (Placed after this function has set everything up, like a file that arrives later.)
+  if (canvas.dataset.sculpt)
+    queueMicrotask(() => {
+      try {
+        const spec = normalizeSpec(JSON.parse(canvas.dataset.sculpt!));
+        if (!spec) throw new Error("no parts");
+        place(buildSculpt(spec));
+      } catch {
+        canvas.remove();
+      }
+    });
+  else new GLTFLoader().load(canvas.dataset.model!, place, undefined, () => canvas.remove());
 
   const gesture = (k: "hello" | "yes") => {
     const a = gestures[k];

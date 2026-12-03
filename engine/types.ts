@@ -1,4 +1,5 @@
 import type { LayoutId } from "./layouts";
+import type { SculptSpec } from "./sculpt";
 
 // The site spec: everything one generated site says and shows, as plain data.
 // The AI director (app/api/brief) or the rules (engine/brief.ts) write it; engine/render.ts turns
@@ -45,6 +46,8 @@ export interface SiteSpec {
   layout?: LayoutId;
   /** The 3D model the 3D layouts are built around (engine/cast.ts); one that suits the business when unset. */
   star?: string;
+  /** An AI-sculpted mascot made for this site (engine/sculpt.ts); on stage when star is "sculpt". */
+  sculpt?: SculptSpec;
   /** Picks the remix: alternate accent, wording and layout details. */
   seed: number;
   /** Overrides the direction's accent colour. */

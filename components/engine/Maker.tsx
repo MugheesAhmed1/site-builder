@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { briefFromLine, withDirection } from "@/engine/brief";
-import { DIRECTIONS, DIRECTION_IDS } from "@/engine/directions";
+import { DIRECTIONS, DIRECTION_IDS, accentFor } from "@/engine/directions";
 import { buildZip } from "@/engine/export";
 import { footageWords, hasPhotos, withPhotos, withoutPhotos } from "@/engine/media";
 import { hasObject, nextObject, objectsFor, withObject } from "@/engine/objects";
 import { LAYOUTS, LAYOUT_IDS, flatLayoutFor, type LayoutId } from "@/engine/layouts";
-import { castFor, isCharacter, nextStar, starOf } from "@/engine/cast";
+import { MASCOT, castFor, isCharacter, nextStar, starOf } from "@/engine/cast";
 import { layoutOf, renderSite } from "@/engine/render";
 import { backdrop } from "@/engine/runtime/shader";
 import type { DirectionId, Media, SiteSpec } from "@/engine/types";
@@ -157,6 +157,22 @@ export default function Maker() {
     footageOn();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Whether the AI sculptor is switched on (a GEMINI_API_KEY on the server), and a short note when
+  // it could not make a mascot.
+  const [sculptOn, setSculptOn] = useState(false);
+  const sculptTurn = useRef(0);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    fetch("/api/sculpt")
+      .then((r) => r.json())
+      .then((d) => setSculptOn(!!d?.enabled))
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(""), 6000);
+    return () => clearTimeout(t);
+  }, [note]);
 
   useEffect(() => {
     setOrigin(location.origin);
@@ -454,6 +470,34 @@ export default function Maker() {
           >
             3D site
           </button>
+          {sculptOn && (
+            <button
+              className={spec.star === MASCOT ? "on" : ""}
+              disabled={!!busy}
+              title="The AI designs a 3D mascot for this business, built and animated right in the page"
+              onClick={async () => {
+                setBusy("Sculpting a mascot");
+                const d = DIRECTIONS[spec.direction];
+                try {
+                  const res = await fetch("/api/sculpt", {
+                    method: "POST",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({ line: spec.query, business: spec.business, name: spec.brand.name.replace(/\*/g, ""), accent: accentFor(d, spec.seed, spec.accent), bg: d.colors.bg, ink: d.colors.ink, dark: d.mode === "dark", turn: sculptTurn.current++ }),
+                  });
+                  const data = await res.json();
+                  // The mascot goes on stage: a 3D layout keeps its own, any other becomes Stage.
+                  const now = specRef.current ?? spec;
+                  if (data?.ok && data.spec) update({ ...now, sculpt: data.spec, star: MASCOT, layout: LAYOUTS[layoutOf(now)].three ? layoutOf(now) : "stage" });
+                  else setNote(data?.error || "The sculptor could not make a mascot. Try again.");
+                } catch {
+                  setNote("The sculptor could not be reached. Try again.");
+                }
+                setBusy("");
+              }}
+            >
+              {spec.sculpt ? "New mascot" : "AI mascot"}
+            </button>
+          )}
           {staged && castFor(spec).length > 1 && (
             <button onClick={() => set(nextStar)} title={`Put the next 3D model on stage (now: ${starOf(spec).name})`}>
               Next model
@@ -529,6 +573,11 @@ export default function Maker() {
           </button>
         </div>
       </header>
+      {note && (
+        <p className="mk-flash" role="status">
+          {note}
+        </p>
+      )}
       {layouts && (
         <div className="mk-layouts" id="mk-layouts" role="radiogroup" aria-label="Page layout">
           {LAYOUT_IDS.map((id) => {

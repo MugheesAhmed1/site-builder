@@ -1,4 +1,5 @@
 import { OBJECTS } from "./objects";
+import type { SculptSpec } from "./sculpt";
 import type { Media, SiteSpec } from "./types";
 
 // The cast: the 3D models a whole page can be built around (layouts "stage" and "orbit"). Animated
@@ -14,7 +15,13 @@ export interface Star {
   anims?: { idle: string; hello?: string; yes?: string };
   credit?: string;
   creditUrl?: string;
+  /** An AI-sculpted mascot, built from its part tree instead of a file. */
+  sculpt?: SculptSpec;
 }
+
+/** The id of the site's own AI-sculpted mascot. */
+export const MASCOT = "sculpt";
+const mascotOf = (spec: SculptSpec): Star => ({ id: MASCOT, name: spec.subject, src: "", sculpt: spec, anims: { idle: "idle", hello: "hello", yes: "yes" } });
 
 const c = (id: string, name: string, anims?: Star["anims"], credit?: string, creditUrl?: string): Star => ({
   id,
@@ -71,20 +78,23 @@ const FOR: Record<string, string[]> = {
 };
 const ANYONE = ["character-robot-001", "character-astronaut-001", "character-robot-bee-001", "character-dragon-pink-001"];
 
-/** The models offered for a site: the ones that suit it, then the friendliest characters. */
-export function castFor(spec: Pick<SiteSpec, "business" | "kind">): Star[] {
+/** The models offered for a site: its own mascot, the ones that suit it, then the friendliest characters. */
+export function castFor(spec: Pick<SiteSpec, "business" | "kind" | "sculpt">): Star[] {
   const ids = [...(FOR[spec.kind === "portfolio" ? "portfolio" : spec.business] ?? []), ...ANYONE];
-  return [...new Set(ids)].map(asStar).filter((x): x is Star => !!x);
+  const lib = [...new Set(ids)].map(asStar).filter((x): x is Star => !!x);
+  return spec.sculpt ? [mascotOf(spec.sculpt), ...lib] : lib;
 }
 
 /** The model a 3D layout is built around: the one chosen, or the first that suits the business. */
 export function starOf(spec: SiteSpec): Star {
+  if (spec.star === MASCOT && spec.sculpt) return mascotOf(spec.sculpt);
   const chosen = spec.star && asStar(spec.star);
-  return chosen || castFor(spec)[Math.abs(spec.seed) % Math.min(2, castFor(spec).length)];
+  const lib = castFor({ ...spec, sculpt: undefined });
+  return chosen || lib[Math.abs(spec.seed) % Math.min(2, lib.length)];
 }
 
 /** True for the characters (they wave and cheer), false for objects (they turn). */
-export const isCharacter = (star: Star) => CHARACTERS.some((x) => x.id === star.id);
+export const isCharacter = (star: Star) => !!star.sculpt || CHARACTERS.some((x) => x.id === star.id);
 
 /** The model as page media (for credits and downloads). */
 export function starMedia(star: Star): Media {
