@@ -48,6 +48,8 @@
 .mk-tools button{height:36px;padding:0 12px;border-radius:9px;font-size:13px;color:#cfced6;white-space:nowrap;transition:background-color .2s,color .2s,opacity .2s,scale .16s var(--mk-ease)}
 .mk-tools button.on{background:rgba(255,255,255,.08)}
 .mk-tools button:disabled{opacity:.55;cursor:progress}
+.mk-flash{position:fixed;left:50%;top:64px;z-index:30;translate:-50% 0;margin:0;padding:10px 16px;border-radius:10px;background:#2a2a31;color:#f1f0f5;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:mk-flash .22s var(--mk-ease)}
+@keyframes mk-flash{from{opacity:0;translate:-50% -6px}}
 .mk-tools .mk-primary{background:var(--mk-ink);color:var(--mk-bg);font-weight:600;margin-left:6px}
 .mk-sep{width:1px;height:22px;background:var(--mk-line);margin:0 6px}
 .mk-body{flex:1;display:flex;min-height:0}

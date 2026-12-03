@@ -27,6 +27,11 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   const credits: string[] = [];
   await Promise.all(
     slots.map(async ([slot, m]) => {
+      if (m?.kind === "model" && !m.src) {
+        // An AI-sculpted mascot lives in the page itself; it only needs the player.
+        zip.file("model.js", await (await fetch("/engine/model.js")).text());
+        return;
+      }
       if (m?.kind === "model") {
         // The 3D object travels with the site, with the player that draws it.
         try {
