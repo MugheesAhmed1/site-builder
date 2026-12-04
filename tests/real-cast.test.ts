@@ -2,6 +2,7 @@ import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { briefFromLine } from "@/engine/brief";
 import { REAL, castFor, isCharacter, namesReal, starOf } from "@/engine/cast";
+import { footageWords } from "@/engine/media";
 import { renderSite } from "@/engine/render";
 
 // The realistic cast: lifelike animals and people from Objaverse (Hugging Face), each CC BY 4.0.
@@ -39,8 +40,10 @@ describe("realistic cast", () => {
   });
 
   it("builds the page around the animal the owner names", () => {
-    const whale = briefFromLine("Whale watching tours in Gwadar");
-    expect(whale.layout).toBe("stage");
+    // A named animal opens on its living photo (tests/living.test.ts); its 3D model is one click away.
+    const line = briefFromLine("Whale watching tours in Gwadar");
+    expect(line.layout).toBe("living");
+    const whale = { ...line, layout: "stage" as const };
     expect(starOf(whale).id).toBe("real-whale-humpback");
     const html = renderSite(whale, { runtime: "/r.js", origin: "https://site.test" });
     expect(html).toContain('data-model="https://site.test/assets/3d/real/real-whale-humpback.glb"');
@@ -51,6 +54,9 @@ describe("realistic cast", () => {
     expect(html).toContain('data-beat="stats"');
     expect(html).toContain('data-beat="quote"');
 
+    // Its film is real footage of the animal first, then of the business.
+    expect(footageWords(whale, 0)).toBe("humpback whale");
+    expect(footageWords(whale, 1)).not.toBe("humpback whale");
     expect(starOf(briefFromLine("A parrot and bird shop in Karachi")).id).toBe("real-macaw");
     expect(starOf(briefFromLine("Scuba diving school with shark dives")).id).toBe("real-shark-white");
     expect(starOf(briefFromLine("Honey from our own bees")).id).toBe("real-bee");

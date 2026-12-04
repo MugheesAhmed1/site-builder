@@ -1,0 +1,511 @@
+{
+  "note": "Living photos (public/assets/living). Each photo was upscaled 2x (Swin2SR) and given a depth map (Depth Anything V2 Small); the credit stays the photographer's.",
+  "assets": [
+    {
+      "id": "whale",
+      "files": [
+        "public/assets/living/whale.webp",
+        "public/assets/living/whale-depth.webp"
+      ],
+      "credit": "Photo: steve 'steve' stevens (CC0)",
+      "license": "CC0",
+      "source": "https://www.flickr.com/photos/192320315@N02/54741027417",
+      "via": "Openverse"
+    },
+    {
+      "id": "dolphin",
+      "files": [
+        "public/assets/living/dolphin.webp",
+        "public/assets/living/dolphin-depth.webp"
+      ],
+      "credit": "Photo: btrentler (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/89953135@N07/29530040660",
+      "via": "Openverse"
+    },
+    {
+      "id": "shark",
+      "files": [
+        "public/assets/living/shark.webp",
+        "public/assets/living/shark-depth.webp"
+      ],
+      "credit": "Photo: unknown (CC0)",
+      "license": "CC0",
+      "source": "https://www.rawpixel.com/image/3282434/free-photo-image-ocean-sea-animals-light",
+      "via": "Openverse"
+    },
+    {
+      "id": "turtle",
+      "files": [
+        "public/assets/living/turtle.webp",
+        "public/assets/living/turtle-depth.webp"
+      ],
+      "credit": "Photo: James St. John (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/47445767@N05/51646134448",
+      "via": "Openverse"
+    },
+    {
+      "id": "jellyfish",
+      "files": [
+        "public/assets/living/jellyfish.webp",
+        "public/assets/living/jellyfish-depth.webp"
+      ],
+      "credit": "Photo: tiago.padovan. (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/156877560@N04/25927520007",
+      "via": "Openverse"
+    },
+    {
+      "id": "koi",
+      "files": [
+        "public/assets/living/koi.webp",
+        "public/assets/living/koi-depth.webp"
+      ],
+      "credit": "Photo: watts_photos (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/126288307@N05/51913858851",
+      "via": "Openverse"
+    },
+    {
+      "id": "tiger",
+      "files": [
+        "public/assets/living/tiger.webp",
+        "public/assets/living/tiger-depth.webp"
+      ],
+      "credit": "Photo: Mathias Appel (CC0)",
+      "license": "CC0",
+      "source": "https://www.flickr.com/photos/91501748@N07/42749035521",
+      "via": "Openverse"
+    },
+    {
+      "id": "lion",
+      "files": [
+        "public/assets/living/lion.webp",
+        "public/assets/living/lion-depth.webp"
+      ],
+      "credit": "Photo: Ninara (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/37583176@N00/52500511815",
+      "via": "Openverse"
+    },
+    {
+      "id": "elephant",
+      "files": [
+        "public/assets/living/elephant.webp",
+        "public/assets/living/elephant-depth.webp"
+      ],
+      "credit": "Photo: Ray in Manila (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/21186555@N07/52653899824",
+      "via": "Openverse"
+    },
+    {
+      "id": "horse",
+      "files": [
+        "public/assets/living/horse.webp",
+        "public/assets/living/horse-depth.webp"
+      ],
+      "credit": "Photo: unknown (CC0)",
+      "license": "CC0",
+      "source": "https://www.rawpixel.com/image/5925371/photo-image-public-domain-green-nature",
+      "via": "Openverse"
+    },
+    {
+      "id": "dog",
+      "files": [
+        "public/assets/living/dog.webp",
+        "public/assets/living/dog-depth.webp"
+      ],
+      "credit": "Photo: Musicaloris (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/125008237@N07/52057087462",
+      "via": "Openverse"
+    },
+    {
+      "id": "cat",
+      "files": [
+        "public/assets/living/cat.webp",
+        "public/assets/living/cat-depth.webp"
+      ],
+      "credit": "Photo: 0959kedi (CC0)",
+      "license": "CC0",
+      "source": "https://www.flickr.com/photos/200064604@N08/53952831607",
+      "via": "Openverse"
+    },
+    {
+      "id": "macaw",
+      "files": [
+        "public/assets/living/macaw.webp",
+        "public/assets/living/macaw-depth.webp"
+      ],
+      "credit": "Photo: unknown (CC0)",
+      "license": "CC0",
+      "source": "https://www.rawpixel.com/image/6078691/scarlet-macaw-3ara-macao",
+      "via": "Openverse"
+    },
+    {
+      "id": "owl",
+      "files": [
+        "public/assets/living/owl.webp",
+        "public/assets/living/owl-depth.webp"
+      ],
+      "credit": "Photo: Charlie From Bristol (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/100915417@N07/51574010875",
+      "via": "Openverse"
+    },
+    {
+      "id": "eagle",
+      "files": [
+        "public/assets/living/eagle.webp",
+        "public/assets/living/eagle-depth.webp"
+      ],
+      "credit": "Photo: Judy Gallagher (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/52450054@N04/54058399848",
+      "via": "Openverse"
+    },
+    {
+      "id": "fox",
+      "files": [
+        "public/assets/living/fox.webp",
+        "public/assets/living/fox-depth.webp"
+      ],
+      "credit": "Photo: cazalegg (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/128941223@N02/52250264377",
+      "via": "Openverse"
+    },
+    {
+      "id": "deer",
+      "files": [
+        "public/assets/living/deer.webp",
+        "public/assets/living/deer-depth.webp"
+      ],
+      "credit": "Photo: Frank.Vassen (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/42244964@N03/52305218732",
+      "via": "Openverse"
+    },
+    {
+      "id": "butterfly",
+      "files": [
+        "public/assets/living/butterfly.webp",
+        "public/assets/living/butterfly-depth.webp"
+      ],
+      "credit": "Photo: Judy Gallagher (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/52450054@N04/51448118391",
+      "via": "Openverse"
+    },
+    {
+      "id": "bee",
+      "files": [
+        "public/assets/living/bee.webp",
+        "public/assets/living/bee-depth.webp"
+      ],
+      "credit": "Photo: pete (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/13497267@N04/51320133292",
+      "via": "Openverse"
+    },
+    {
+      "id": "penguin",
+      "files": [
+        "public/assets/living/penguin.webp",
+        "public/assets/living/penguin-depth.webp"
+      ],
+      "credit": "Photo: unknown (CC0)",
+      "license": "CC0",
+      "source": "https://www.rawpixel.com/image/4022772/photo-image-bird-animal",
+      "via": "Openverse"
+    },
+    {
+      "id": "bear",
+      "files": [
+        "public/assets/living/bear.webp",
+        "public/assets/living/bear-depth.webp"
+      ],
+      "credit": "Photo: AR Escuela Superior de Medio Ambiente (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/63270893@N08/52527810410",
+      "via": "Openverse"
+    },
+    {
+      "id": "flamingo",
+      "files": [
+        "public/assets/living/flamingo.webp",
+        "public/assets/living/flamingo-depth.webp"
+      ],
+      "credit": "Photo: sussexbirder (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/9919745@N03/8077622025",
+      "via": "Openverse"
+    },
+    {
+      "id": "food",
+      "files": [
+        "public/assets/living/food.webp",
+        "public/assets/living/food-depth.webp"
+      ],
+      "credit": "Photo: Tim Sullivan (CC0)",
+      "license": "CC0",
+      "source": "https://stocksnap.io/photo/gourmet-food-AW3QDDIGZP",
+      "via": "Openverse"
+    },
+    {
+      "id": "coffee",
+      "files": [
+        "public/assets/living/coffee.webp",
+        "public/assets/living/coffee-depth.webp"
+      ],
+      "credit": "Photo: unknown (CC0)",
+      "license": "CC0",
+      "source": "https://www.rawpixel.com/image/5926452/photo-image-public-domain-art-hand",
+      "via": "Openverse"
+    },
+    {
+      "id": "bakery",
+      "files": [
+        "public/assets/living/bakery.webp",
+        "public/assets/living/bakery-depth.webp"
+      ],
+      "credit": "Photo: unknown (CC0)",
+      "license": "CC0",
+      "source": "https://www.rawpixel.com/image/3282923/free-photo-image-artisanal-bread-baguettes",
+      "via": "Openverse"
+    },
+    {
+      "id": "pool",
+      "files": [
+        "public/assets/living/pool.webp",
+        "public/assets/living/pool-depth.webp"
+      ],
+      "credit": "Photo: ccnull.de Bilddatenbank (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/115225894@N07/54309951223",
+      "via": "Openverse"
+    },
+    {
+      "id": "beach",
+      "files": [
+        "public/assets/living/beach.webp",
+        "public/assets/living/beach-depth.webp"
+      ],
+      "credit": "Photo: Joe deSousa (CC0)",
+      "license": "CC0",
+      "source": "https://stocksnap.io/photo/tropical-beach-9FM2TZZYP4",
+      "via": "Openverse"
+    },
+    {
+      "id": "mountain",
+      "files": [
+        "public/assets/living/mountain.webp",
+        "public/assets/living/mountain-depth.webp"
+      ],
+      "credit": "Photo: WizGeneratorImages (CC0)",
+      "license": "CC0",
+      "source": "https://www.flickr.com/photos/204859441@N03/55463487566",
+      "via": "Openverse"
+    },
+    {
+      "id": "forest",
+      "files": [
+        "public/assets/living/forest.webp",
+        "public/assets/living/forest-depth.webp"
+      ],
+      "credit": "Photo: ShenandoahNPS (Public domain)",
+      "license": "Public domain",
+      "source": "https://www.flickr.com/photos/67015038@N06/51862697700",
+      "via": "Openverse"
+    },
+    {
+      "id": "desert",
+      "files": [
+        "public/assets/living/desert.webp",
+        "public/assets/living/desert-depth.webp"
+      ],
+      "credit": "Photo: unknown (CC0)",
+      "license": "CC0",
+      "source": "https://www.rawpixel.com/image/5917279/photo-image-public-domain-free-landscape",
+      "via": "Openverse"
+    },
+    {
+      "id": "city",
+      "files": [
+        "public/assets/living/city.webp",
+        "public/assets/living/city-depth.webp"
+      ],
+      "credit": "Photo: unknown (CC0)",
+      "license": "CC0",
+      "source": "https://www.rawpixel.com/image/3302581/free-photo-image-architecture-asphalt-banister",
+      "via": "Openverse"
+    },
+    {
+      "id": "house",
+      "files": [
+        "public/assets/living/house.webp",
+        "public/assets/living/house-depth.webp"
+      ],
+      "credit": "Photo: unknown (CC0)",
+      "license": "CC0",
+      "source": "https://www.rawpixel.com/image/5907441/photo-image-light-public-domain-house",
+      "via": "Openverse"
+    },
+    {
+      "id": "interior",
+      "files": [
+        "public/assets/living/interior.webp",
+        "public/assets/living/interior-depth.webp"
+      ],
+      "credit": "Photo: unknown (CC0)",
+      "license": "CC0",
+      "source": "https://www.rawpixel.com/image/5970065/living-room-interior-house",
+      "via": "Openverse"
+    },
+    {
+      "id": "road",
+      "files": [
+        "public/assets/living/road.webp",
+        "public/assets/living/road-depth.webp"
+      ],
+      "credit": "Photo: crash71100 (CC0)",
+      "license": "CC0",
+      "source": "https://www.flickr.com/photos/152930510@N02/51809772271",
+      "via": "Openverse"
+    },
+    {
+      "id": "gym",
+      "files": [
+        "public/assets/living/gym.webp",
+        "public/assets/living/gym-depth.webp"
+      ],
+      "credit": "Photo: Scott Webb (CC0)",
+      "license": "CC0",
+      "source": "https://stocksnap.io/photo/girl-woman-37CB0NNMNC",
+      "via": "Openverse"
+    },
+    {
+      "id": "spa",
+      "files": [
+        "public/assets/living/spa.webp",
+        "public/assets/living/spa-depth.webp"
+      ],
+      "credit": "Photo: Marina Pershina (CC0)",
+      "license": "CC0",
+      "source": "https://stocksnap.io/photo/aromatherapy-spa-5A5JLDXM4R",
+      "via": "Openverse"
+    },
+    {
+      "id": "workshop",
+      "files": [
+        "public/assets/living/workshop.webp",
+        "public/assets/living/workshop-depth.webp"
+      ],
+      "credit": "Photo: unknown (CC0)",
+      "license": "CC0",
+      "source": "https://www.rawpixel.com/image/3294315/free-photo-image-architecture-altar-art",
+      "via": "Openverse"
+    },
+    {
+      "id": "flowers",
+      "files": [
+        "public/assets/living/flowers.webp",
+        "public/assets/living/flowers-depth.webp"
+      ],
+      "credit": "Photo: Rachel_ B (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/86990684@N06/53043908044",
+      "via": "Openverse"
+    },
+    {
+      "id": "library",
+      "files": [
+        "public/assets/living/library.webp",
+        "public/assets/living/library-depth.webp"
+      ],
+      "credit": "Photo: Mikie_B (Public domain)",
+      "license": "Public domain",
+      "source": "https://www.flickr.com/photos/196890605@N08/54390675986",
+      "via": "Openverse"
+    },
+    {
+      "id": "concert",
+      "files": [
+        "public/assets/living/concert.webp",
+        "public/assets/living/concert-depth.webp"
+      ],
+      "credit": "Photo: Nainoa Shizuru (CC0)",
+      "license": "CC0",
+      "source": "https://stocksnap.io/photo/concert-show-5FGWJW4Z5D",
+      "via": "Openverse"
+    },
+    {
+      "id": "earth",
+      "files": [
+        "public/assets/living/earth.webp",
+        "public/assets/living/earth-depth.webp"
+      ],
+      "credit": "Photo: freespacephotos (CC0)",
+      "license": "CC0",
+      "source": "https://www.flickr.com/photos/187631144@N02/50412324277",
+      "via": "Openverse"
+    },
+    {
+      "id": "waterfall",
+      "files": [
+        "public/assets/living/waterfall.webp",
+        "public/assets/living/waterfall-depth.webp"
+      ],
+      "credit": "Photo: John William Hammond (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/8398907@N02/31305950541",
+      "via": "Openverse"
+    },
+    {
+      "id": "aurora",
+      "files": [
+        "public/assets/living/aurora.webp",
+        "public/assets/living/aurora-depth.webp"
+      ],
+      "credit": "Photo: YellowstoneNPS (Public domain)",
+      "license": "Public domain",
+      "source": "https://www.flickr.com/photos/80223459@N05/53518342717",
+      "via": "Openverse"
+    },
+    {
+      "id": "vineyard",
+      "files": [
+        "public/assets/living/vineyard.webp",
+        "public/assets/living/vineyard-depth.webp"
+      ],
+      "credit": "Photo: Doug Scortegagna (CC BY)",
+      "license": "CC BY",
+      "source": "https://www.flickr.com/photos/56551021@N06/19233544462",
+      "via": "Openverse"
+    },
+    {
+      "id": "office",
+      "files": [
+        "public/assets/living/office.webp",
+        "public/assets/living/office-depth.webp"
+      ],
+      "credit": "Photo: Matt Hoffman (CC0)",
+      "license": "CC0",
+      "source": "https://stocksnap.io/photo/office-work-JQLWMUC4GD",
+      "via": "Openverse"
+    },
+    {
+      "id": "clinic",
+      "files": [
+        "public/assets/living/clinic.webp",
+        "public/assets/living/clinic-depth.webp"
+      ],
+      "credit": "Photo: Daniel Frank (CC0)",
+      "license": "CC0",
+      "source": "https://stocksnap.io/photo/chair-dentist-N79O15BH30",
+      "via": "Openverse"
+    }
+  ]
+}

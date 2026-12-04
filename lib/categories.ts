@@ -242,7 +242,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "events",
     label: "Events or weddings",
-    keywords: ["event", "events", "wedding", "planner", "venue", "decor", "conference", "party", "marquee", "banquet"],
+    keywords: ["event", "events", "wedding", "planner", "venue", "decor", "conference", "party", "marquee", "banquet", "festival", "concert", "gig", "gigs"],
     physical: true,
     pricing: true,
     primaryCta: "Check your date",

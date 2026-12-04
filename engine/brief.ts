@@ -1,6 +1,7 @@
 import { categoryById, classify, extractHints } from "@/lib/categories";
 import { DIRECTIONS, directionFor } from "./directions";
 import { namesReal } from "./cast";
+import { namesLiving } from "./living";
 import { layoutFor } from "./layouts";
 import type { DirectionId, Item, SiteSpec, Stat } from "./types";
 
@@ -31,6 +32,7 @@ export const LOOK: Record<string, { photo: string; video: string; mood: string }
   trades: { photo: "craftsman workshop tools", video: "carpenter working wood", mood: "honest, skilled, solid" },
   auto: { photo: "car detail studio light", video: "car driving night city", mood: "fast, glossy, dark" },
   portfolio: { photo: "designer desk workspace", video: "abstract ink motion", mood: "personal, crafted, confident" },
+  pets: { photo: "dog grooming pet care", video: "dog playing", mood: "warm, playful, kind" },
   general: { photo: "modern workspace light", video: "abstract light motion", mood: "clean, modern, confident" },
 };
 
@@ -38,7 +40,7 @@ export const LOOK: Record<string, { photo: string; video: string; mood: string }
 const WHAT: Record<string, string> = {
   food: "kitchen", beauty: "salon", fitness: "gym", health: "clinic", agency: "studio", consulting: "practice", photo: "studio",
   property: "agency", product: "product", shop: "shop", nonprofit: "charity", events: "events team", dentist: "dental clinic",
-  hospital: "hospital", creator: "channel", law: "law firm", school: "school", hotel: "hotel", trades: "workshop", auto: "garage",
+  hospital: "hospital", creator: "channel", law: "law firm", school: "school", hotel: "hotel", trades: "workshop", auto: "garage", pets: "pet care service",
 };
 
 /** Better defaults where the category's own list is only placeholders. */
@@ -161,7 +163,8 @@ export function briefFromLine(query: string, seed = 0, direction?: DirectionId):
     city,
     direction: dir,
     // A line that names an animal we have in lifelike 3D ("whale-watching tours") gets a page built around it.
-    layout: namesReal(line) ? "stage" : layoutFor(category, kind, h),
+    // A line that names an animal opens on a real photo of it that moves (Living), or on its 3D model.
+    layout: namesLiving(line) ? "living" : namesReal(line) ? "stage" : layoutFor(category, kind, h),
     seed,
     brand: { name, tagline: cat.kicker },
     nav: { links: portfolio ? ["Work", "About", "Process", "Contact"] : ["About", "Services", "Process", "Contact"], cta: cat.primaryCta },

@@ -73,6 +73,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .vfilm .credit{color:rgba(255,255,255,.6);bottom:calc(5svh + 10px)}
 .media canvas.model{opacity:0;transition:opacity 1.6s var(--ease),transform 1.6s var(--ease);transform:translateY(4%) scale(.96)}
 .media canvas.model.ok{opacity:1;transform:none}
+.media.living img{transform:scale(1.1)}
+.media canvas.lv{opacity:0;transition:opacity 1.2s var(--ease)}
+.media canvas.lv.ok{opacity:1}
 .has-model::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(transparent,var(--bg));pointer-events:none;opacity:.55}
 .veil{position:absolute;inset:0;pointer-events:none}
 .legal .credits{flex:1 1 100%;order:3;font-size:11px;opacity:.6;line-height:1.6}.legal .credits a{color:inherit}

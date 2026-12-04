@@ -8,9 +8,11 @@ import { buildZip } from "@/engine/export";
 import { footageWords, hasPhotos, withPhotos, withoutPhotos } from "@/engine/media";
 import { hasObject, nextObject, objectsFor, withObject } from "@/engine/objects";
 import { LAYOUTS, LAYOUT_IDS, flatLayoutFor, type LayoutId } from "@/engine/layouts";
-import { MASCOT, PHOTO, castFor, isCharacter, nextStar, starOf } from "@/engine/cast";
+import { MADE, MASCOT, PHOTO, castFor, isCharacter, nextStar, starOf } from "@/engine/cast";
+import { livingFor, livingOf, nextLiving } from "@/engine/living";
 import { getModel, putModel } from "@/lib/model-store";
 import { photoTo3D } from "@/lib/photo3d";
+import { makeLiving } from "@/lib/living-maker";
 import { layoutOf, renderSite } from "@/engine/render";
 import { backdrop } from "@/engine/runtime/shader";
 import type { DirectionId, Media, SiteSpec } from "@/engine/types";
@@ -337,6 +339,31 @@ export default function Maker() {
       setBusy("");
     }
   };
+  // Your photo, living: the owner's photo gets a depth map in this browser and opens the site.
+  const liveInput = useRef<HTMLInputElement>(null);
+  const makeLive = async (file: File) => {
+    if (!file.type.startsWith("image/") || busy) return;
+    setBusy("Making it living");
+    holdNote.current = true;
+    try {
+      const made = await makeLiving(file, (st) => setNote(st));
+      const id = `living-${Date.now().toString(36)}`;
+      const now = Date.now();
+      await putModel({ id, bytes: await made.photo.arrayBuffer(), name: file.name, credit: "", made: now });
+      await putModel({ id: id + "-depth", bytes: await made.depth.arrayBuffer(), name: file.name, credit: "", made: now });
+      const s = specRef.current;
+      const alt = (s?.brand.name ?? "Our place").replace(/\*/g, "");
+      if (s) update({ ...s, layout: "living", media: { ...s.media, hero: { kind: "living", src: MADE + id, depth: MADE + id + "-depth", alt, focus: made.focus, tint: made.tint } } });
+      holdNote.current = false;
+      setNote("Your photo is living: scroll the opening to move through it.");
+    } catch (e) {
+      holdNote.current = false;
+      setNote((e as Error).message ? `Could not make it living: ${(e as Error).message}` : "Could not make it living. Try again.");
+    } finally {
+      holdNote.current = false;
+      setBusy("");
+    }
+  };
   const specRef = useRef(spec);
   specRef.current = spec;
   const editingRef = useRef(editing);
@@ -477,6 +504,7 @@ export default function Maker() {
   const set = (path: (s: SiteSpec) => SiteSpec) => update(path(spec));
   // A 3D layout builds the page around one model, so the opening's own media buttons step aside.
   const staged = !!LAYOUTS[layoutOf(spec)].three;
+  const living = layoutOf(spec) === "living";
   const field = (label: string, value: string, put: (v: string) => SiteSpec, long = false) => (
     <label className="mk-field">
       <span>{label}</span>
@@ -516,6 +544,23 @@ export default function Maker() {
           >
             3D site
           </button>
+          <button
+            className={living ? "on" : ""}
+            onClick={() => set((s) => ({ ...s, layout: layoutOf(s) === "living" ? flatLayoutFor(s.business, s.kind, s.seed, "living") : "living" }))}
+            title="Open on a real photo turned 3D: the camera glides into it as the page scrolls"
+          >
+            Living photo
+          </button>
+          {living && livingFor(spec).length > 1 && (
+            <button onClick={() => set(nextLiving)} title={`Show the next living photo (now: ${livingOf(spec).name})`}>
+              Next photo
+            </button>
+          )}
+          {living && (
+            <button disabled={!!busy} onClick={() => liveInput.current?.click()} title="Turn your own photo (your place, your view, your pet) into a living photo, free, in this browser">
+              Your photo, living
+            </button>
+          )}
           {sculptOn && (
             <button
               className={spec.star === MASCOT ? "on" : ""}
@@ -664,6 +709,7 @@ export default function Maker() {
               />
             ))}
           </div>
+          <input ref={liveInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) makeLive(f); e.target.value = ""; }} />
           <input ref={modelInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) makeModel(f); e.target.value = ""; }} />
           <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putPhoto(f); e.target.value = ""; }} />
           {editing && <p className="mk-hint">Click any words to type over them. Click a photo to use your own.</p>}

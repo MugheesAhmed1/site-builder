@@ -118,6 +118,14 @@ const DRAW: Record<LayoutId, React.ReactNode> = {
       <rect x="41" y="18" width="4" height="1.4" {...L} />
     </>
   ),
+  living: (
+    <>
+      <rect x="0" y="0" width="48" height="30" rx="3" {...F} />
+      <path d="M0 24 L14 13 L22 19 L32 9 L48 22 L48 30 L0 30 Z" {...F} />
+      <rect x="14" y="12" width="20" height="3" rx="1" {...L} />
+      <rect x="19" y="17" width="10" height="2" rx="1" {...L} opacity={0.7} />
+    </>
+  ),
   stage: (
     <>
       <ellipse cx="31" cy="27" rx="9" ry="2" {...F} />

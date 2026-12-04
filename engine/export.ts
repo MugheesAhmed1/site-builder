@@ -2,6 +2,7 @@ import JSZip from "jszip";
 import { MADE, starMedia, starOf } from "./cast";
 import { getModel } from "@/lib/model-store";
 import { LAYOUTS } from "./layouts";
+import { heroOf } from "./living";
 import { layoutOf, renderSite } from "./render";
 import type { Media, SiteSpec } from "./types";
 
@@ -14,10 +15,12 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: string }> {
   const zip = new JSZip();
   const files = new Map<string, string>();
-  const three = !!LAYOUTS[layoutOf(spec)].three;
+  const layout = layoutOf(spec);
+  const three = !!LAYOUTS[layout].three;
   const slots: [keyof SiteSpec["media"] | number | "star", Media | undefined][] = [
     // A 3D layout opens on its own model, so a 3D object meant for another opening stays behind.
-    ["hero", three && spec.media.hero.kind === "model" ? undefined : spec.media.hero],
+    // The Living layout opens on its living photo (a photo and its depth map).
+    ["hero", three && spec.media.hero.kind === "model" ? undefined : heroOf(spec, layout)],
     ["feature", spec.media.feature],
     ...spec.media.gallery.map((m, i) => [i, m] as [number, Media]),
     ["film", spec.media.film],
@@ -27,6 +30,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   const media = { ...spec.media, gallery: [...spec.media.gallery] };
   const credits: string[] = [];
   let lostStar = false;
+  let lostLiving = false;
   await Promise.all(
     slots.map(async ([slot, m]) => {
       if (m?.kind === "model" && !m.src) {
@@ -55,6 +59,34 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
           if (slot === "hero") media.hero = { kind: "shader", preset: "silk" };
           // A model made in another browser is not here: the site takes the library's instead.
           if (slot === "star") lostStar = true;
+        }
+        return;
+      }
+      if (m?.kind === "living") {
+        // A living photo travels as two pictures: the photo and its depth map.
+        try {
+          const [photo, depth] = await Promise.all([m.src, m.depth].map(async (src) => {
+            // The owner's own (Your photo, living): the bytes are in this browser.
+            if (src.startsWith(MADE)) {
+              const made = await getModel(src.slice(MADE.length));
+              if (!made) throw new Error("photo not in this browser");
+              return new Blob([made.bytes], { type: src.endsWith("-depth") ? "image/png" : "image/webp" });
+            }
+            const res = await fetch(src);
+            if (!res.ok) throw new Error(String(res.status));
+            return res.blob();
+          }));
+          const ext = (b: Blob) => (b.type.includes("png") ? "png" : b.type.includes("jpeg") ? "jpg" : "webp");
+          zip.file(`images/hero.${ext(photo)}`, photo);
+          zip.file(`images/hero-depth.${ext(depth)}`, depth);
+          files.set(m.src, `./images/hero.${ext(photo)}`);
+          files.set(m.depth, `./images/hero-depth.${ext(depth)}`);
+          media.hero = m;
+          if (m.credit) credits.push(`images/hero.${ext(photo)}: ${m.credit}${m.creditUrl ? " " + m.creditUrl : ""}`);
+        } catch {
+          // Without its photo the opening plays the same three chapters over the light backdrop.
+          lostLiving = true;
+          media.hero = { kind: "shader", preset: "silk" };
         }
         return;
       }
@@ -102,7 +134,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   );
   const runtime = await (await fetch("/engine/runtime.js")).text();
   zip.file("runtime.js", runtime);
-  zip.file("index.html", renderSite({ ...spec, media, ...(lostStar ? { star: undefined, photo3d: undefined } : {}) }, { runtime: "./runtime.js", mapSrc: (s) => files.get(s) ?? s }));
+  zip.file("index.html", renderSite({ ...spec, media, ...(lostStar ? { star: undefined, photo3d: undefined } : {}), ...(lostLiving ? { layout: "chapters" as const } : {}) }, { runtime: "./runtime.js", mapSrc: (s) => files.get(s) ?? s }));
   zip.file(
     "README.txt",
     `${spec.brand.name}\n\nThis folder is your whole website. To put it online for free, drag the folder onto https://app.netlify.com/drop, or upload it to any web host.\nTo change a word, open index.html in a text editor. The motion lives in runtime.js.\n${credits.length ? "\nPhoto credits (keep these with the site; the licences ask for it):\n" + credits.sort().join("\n") + "\n" : ""}`,

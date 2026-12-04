@@ -1,8 +1,9 @@
 import { geminiKey, limited } from "@/lib/gemini";
 
 // GET /api/image?p=<prompt>&r=16:9&w=1600&h=900&s=<seed>
-// A photograph for a generated site: a real, freely licensed photograph found on Openverse from
-// the search words in `q`, with its credit in the x-credit headers. Gemini's image model can make
+// A photograph for a generated site: a real photograph found from the search words in `q`, on
+// Pixabay when PIXABAY_API_KEY is set (on-topic and professional), else a freely licensed one on
+// Openverse (CC0, public domain or CC BY), with its credit in the x-credit headers. Gemini's image model can make
 // pictures instead when GEMINI_IMAGES=on (its free tier has no image quota, so it is off).
 // Pollinations is the last resort. Answers are cached by the CDN under their own address, so
 // each picture is fetched once.
@@ -134,6 +135,50 @@ type Hit = {
 };
 const searches = new Map<string, { at: number; hits: Hit[] }>();
 
+interface PixabayPhoto {
+  id: number;
+  pageURL: string;
+  largeImageURL: string;
+  imageWidth: number;
+  user?: string;
+}
+const pixSearches = new Map<string, { at: number; hits: PixabayPhoto[] }>();
+
+/** A real photograph from Pixabay (PIXABAY_API_KEY, free; the same key as the clips): on-topic,
+ * professional and free to use on a website. Each slot takes its own place in the answer. */
+async function pixabayPhoto(words: string, seed: number, pick: number, key: string): Promise<Found | null> {
+  const tries = [words, words.split(" ").slice(0, 2).join(" ")].filter((w, i, a) => w && a.indexOf(w) === i);
+  for (const q of tries) {
+    try {
+      const kept = pixSearches.get(q);
+      let hits = kept && kept.at > Date.now() - 3_600_000 ? kept.hits : null;
+      if (!hits) {
+        const qs = new URLSearchParams({ key, q, image_type: "photo", orientation: "horizontal", safesearch: "true", per_page: "30", min_width: "1200", order: "popular" });
+        const res = await fetch("https://pixabay.com/api/?" + qs, { signal: AbortSignal.timeout(10_000) });
+        if (!res.ok) continue;
+        hits = ((await res.json()) as { hits?: PixabayPhoto[] }).hits ?? [];
+        if (pixSearches.size > 200) pixSearches.clear();
+        pixSearches.set(q, { at: Date.now(), hits });
+      }
+      if (!hits.length) continue;
+      for (let i = 0; i < Math.min(3, hits.length); i++) {
+        const r = hits[(seed * 6 + pick + i * 6) % hits.length];
+        try {
+          const img = await fetch(r.largeImageURL, { signal: AbortSignal.timeout(12_000) });
+          const type = img.headers.get("content-type") ?? "";
+          if (!img.ok || !type.startsWith("image/")) continue;
+          return { bytes: await img.arrayBuffer(), type, credit: `Photo: ${r.user?.trim() || "Pixabay"} on Pixabay`, creditUrl: r.pageURL };
+        } catch {
+          /* next */
+        }
+      }
+    } catch {
+      /* next */
+    }
+  }
+  return null;
+}
+
 /** A real photograph from Openverse (Flickr, Wikimedia and other open collections). */
 async function openverse(words: string, seed: number, pick: number): Promise<Found | null> {
   // One search per site (no shape filter), and each slot takes its own place in the answer, so no
@@ -148,7 +193,8 @@ async function openverse(words: string, seed: number, pick: number): Promise<Fou
         if (!hits) {
           const qs = new URLSearchParams({
             q,
-            license: "cc0,pdm,by,by-sa",
+            // CC0, public domain and CC BY only: no share-alike (the owner's site could not stay theirs).
+            license: "cc0,pdm,by",
             category: "photograph",
             mature: "false",
             page_size: "20",
@@ -251,15 +297,17 @@ export async function GET(req: Request) {
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 60);
+  const pkey = process.env.PIXABAY_API_KEY?.trim() ?? "";
   if (words.length >= 3) {
-    const o = await openverse(words, seed, Number(u.searchParams.get("k") ?? 0));
+    const pick = Number(u.searchParams.get("k") ?? 0);
+    const o = (pkey ? await pixabayPhoto(words, seed, pick, pkey) : null) ?? (await openverse(words, seed, pick));
     if (o)
       return new Response(o.bytes, {
         headers: {
           "content-type": o.type,
           // A month, not a year, so Gemini can take over these addresses if billing is turned on.
           "cache-control": "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=2592000",
-          "x-image-source": "openverse",
+          "x-image-source": o.credit.endsWith("on Pixabay") ? "pixabay" : "openverse",
           "x-credit": o.credit.replace(/[^\x20-\x7e]/g, "").slice(0, 160),
           "x-credit-url": o.creditUrl.replace(/[^\x20-\x7e]/g, "").slice(0, 400),
           "access-control-expose-headers": "x-credit, x-credit-url, x-image-source",

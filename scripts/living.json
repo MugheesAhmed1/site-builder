@@ -1,0 +1,635 @@
+{
+ "note": "Living photos: source list for scripts/make-living.mjs. Photos found through Openverse (CC0, public domain or CC BY only).",
+ "shots": [
+  {
+   "id": "whale",
+   "name": "Humpback whale",
+   "named": "\\b(whales?|whale[- ]watch\\w*|humpbacks?)\\b",
+   "about": null,
+   "fits": [],
+   "star": true,
+   "photo": "whale__0_0.jpg",
+   "credit": "Photo: steve 'steve' stevens (CC0)",
+   "creditUrl": "https://www.flickr.com/photos/192320315@N02/54741027417",
+   "license": "CC0"
+  },
+  {
+   "id": "dolphin",
+   "name": "Bottlenose dolphin",
+   "named": "\\b(dolphins?|porpoises?)\\b",
+   "about": "\\b(boat tours?|marine|ocean)\\b",
+   "fits": [],
+   "star": true,
+   "photo": "dolphin__0_3.jpg",
+   "credit": "Photo: btrentler (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/89953135@N07/29530040660",
+   "license": "CC BY"
+  },
+  {
+   "id": "shark",
+   "name": "Shark in open water",
+   "named": "\\b(sharks?)\\b",
+   "about": "\\b(scuba|div(e|ing)|underwater|freediv\\w*)\\b",
+   "fits": [],
+   "star": true,
+   "photo": "shark__0_1.jpg",
+   "credit": "Photo: unknown (CC0)",
+   "creditUrl": "https://www.rawpixel.com/image/3282434/free-photo-image-ocean-sea-animals-light",
+   "license": "CC0"
+  },
+  {
+   "id": "turtle",
+   "name": "Green sea turtle",
+   "named": "\\b(turtles?|tortoises?)\\b",
+   "about": "\\b(snorkel\\w*|reefs?|coral)\\b",
+   "fits": [],
+   "star": true,
+   "photo": "turtle__0_1.jpg",
+   "credit": "Photo: James St. John (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/47445767@N05/51646134448",
+   "license": "CC BY"
+  },
+  {
+   "id": "jellyfish",
+   "name": "Jellyfish",
+   "named": "\\b(jelly ?fish)\\b",
+   "about": "\\b(aquariums?)\\b",
+   "fits": [],
+   "star": true,
+   "photo": "jellyfish__1_1.jpg",
+   "credit": "Photo: tiago.padovan. (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/156877560@N04/25927520007",
+   "license": "CC BY"
+  },
+  {
+   "id": "koi",
+   "name": "Koi",
+   "named": "\\b(koi|goldfish)\\b",
+   "about": "\\b(ponds?|fish keeping)\\b",
+   "fits": [],
+   "star": true,
+   "photo": "koi__1_1.jpg",
+   "credit": "Photo: watts_photos (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/126288307@N05/51913858851",
+   "license": "CC BY"
+  },
+  {
+   "id": "tiger",
+   "name": "Tiger",
+   "named": "\\b(tigers?)\\b",
+   "about": null,
+   "fits": [],
+   "star": true,
+   "photo": "tigerL__0_1.jpg",
+   "credit": "Photo: Mathias Appel (CC0)",
+   "creditUrl": "https://www.flickr.com/photos/91501748@N07/42749035521",
+   "license": "CC0"
+  },
+  {
+   "id": "lion",
+   "name": "Lion",
+   "named": "\\b(lions?|lioness(es)?)\\b",
+   "about": "\\b(safaris?|wildlife)\\b",
+   "fits": [],
+   "star": true,
+   "photo": "lion2__1_1.jpg",
+   "credit": "Photo: Ninara (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/37583176@N00/52500511815",
+   "license": "CC BY"
+  },
+  {
+   "id": "elephant",
+   "name": "Elephant family",
+   "named": "\\b(elephants?)\\b",
+   "about": "\\b(sanctuar(y|ies))\\b",
+   "fits": [],
+   "star": true,
+   "photo": "elephant2__0_1.jpg",
+   "credit": "Photo: Ray in Manila (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/21186555@N07/52653899824",
+   "license": "CC BY"
+  },
+  {
+   "id": "horse",
+   "name": "White horse",
+   "named": "\\b(horses?|ponies|pony|equestrian|stables?)\\b",
+   "about": "\\b(riding)\\b",
+   "fits": [],
+   "star": true,
+   "photo": "horse__1_0.jpg",
+   "credit": "Photo: unknown (CC0)",
+   "creditUrl": "https://www.rawpixel.com/image/5925371/photo-image-public-domain-green-nature",
+   "license": "CC0"
+  },
+  {
+   "id": "dog",
+   "name": "Australian shepherd",
+   "named": "(?<!hot )\\b(dogs?|pupp(y|ies)|canine)\\b",
+   "about": "\\b(groom\\w*|kennels?|pet care)\\b",
+   "fits": [
+    "pets"
+   ],
+   "star": true,
+   "photo": "dog__0_3.jpg",
+   "credit": "Photo: Musicaloris (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/125008237@N07/52057087462",
+   "license": "CC BY"
+  },
+  {
+   "id": "cat",
+   "name": "Black cat",
+   "named": "\\b(cats?|kittens?|catter(y|ies)|feline)\\b",
+   "about": null,
+   "fits": [
+    "pets"
+   ],
+   "star": true,
+   "photo": "cat__1_3.jpg",
+   "credit": "Photo: 0959kedi (CC0)",
+   "creditUrl": "https://www.flickr.com/photos/200064604@N08/53952831607",
+   "license": "CC0"
+  },
+  {
+   "id": "macaw",
+   "name": "Scarlet macaw",
+   "named": "\\b(parrots?|macaws?|cockatoos?|aviar(y|ies))\\b",
+   "about": "\\b(birds?)\\b",
+   "fits": [
+    "pets"
+   ],
+   "star": true,
+   "photo": "macaw__0_2.jpg",
+   "credit": "Photo: unknown (CC0)",
+   "creditUrl": "https://www.rawpixel.com/image/6078691/scarlet-macaw-3ara-macao",
+   "license": "CC0"
+  },
+  {
+   "id": "owl",
+   "name": "Tawny owl",
+   "named": "\\b(owls?)\\b",
+   "about": null,
+   "fits": [],
+   "star": true,
+   "photo": "owl__0_2.jpg",
+   "credit": "Photo: Charlie From Bristol (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/100915417@N07/51574010875",
+   "license": "CC BY"
+  },
+  {
+   "id": "eagle",
+   "name": "Bald eagle",
+   "named": "\\b(eagles?|falcon\\w*|hawks?|raptors?)\\b",
+   "about": "\\b(birds? of prey|birding|bird ?watch\\w*)\\b",
+   "fits": [],
+   "star": true,
+   "photo": "eagle__0_2.jpg",
+   "credit": "Photo: Judy Gallagher (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/52450054@N04/54058399848",
+   "license": "CC BY"
+  },
+  {
+   "id": "fox",
+   "name": "Red fox",
+   "named": "\\b(fox(es)?)\\b",
+   "about": null,
+   "fits": [],
+   "star": true,
+   "photo": "fox__1_2.jpg",
+   "credit": "Photo: cazalegg (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/128941223@N02/52250264377",
+   "license": "CC BY"
+  },
+  {
+   "id": "deer",
+   "name": "Red deer stag",
+   "named": "\\b(deer|stags?|elk|reindeer)\\b",
+   "about": null,
+   "fits": [],
+   "star": true,
+   "photo": "deer__0_0.jpg",
+   "credit": "Photo: Frank.Vassen (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/42244964@N03/52305218732",
+   "license": "CC BY"
+  },
+  {
+   "id": "butterfly",
+   "name": "Monarch butterfly",
+   "named": "\\b(butterfl(y|ies)|moths?)\\b",
+   "about": null,
+   "fits": [],
+   "star": true,
+   "photo": "butterfly__1_3.jpg",
+   "credit": "Photo: Judy Gallagher (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/52450054@N04/51448118391",
+   "license": "CC BY"
+  },
+  {
+   "id": "bee",
+   "name": "Honey bee",
+   "named": "\\b(bees?|honey|apiar(y|ies)|beekeep\\w*)\\b",
+   "about": null,
+   "fits": [],
+   "star": true,
+   "photo": "bee__1_3.jpg",
+   "credit": "Photo: pete (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/13497267@N04/51320133292",
+   "license": "CC BY"
+  },
+  {
+   "id": "penguin",
+   "name": "King penguins",
+   "named": "\\b(penguins?)\\b",
+   "about": "\\b(antarctic\\w*)\\b",
+   "fits": [],
+   "star": true,
+   "photo": "penguin__1_1.jpg",
+   "credit": "Photo: unknown (CC0)",
+   "creditUrl": "https://www.rawpixel.com/image/4022772/photo-image-bird-animal",
+   "license": "CC0"
+  },
+  {
+   "id": "bear",
+   "name": "Brown bear",
+   "named": "\\b(bears?|grizzl\\w*)\\b",
+   "about": null,
+   "fits": [],
+   "star": true,
+   "photo": "bear__1_3.jpg",
+   "credit": "Photo: AR Escuela Superior de Medio Ambiente (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/63270893@N08/52527810410",
+   "license": "CC BY"
+  },
+  {
+   "id": "flamingo",
+   "name": "Flamingos",
+   "named": "\\b(flamingo(s|es)?)\\b",
+   "about": "\\b(wetlands?|lagoons?)\\b",
+   "fits": [],
+   "star": true,
+   "photo": "flamingo__1_1.jpg",
+   "credit": "Photo: sussexbirder (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/9919745@N03/8077622025",
+   "license": "CC BY"
+  },
+  {
+   "id": "food",
+   "name": "Plated dish",
+   "named": null,
+   "about": "\\b(restaurants?|bistros?|fine dining|chefs?|catering|seafood|kitchen)\\b",
+   "fits": [
+    "food"
+   ],
+   "star": false,
+   "photo": "food-crop.jpg",
+   "credit": "Photo: Tim Sullivan (CC0)",
+   "creditUrl": "https://stocksnap.io/photo/gourmet-food-AW3QDDIGZP",
+   "license": "CC0"
+  },
+  {
+   "id": "coffee",
+   "name": "Latte art",
+   "named": null,
+   "about": "\\b(coffee|caf[e\u00e9]s?|espresso|baristas?|roaster\\w*|tea ?house)\\b",
+   "fits": [
+    "food"
+   ],
+   "star": false,
+   "photo": "coffee__0_0.jpg",
+   "credit": "Photo: unknown (CC0)",
+   "creditUrl": "https://www.rawpixel.com/image/5926452/photo-image-public-domain-art-hand",
+   "license": "CC0"
+  },
+  {
+   "id": "bakery",
+   "name": "Artisan bread",
+   "named": null,
+   "about": "\\b(baker(y|ies)|bread|patisseries?|sourdough|bakes?|pastr(y|ies))\\b",
+   "fits": [
+    "food"
+   ],
+   "star": false,
+   "photo": "bakery__0_0.jpg",
+   "credit": "Photo: unknown (CC0)",
+   "creditUrl": "https://www.rawpixel.com/image/3282923/free-photo-image-artisanal-bread-baguettes",
+   "license": "CC0"
+  },
+  {
+   "id": "pool",
+   "name": "Infinity pool",
+   "named": null,
+   "about": "\\b(resorts?|villas?|hotels?|infinity pools?|retreats?)\\b",
+   "fits": [
+    "hotel",
+    "property"
+   ],
+   "star": false,
+   "photo": "pool__0_3.jpg",
+   "credit": "Photo: ccnull.de Bilddatenbank (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/115225894@N07/54309951223",
+   "license": "CC BY"
+  },
+  {
+   "id": "beach",
+   "name": "Palm beach at dusk",
+   "named": null,
+   "about": "\\b(beach(es)?|islands?|surf\\w*|tropical|seaside)\\b",
+   "fits": [
+    "hotel"
+   ],
+   "star": false,
+   "photo": "beach__0_0.jpg",
+   "credit": "Photo: Joe deSousa (CC0)",
+   "creditUrl": "https://stocksnap.io/photo/tropical-beach-9FM2TZZYP4",
+   "license": "CC0"
+  },
+  {
+   "id": "mountain",
+   "name": "Mountain lake at sunrise",
+   "named": null,
+   "about": "\\b(mountains?|trek\\w*|hik(e|es|ing)|alpine|lakes?|tours?|travel)\\b",
+   "fits": [
+    "hotel",
+    "general",
+    "portfolio"
+   ],
+   "star": false,
+   "photo": "mountain__0_0.jpg",
+   "credit": "Photo: WizGeneratorImages (CC0)",
+   "creditUrl": "https://www.flickr.com/photos/204859441@N03/55463487566",
+   "license": "CC0"
+  },
+  {
+   "id": "forest",
+   "name": "Misty forest",
+   "named": null,
+   "about": "\\b(forests?|woods|woodland|camping|trees|nature|eco\\w*)\\b",
+   "fits": [
+    "nonprofit",
+    "health",
+    "general"
+   ],
+   "star": false,
+   "photo": "forest__0_1.jpg",
+   "credit": "Photo: ShenandoahNPS (Public domain)",
+   "creditUrl": "https://www.flickr.com/photos/67015038@N06/51862697700",
+   "license": "Public domain"
+  },
+  {
+   "id": "desert",
+   "name": "Sand dunes",
+   "named": null,
+   "about": "\\b(deserts?|dunes?|sahara)\\b",
+   "fits": [
+    "auto",
+    "portfolio"
+   ],
+   "star": false,
+   "photo": "desert__0_2.jpg",
+   "credit": "Photo: unknown (CC0)",
+   "creditUrl": "https://www.rawpixel.com/image/5917279/photo-image-public-domain-free-landscape",
+   "license": "CC0"
+  },
+  {
+   "id": "city",
+   "name": "City skyline at night",
+   "named": null,
+   "about": "\\b(skylines?|city tours?|nightlife|rooftops?|downtown)\\b",
+   "fits": [
+    "agency",
+    "consulting",
+    "law",
+    "events",
+    "product"
+   ],
+   "star": false,
+   "photo": "city__0_0.jpg",
+   "credit": "Photo: unknown (CC0)",
+   "creditUrl": "https://www.rawpixel.com/image/3302581/free-photo-image-architecture-asphalt-banister",
+   "license": "CC0"
+  },
+  {
+   "id": "house",
+   "name": "Modern house at dusk",
+   "named": null,
+   "about": "\\b(real estate|realtors?|homes? for sale|architect\\w*|propert(y|ies)|builders?)\\b",
+   "fits": [
+    "property",
+    "trades"
+   ],
+   "star": false,
+   "photo": "house__0_0.jpg",
+   "credit": "Photo: unknown (CC0)",
+   "creditUrl": "https://www.rawpixel.com/image/5907441/photo-image-light-public-domain-house",
+   "license": "CC0"
+  },
+  {
+   "id": "interior",
+   "name": "Living room",
+   "named": null,
+   "about": "\\b(interiors?|furniture|home decor|decor|upholster\\w*)\\b",
+   "fits": [
+    "property",
+    "shop"
+   ],
+   "star": false,
+   "photo": "interior__0_1.jpg",
+   "credit": "Photo: unknown (CC0)",
+   "creditUrl": "https://www.rawpixel.com/image/5970065/living-room-interior-house",
+   "license": "CC0"
+  },
+  {
+   "id": "road",
+   "name": "Mountain road",
+   "named": null,
+   "about": "\\b(road trips?|driving (school|lessons?)|car (hire|rental)s?|motorcycl\\w*|cycling|bikes?)\\b",
+   "fits": [
+    "auto",
+    "fitness"
+   ],
+   "star": false,
+   "photo": "road__1_2.jpg",
+   "credit": "Photo: crash71100 (CC0)",
+   "creditUrl": "https://www.flickr.com/photos/152930510@N02/51809772271",
+   "license": "CC0"
+  },
+  {
+   "id": "gym",
+   "name": "Training",
+   "named": null,
+   "about": "\\b(gyms?|fitness|personal train\\w*|workouts?|crossfit|bodybuild\\w*)\\b",
+   "fits": [
+    "fitness"
+   ],
+   "star": false,
+   "photo": "gym__0_1.jpg",
+   "credit": "Photo: Scott Webb (CC0)",
+   "creditUrl": "https://stocksnap.io/photo/girl-woman-37CB0NNMNC",
+   "license": "CC0"
+  },
+  {
+   "id": "spa",
+   "name": "Spa oils",
+   "named": null,
+   "about": "\\b(spas?|massages?|aromatherap\\w*|wellness|skin ?care)\\b",
+   "fits": [
+    "beauty",
+    "health"
+   ],
+   "star": false,
+   "photo": "spa2__1_2.jpg",
+   "credit": "Photo: Marina Pershina (CC0)",
+   "creditUrl": "https://stocksnap.io/photo/aromatherapy-spa-5A5JLDXM4R",
+   "license": "CC0"
+  },
+  {
+   "id": "workshop",
+   "name": "Old workshop",
+   "named": null,
+   "about": "\\b(carpent\\w*|woodwork\\w*|joiner\\w*|furniture makers?|workshops?|craft\\w*)\\b",
+   "fits": [
+    "trades"
+   ],
+   "star": false,
+   "photo": "workshop__0_0.jpg",
+   "credit": "Photo: unknown (CC0)",
+   "creditUrl": "https://www.rawpixel.com/image/3294315/free-photo-image-architecture-altar-art",
+   "license": "CC0"
+  },
+  {
+   "id": "flowers",
+   "name": "Wildflowers",
+   "named": null,
+   "about": "\\b(flowers?|florists?|garden\\w*|bouquets?|nurser(y|ies))\\b",
+   "fits": [
+    "shop",
+    "nonprofit",
+    "beauty"
+   ],
+   "star": false,
+   "photo": "flowers__1_3.jpg",
+   "credit": "Photo: Rachel_ B (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/86990684@N06/53043908044",
+   "license": "CC BY"
+  },
+  {
+   "id": "library",
+   "name": "Grand library",
+   "named": null,
+   "about": "\\b(librar(y|ies)|books?|bookshops?|bookstores?|tutor\\w*|academ(y|ies)|schools?)\\b",
+   "fits": [
+    "school",
+    "law"
+   ],
+   "star": false,
+   "photo": "library__1_0.jpg",
+   "credit": "Photo: Mikie_B (Public domain)",
+   "creditUrl": "https://www.flickr.com/photos/196890605@N08/54390675986",
+   "license": "Public domain"
+  },
+  {
+   "id": "concert",
+   "name": "Concert lights",
+   "named": null,
+   "about": "\\b(concerts?|festivals?|bands?|djs?|live music|music|nightclubs?|gigs?)\\b",
+   "fits": [
+    "events",
+    "creator",
+    "photo"
+   ],
+   "star": false,
+   "photo": "concert__0_2.jpg",
+   "credit": "Photo: Nainoa Shizuru (CC0)",
+   "creditUrl": "https://stocksnap.io/photo/concert-show-5FGWJW4Z5D",
+   "license": "CC0"
+  },
+  {
+   "id": "earth",
+   "name": "Earth from the Moon",
+   "named": null,
+   "about": "\\b(space|satellites?|astronom\\w*|planets?|rockets?)\\b",
+   "fits": [
+    "product"
+   ],
+   "star": false,
+   "photo": "earth__0_2.jpg",
+   "credit": "Photo: freespacephotos (CC0)",
+   "creditUrl": "https://www.flickr.com/photos/187631144@N02/50412324277",
+   "license": "CC0"
+  },
+  {
+   "id": "waterfall",
+   "name": "Waterfall",
+   "named": null,
+   "about": "\\b(waterfalls?|rivers?|rafting|kayak\\w*)\\b",
+   "fits": [
+    "general"
+   ],
+   "star": false,
+   "photo": "waterfall__0_3.jpg",
+   "credit": "Photo: John William Hammond (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/8398907@N02/31305950541",
+   "license": "CC BY"
+  },
+  {
+   "id": "aurora",
+   "name": "Northern lights",
+   "named": null,
+   "about": "\\b(auroras?|northern lights|arctic|iceland|stargaz\\w*|night sky)\\b",
+   "fits": [
+    "general",
+    "portfolio",
+    "photo"
+   ],
+   "star": false,
+   "photo": "aurora__1_2.jpg",
+   "credit": "Photo: YellowstoneNPS (Public domain)",
+   "creditUrl": "https://www.flickr.com/photos/80223459@N05/53518342717",
+   "license": "Public domain"
+  },
+  {
+   "id": "vineyard",
+   "name": "Vineyard in autumn",
+   "named": null,
+   "about": "\\b(vineyards?|winer(y|ies)|wines?)\\b",
+   "fits": [
+    "food"
+   ],
+   "star": false,
+   "photo": "vineyard__0_0.jpg",
+   "credit": "Photo: Doug Scortegagna (CC BY)",
+   "creditUrl": "https://www.flickr.com/photos/56551021@N06/19233544462",
+   "license": "CC BY"
+  },
+  {
+   "id": "office",
+   "name": "Bright office",
+   "named": null,
+   "about": "\\b(cowork\\w*|office space|consult\\w*|accountan\\w*|startups?)\\b",
+   "fits": [
+    "consulting",
+    "agency"
+   ],
+   "star": false,
+   "photo": "office__1_1.jpg",
+   "credit": "Photo: Matt Hoffman (CC0)",
+   "creditUrl": "https://stocksnap.io/photo/office-work-JQLWMUC4GD",
+   "license": "CC0"
+  },
+  {
+   "id": "clinic",
+   "name": "Dental clinic",
+   "named": null,
+   "about": "\\b(dent(al|ists?)|orthodont\\w*|clinics?)\\b",
+   "fits": [
+    "dentist",
+    "hospital",
+    "health"
+   ],
+   "star": false,
+   "photo": "clinic__1_2.jpg",
+   "credit": "Photo: Daniel Frank (CC0)",
+   "creditUrl": "https://stocksnap.io/photo/chair-dentist-N79O15BH30",
+   "license": "CC0"
+  }
+ ]
+}

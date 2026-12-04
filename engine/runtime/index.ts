@@ -1,5 +1,6 @@
 import Lenis from "lenis";
 import { films, type Film } from "./film";
+import { livings, type Living } from "./living";
 import { backdrop, type Backdrop } from "./shader";
 
 // The motion runtime every generated site ships with (public/engine/runtime.js, built by
@@ -21,6 +22,7 @@ import { backdrop, type Backdrop } from "./shader";
 //   data-hscroll  a pinned row that slides sideways: sets --p
 //   data-backdrop a WebGL backdrop (shader.ts)
 //   data-model    a 3D object; loads model.js (three.js) beside this file
+//   data-living   a real photo with a depth map: the camera moves through it (living.ts)
 //   data-vfilm    a pinned clip that plays by itself; the scroll moves its words and camera (film.ts)
 //   .marquee      runs on its own and speeds up (and turns round) with the scroll
 // With reduced motion everything shows at once and nothing moves.
@@ -237,6 +239,8 @@ function boot() {
 
   // Scroll films (film.ts)
   const reels: Film[] = films();
+  // Living photos (living.ts)
+  const lives: Living[] = livings(phone);
 
   // A 3D object in the opening: fetch three.js only now.
   if (document.querySelector("canvas[data-model]") && here) {
@@ -347,6 +351,7 @@ function boot() {
     if (foot) Object.assign(footBox, box(foot));
     for (const m of marquees) m.half = m.track.scrollWidth / 2;
     for (const f of reels) f.measure(y);
+    for (const l of lives) l.measure(y);
     dirty = true;
   };
   measure();
@@ -460,6 +465,7 @@ function boot() {
     eased[0] += (mouse[0] - eased[0]) * k;
     eased[1] += (mouse[1] - eased[1]) * k;
     const sc = Math.min(1, y / vh);
+    for (const l of lives) l.frame(y, vh, dt, eased, shared.hp);
     // A backdrop under a loaded picture has nothing to show, so it rests.
     if (!document.hidden) for (const d of drops) if (d.b.visible && !(d.cover?.isConnected && d.cover.classList.contains("ok"))) d.b.frame(now - t0, eased, sc);
 
