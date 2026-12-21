@@ -9,6 +9,7 @@ import { filmSite } from "@/lib/film-site";
 import { renderSite, sectionsOf } from "@/engine/render";
 import { scenesOf } from "@/engine/openings";
 import { isLocal, keepFile, keepOnly, readFile } from "@/lib/local-media";
+import { comfyStatus, llmStatus, loadSettings, makeMedia, writeCopy } from "@/lib/local-ai";
 import { backdrop } from "@/engine/runtime/shader";
 import type { Media, SiteSpec } from "@/engine/types";
 import "./maker.css";
@@ -23,6 +24,7 @@ import "./maker.css";
 // preview and the download.
 
 const STEPS = ["Reading your prompt", "Setting its fonts and colours", "Laying out the three scenes", "Setting the motion"];
+const LOCAL_STEPS = ["Reading your prompt", "Finding the AI on your computer", "Writing every word on your computer", "Opening the editor: the film's stills and clips follow"];
 const KEY = "engine:site:v1";
 
 type Phase = "idle" | "working" | "ready";
@@ -145,6 +147,10 @@ export default function Maker() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [line, setLine] = useState("");
   const [step, setStep] = useState(0);
+  const [steps, setSteps] = useState(STEPS);
+  // A job on the person's own computer (lib/local-ai.ts): what it is doing, and how far it is.
+  const [job, setJob] = useState<{ text: string; done: number; total: number; error?: boolean } | null>(null);
+  const jobCtl = useRef<AbortController | null>(null);
   const [spec, setSpec] = useState<SiteSpec | null>(null);
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [editing, setEditing] = useState(false);
@@ -165,9 +171,10 @@ export default function Maker() {
     const film = new URLSearchParams(location.search).get("film");
     if (film && film.trim().length >= 3) {
       const turn = Number(new URLSearchParams(location.search).get("turn")) || 0;
+      const local = new URLSearchParams(location.search).get("local") === "1";
       history.replaceState(null, "", "/create");
       setLine(film);
-      makeFilm(film, turn);
+      makeFilm(film, turn, undefined, local);
       return;
     }
     // A line typed on the home page arrives as ?q=
@@ -203,23 +210,92 @@ export default function Maker() {
   /** Our own builder: the build prompt's plan for an idea (lib/film-site.ts) as an editable site,
    * opening on the scroll film with the prompt's words, fonts and colours. A rewrite keeps the
    * person's own media. */
-  const makeFilm = useCallback(async (text: string, turn = 0, keep?: SiteSpec["media"]) => {
+  const makeFilm = useCallback(async (text: string, turn = 0, keep?: SiteSpec["media"], local = false) => {
     const q = text.trim();
     if (q.length < 3) return;
     setPhase("working");
     setStep(0);
+    setSteps(local ? LOCAL_STEPS : STEPS);
     setEditing(false);
     scrollY.current = 0;
-    const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 1100);
     const made = filmSite(q, turn);
-    const next = keep ? { ...made, media: keep } : made;
-    await new Promise((r) => setTimeout(r, 1500));
-    clearInterval(timer);
-    setStep(STEPS.length);
+    let next = keep ? { ...made, media: keep } : made;
+    if (local) {
+      // Our rules draft first, then the model on the person's computer rewrites every word.
+      setStep(1);
+      const settings = loadSettings();
+      const st = await llmStatus(settings);
+      if (st.ok) {
+        setStep(2);
+        try {
+          next = await writeCopy(settings, st, next);
+        } catch (e) {
+          setJob({ text: `The words stayed our own draft: ${(e as Error).message}`, done: 0, total: 0, error: true });
+        }
+      } else setJob({ text: `The words stayed our own draft. ${st.error}`, done: 0, total: 0, error: true });
+      setStep(3);
+    } else {
+      const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 1100);
+      await new Promise((r) => setTimeout(r, 1500));
+      clearInterval(timer);
+    }
+    setStep(99);
     setSpec(next);
     save(next);
     setPhase("ready");
+    if (local) setTimeout(() => filmLocally(), 50);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** The film's stills and clips, made by ComfyUI on the person's computer. Each still shows as
+   * soon as it is painted; each clip then takes its scene's place. */
+  const filmLocally = async () => {
+    if (jobCtl.current) return;
+    const ctl = new AbortController();
+    jobCtl.current = ctl;
+    setJob({ text: "Finding ComfyUI on your computer", done: 0, total: 5 });
+    try {
+      const settings = loadSettings();
+      const cs = await comfyStatus(settings);
+      if (!cs.ok || !cs.still) throw new Error(cs.error ?? "ComfyUI is running but has no image model yet.");
+      const s0 = specRef.current;
+      if (!s0) return;
+      await makeMedia(settings, cs, s0, {
+        signal: ctl.signal,
+        onStep: (text, done, total) => setJob({ text, done, total }),
+        onMedia: async (i, kind, file) => {
+          const src = await keepFile(file);
+          cache.current.set(src, file);
+          putMedia(`scene.${i}`, { kind, src, alt: specRef.current?.brand.name ?? "" });
+        },
+      });
+      setJob(cs.clip ? null : { text: "Stills are in. ComfyUI has no video model yet, so the scenes stay still (see the setup guide).", done: 3, total: 3, error: true });
+      if (cs.clip) setNote("Your film is ready");
+    } catch (e) {
+      if ((e as Error).name === "AbortError") setJob(null);
+      else setJob({ text: (e as Error).message, done: 0, total: 0, error: true });
+    } finally {
+      jobCtl.current = null;
+    }
+  };
+
+  /** The local model rewrites the words of the site as it is now (the media stays). */
+  const rewriteLocally = async () => {
+    const s0 = specRef.current;
+    if (!s0 || jobCtl.current) return;
+    setJob({ text: "Writing every word on your computer", done: 0, total: 1 });
+    try {
+      const settings = loadSettings();
+      const st = await llmStatus(settings);
+      if (!st.ok) throw new Error(st.error);
+      const next = await writeCopy(settings, st, s0);
+      update({ ...next, media: specRef.current?.media ?? next.media });
+      setJob(null);
+      setNote("New words from your computer");
+    } catch (e) {
+      setJob({ text: (e as Error).message, done: 0, total: 0, error: true });
+    }
+  };
 
   const update = (s: SiteSpec) => {
     setSpec(s);
@@ -414,7 +490,7 @@ export default function Maker() {
               {phase === "working" ? "Building" : "Opening"} <em>{line || "your site"}</em>
             </h1>
             <ol className="mk-steps">
-              {STEPS.map((s, i) => (
+              {steps.map((s, i) => (
                 <li key={s} className={i < step ? "done" : i === step ? "now" : ""}>
                   <i />
                   {s}
@@ -463,6 +539,24 @@ export default function Maker() {
           </button>
         </div>
       </header>
+      {job && (
+        <div className={`mk-job${job.error ? " err" : ""}`} role="status">
+          <span>{job.text}</span>
+          {!job.error && job.total > 0 && (
+            <i aria-hidden="true">
+              <b style={{ width: `${Math.max(4, (job.done / job.total) * 100)}%` }} />
+            </i>
+          )}
+          {job.error ? (
+            <>
+              <a href="/local" target="_blank" rel="noopener">Setup guide</a>
+              <button onClick={() => setJob(null)}>Close</button>
+            </>
+          ) : (
+            <button onClick={() => jobCtl.current?.abort()}>Stop</button>
+          )}
+        </div>
+      )}
       {note && (
         <p className="mk-flash" role="status">
           {note}
@@ -492,6 +586,14 @@ export default function Maker() {
         </div>
         {mediaPanel && (
           <aside className="mk-edit" aria-label="Your media">
+            <div className="mk-group mk-media">
+              <span className="mk-label">On your computer</span>
+              <p className="mk-note">Free and private: AI on your own machine makes a still for each scene and films the moves between them, or rewrites every word. Needs Ollama and ComfyUI running (<a href="/local" target="_blank" rel="noopener">setup guide</a>).</p>
+              <div className="mk-row">
+                <button onClick={filmLocally} disabled={!!jobCtl.current || !spec.shoot}>Make the film</button>
+                <button onClick={rewriteLocally} disabled={!!jobCtl.current}>Rewrite the words</button>
+              </div>
+            </div>
             <p className="mk-note">
               Nothing is fetched for you: every shot is yours. Copy a scene&apos;s video prompt into Open Higgsfield AI (open source, on GitHub) or any image-to-video tool, or copy the 3D prompt into Claude chat, which gives you one HTML file. Then add what you made here.
             </p>
