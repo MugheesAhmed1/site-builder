@@ -1,5 +1,6 @@
 import Lenis from "lenis";
 import { films, type Film } from "./film";
+import { reel } from "./reel";
 import { backdrop, type Backdrop } from "./shader";
 
 // The motion runtime every generated site ships with (public/engine/runtime.js, built by
@@ -29,6 +30,8 @@ import { backdrop, type Backdrop } from "./shader";
 // scroll position and writes a style when its value actually changed: no layout reads per frame.
 
 const html = document.documentElement;
+// Where this script came from: the 3D studio film (studio.js) sits beside it.
+const self = (document.currentScript as HTMLScriptElement | null)?.src ?? "";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const phone = innerWidth < 760;
@@ -124,7 +127,8 @@ function boot() {
     },
     { threshold: 0.6 },
   );
-  document.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => counted.observe(el));
+  // The scroll film counts its own numbers when its second scene arrives.
+  document.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => el.closest(".hero-film") || counted.observe(el));
 
   // Smooth scroll. lerp keeps the wheel responsive (each frame closes a tenth of the gap) instead
   // of a fixed-length glide; touch keeps the phone's own scrolling.
@@ -255,7 +259,18 @@ function boot() {
         kids: Array.from(el.querySelectorAll<HTMLElement>("[data-split],[data-reveal],[data-clip]")),
       }))
     : [];
-  const beats = hero ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-beat")) : [];
+  // The scroll film runs itself from the opening's progress (runtime/reel.ts).
+  const film = hero && pinned && hero.classList.contains("hero-film") ? reel(hero, { reduced, phone, editing: () => html.classList.contains("editing") }) : null;
+  let hpNow = 0;
+  // An opening with a 3D studio film loads it; its scenes' backdrops rest once it is up.
+  const studio = hero?.querySelector("[data-studio]");
+  if (studio && self) {
+    const s = document.createElement("script");
+    s.src = self.replace(/runtime\.js(\?.*)?$/, "studio.js");
+    s.async = true;
+    document.head.append(s);
+  }
+  const beats = hero && !film ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-beat")) : [];
   const rail = hero ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-rail li")) : [];
   // The scroll film's shots: the one on screen takes clicks (a photo of your own, while editing).
   const shots = hero ? Array.from(hero.querySelectorAll<HTMLElement>(".fm-shot")) : [];
@@ -380,6 +395,8 @@ function boot() {
       // A pinned opening plays while it holds the screen; any other, as it scrolls away.
       const hp = pinned ? clamp(y / Math.max(1, heroH - vh)) : clamp(y / (heroH * 0.9));
       put(hero, "--hp", hp.toFixed(4));
+      hpNow = hp;
+      if (reduced) film?.frame(hp, 1);
       tellScenes(hp, y);
       if (pinned) put(hero, "--he", (hp < 0.5 ? 4 * hp ** 3 : 1 - (-2 * hp + 2) ** 3 / 2).toFixed(4));
       if (!html.classList.contains("editing"))
@@ -463,13 +480,15 @@ function boot() {
       dirty = false;
     }
     for (const f of reels) f.frame(y, vh, dt);
+    film?.frame(hpNow, dt);
 
     const k = damp(3, dt);
     eased[0] += (mouse[0] - eased[0]) * k;
     eased[1] += (mouse[1] - eased[1]) * k;
     const sc = Math.min(1, y / vh);
     // A backdrop under a loaded picture has nothing to show, so it rests.
-    if (!document.hidden) for (const d of drops) if (d.b.visible && !(d.cover?.isConnected && d.cover.classList.contains("ok"))) d.b.frame(now - t0, eased, sc);
+    const studioOn = !!hero?.classList.contains("studio-on");
+    if (!document.hidden) for (const d of drops) if (d.b.visible && !(d.cover?.isConnected && d.cover.classList.contains("ok")) && !(studioOn && hero!.contains(d.el))) d.b.frame(now - t0, eased, sc);
 
     if (!reduced) {
       const dx = ((eased[0] - 0.5) * -14).toFixed(2);

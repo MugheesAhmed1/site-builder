@@ -54,6 +54,8 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   );
   const runtime = await (await fetch("/engine/runtime.js")).text();
   zip.file("runtime.js", runtime);
+  // The 3D studio film, for an opening that plays one.
+  if (spec.studio && !spec.studioOff && spec.media.hero.kind === "shader") zip.file("studio.js", await (await fetch("/engine/studio.js")).text());
   zip.file("index.html", renderSite({ ...spec, media }, { runtime: "./runtime.js", mapSrc: (s) => files.get(s) ?? s }));
   zip.file(
     "README.txt",

@@ -2,9 +2,9 @@ import { actions, esc, isNum, k, media, plain, rich, type Ctx } from "./kit";
 import type { BackdropId, Media, Scene, SiteSpec } from "./types";
 
 // The opening: the scroll film the build prompt describes (lib/prompt-film-writer.ts). It is pinned
-// (data-pinned): the runtime sets --hp from 0 to 1 while it holds the screen, switches the scene
-// (.ch-beat, the counter and the shot that takes clicks) and the CSS (engine/layout-styles.ts) turns
-// --hp into the cross-fades, the camera push and the progress line.
+// (data-pinned): the runtime sets --hp from 0 to 1 while it holds the screen, and runtime/reel.ts
+// plays the film from it: clips drawn frame by frame, cross-fades, words, numbers, counter and line.
+// The CSS (engine/layout-styles.ts) adds the camera push.
 
 /** The page's opening. */
 export function opening(c: Ctx): string {
@@ -52,9 +52,11 @@ function filmOpening(c: Ctx): string {
   const sub = (i: number) => `<p class="fm-sub"${key(i, "sub")}>${esc(sc[i].sub)}</p>`;
   const head = (i: number, tag: string, attrs = "") => `<${tag} class="display fm-title"${attrs}${key(i, "title")}>${rich(sc[i].title)}</${tag}>`;
   const stats = c.s.hero.stats.slice(0, 3);
+  // The 3D studio film fills the scenes until the person adds a film of their own.
+  const studio = c.s.media.hero.kind === "shader" && !c.s.studioOff ? c.s.studio : undefined;
   return `<section class="hero hero-film" data-hero data-pinned id="top">
   <div class="pin-hero">
-    <div class="fm-shots">${shots.map((m, i) => (i && m && m === c.s.media.hero ? "" : media(m, c, `media fm-shot fm-s${i}`, drops[i], `scene.${i}`))).join("")}</div>
+    <div class="fm-shots">${studio ? `<div class="fm-studio" data-studio="${esc(studio)}" aria-hidden="true"></div>` : ""}${shots.map((m, i) => (i && m && m === c.s.media.hero ? "" : media(m, c, `media fm-shot fm-s${i}`, drops[i], `scene.${i}`))).join("")}</div>
     <div class="fm-wash" aria-hidden="true"></div>
     <div class="ch-beats fm-beats wrap">
       <div class="ch-beat on fm-b0" data-beat="0"><p class="fm-eyebrow" data-reveal${k("hero.eyebrow")}>${esc(c.s.hero.eyebrow)}</p>${head(0, "h1", ' data-split style="--d:150ms"')}<div data-reveal style="--d:450ms">${sub(0)}</div></div>

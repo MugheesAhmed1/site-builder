@@ -38,7 +38,21 @@ export const LAYOUT_CSS = String.raw`
 .lv-cue i{width:1px;height:42px;background:linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,0));transform-origin:top;animation:lv-cue 2.2s var(--ease) infinite}
 @keyframes lv-cue{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
 /* Scroll film: three held scenes over full-screen shots that cross-fade with the scroll; the page's own ink over a wash of its own colour */
-.hero-film{--ph:520svh;color:var(--ink)}
+.hero-film{--ph:600svh;color:var(--ink)}
+/* Run by the runtime (runtime/reel.ts): the clips drawn frame by frame on a canvas, words revealed with lift and blur */
+.fm-reel{position:absolute;inset:0;z-index:1;width:100%;height:100%;visibility:hidden;pointer-events:none}
+.reel .fm-s1,.reel .fm-s2{opacity:0}
+/* The 3D studio film (runtime/studio.ts): under the scenes' own media; their backdrops step aside once it draws */
+.fm-studio{position:absolute;inset:0}
+.fm-studio canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1s var(--ease)}
+.studio-on .fm-studio canvas{opacity:1}
+.studio-on .fm-shot:not(:has(img,video,iframe)){visibility:hidden}
+.reel .ch-beat{opacity:1;translate:none;filter:none;transition:none;visibility:hidden;pointer-events:none}
+.reel .ch-beat.on{visibility:visible}
+.reel .ch-beat.live{pointer-events:auto}
+.reel .ch-beat>*{will-change:opacity,transform,filter}
+.reel .fm-line i{transform:scaleX(0)}
+.reel .fm-cue{opacity:1}
 .fm-shots{position:absolute;inset:0;z-index:0;background:var(--bg)}
 .fm-shot{will-change:opacity,transform;pointer-events:none}
 .fm-shot.on{pointer-events:auto}
@@ -72,7 +86,7 @@ export const LAYOUT_CSS = String.raw`
 .fm-line i{display:block;height:100%;background:var(--ink);transform:scaleX(var(--hp,0));transform-origin:left}
 .fm-cue{color:color-mix(in srgb,var(--ink) 70%,transparent)}
 .fm-cue i{background:linear-gradient(var(--ink),transparent)}
-@media (max-width:820px){.hero-film{--ph:440svh}.fm-wash{background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 90%,transparent),color-mix(in srgb,var(--bg) 72%,transparent) 42%,color-mix(in srgb,var(--bg) 25%,transparent) 62%,color-mix(in srgb,var(--bg) 85%,transparent))}.fm-beats{padding-top:clamp(96px,13svh,130px);padding-bottom:84px}.fm-b0,.fm-b2{max-width:none;text-align:center;justify-self:center}.fm-b2{align-self:start}.ch-beat .fm-title,.ch-beat.fm-b1 .fm-title,.ch-beat.fm-b2 .fm-title{font-size:clamp(40px,12vw,64px);margin-inline:auto}.fm-sub{margin-inline:auto}.ch-beat .fm-actions{justify-content:center}.fm-actions .btn{flex:1 1 100%;justify-content:center}.ch-stats.fm-stats{flex-direction:row;gap:18px}.fm-stats b{font-size:clamp(34px,10vw,48px)}.fm-stats span{font-size:11px}.fm-count{display:flex}.fm-count span{display:none}.fm-cue{display:none}}
+@media (max-width:820px){.hero-film{--ph:480svh}.fm-wash{background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 90%,transparent),color-mix(in srgb,var(--bg) 72%,transparent) 42%,color-mix(in srgb,var(--bg) 25%,transparent) 62%,color-mix(in srgb,var(--bg) 85%,transparent))}.fm-beats{padding-top:clamp(96px,13svh,130px);padding-bottom:84px}.fm-b0,.fm-b2{max-width:none;text-align:center;justify-self:center}.fm-b2{align-self:start}.ch-beat .fm-title,.ch-beat.fm-b1 .fm-title,.ch-beat.fm-b2 .fm-title{font-size:clamp(40px,12vw,64px);margin-inline:auto}.fm-sub{margin-inline:auto}.ch-beat .fm-actions{justify-content:center}.fm-actions .btn{flex:1 1 100%;justify-content:center}.ch-stats.fm-stats{flex-direction:row;gap:18px}.fm-stats b{font-size:clamp(34px,10vw,48px)}.fm-stats span{font-size:11px}.fm-count{display:flex}.fm-count span{display:none}.fm-cue{display:none}}
 @media (prefers-reduced-motion:reduce){.fm-shot{transform:none}}
 
 

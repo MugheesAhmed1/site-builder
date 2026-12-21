@@ -594,6 +594,15 @@ export default function Maker() {
                 <button onClick={rewriteLocally} disabled={!!jobCtl.current}>Rewrite the words</button>
               </div>
             </div>
+            {spec.studio && (
+              <div className="mk-group mk-media">
+                <span className="mk-label">3D studio film</span>
+                <p className="mk-note">Until you add a film of your own, your subject is built in 3D and filmed as you scroll: it turns, comes apart and comes back together. Your own video or photo for scene 1 replaces it.</p>
+                <div className="mk-row">
+                  <button aria-pressed={!spec.studioOff} onClick={() => update({ ...spec, studioOff: !spec.studioOff })}>{spec.studioOff ? "Turn it on" : "Turn it off"}</button>
+                </div>
+              </div>
+            )}
             <p className="mk-note">
               Nothing is fetched for you: every shot is yours. Copy a scene&apos;s video prompt into Open Higgsfield AI (open source, on GitHub) or any image-to-video tool, or copy the 3D prompt into Claude chat, which gives you one HTML file. Then add what you made here.
             </p>
