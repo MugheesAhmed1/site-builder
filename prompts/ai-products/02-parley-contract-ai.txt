@@ -1,0 +1,56 @@
+Title: Parley — AI Contract Reader
+Category: AI Products
+Type: AI SaaS landing page
+Tags: document scan, highlights, light, legal, editorial
+Mood: Sharp, reassuring, editorial-legal
+
+Build a landing page for Parley, an AI that reads contracts and flags risky clauses in plain English for small businesses. Use React + Vite, Tailwind CSS, Framer Motion and lucide-react.
+
+DESIGN TOKENS
+- Background #FFFDF8 (paper). Ink #1A1A1A. Muted #6F6A60. Rule lines #E8E2D6.
+- Highlight colours: risk #FF6A55 (with a 18% tint background), caution #F5B300 (15% tint) and safe #2E9E6B (14% tint). Brand #1D3BFF (ink blue).
+- Fonts: "Newsreader" 400/500 (with italics) for headings and contract text, and "Inter" 400/500/600 for UI.
+
+HERO
+- Left: a pill reading "Read in 40 seconds. Understood forever.", then the headline at clamp(46px, 6vw, 86px): "Know what you're *signing*." The word "signing" has a hand-drawn blue underline that draws in.
+- Sub: "Upload any contract. Parley finds the clauses that could cost you and explains them like a friend who happens to be a lawyer."
+- Buttons: "Upload a contract" (blue), plus a dashed drop zone that accepts drag-over (border turns blue, scale 1.02), and "See a sample report".
+- Right: a contract page (A4 ratio, white, subtle shadow) with real-looking legal text in Newsreader, 12 lines visible.
+
+THE SCAN (signature)
+- On load, a horizontal scan line (a 2px blue line with a soft glow and a gradient trail) sweeps down the page over 2.2s.
+- As it passes clauses, highlights paint in behind the text from left to right in the risk, caution and safe colours.
+- Margin notes then pop out to the right of the page, each connected to its clause by a thin curved line that draws in:
+  - "Auto-renews for 3 years unless you cancel 90 days ahead." (risk)
+  - "You pay their legal fees if there's a dispute." (risk)
+  - "Payment terms are net 60 — that's slow." (caution)
+  - "Termination for convenience: you're covered." (safe)
+- A score badge in the page corner counts from 0 to "62 / 100 · Review before signing".
+
+HOW IT WORKS
+- A pinned 3-step sequence. A single document card morphs through the states with layout animations: Upload (a file icon flies into the card) → Read (lines of text shimmer) → Explain (a chat bubble appears with a plain-English summary).
+
+CLAUSE LIBRARY
+- A searchable grid of 9 common clause types (Indemnity, Non-compete, Auto-renewal, Liability cap, IP assignment, and so on). Typing filters the cards with layout animation. Each card flips to show "What it means" and "What to ask for".
+
+COMPARISON
+- A table of "Parley vs. lawyer review vs. reading it yourself" on time, cost and catches. Its checkmarks pop in with a spring.
+
+TESTIMONIALS
+- Quote cards styled as sticky notes, slightly rotated (±2deg), from a bakery owner, a freelance designer and a startup founder. They straighten on hover.
+
+PRICING
+- Pay per contract ($9), Monthly ($29 unlimited) and Teams. A note: "Parley is not a law firm. For high-stakes deals, we'll connect you with one."
+
+FOOTER
+- Ink-blue background: "Sign with your *eyes open*." Links, a privacy note ("Your contracts are deleted after 24 hours") and a lock icon.
+
+MOTION RULES
+- Ease [0.22, 1, 0.36, 1]. Highlights animate background-size from 0% to 100%, never width.
+- prefers-reduced-motion: highlights and notes appear immediately, with no scan line.
+
+RESPONSIVE
+- On mobile, margin notes become numbered chips under the page. Tapping a chip scrolls to its clause and pulses its highlight.
+
+DELIVERABLE
+- A working drag-and-drop zone (accepts PDF and DOCX, shows the file name and a fake 3-second progress, then routes to the sample report), with an accessible table and readable contract text at 16px+.

@@ -1,0 +1,54 @@
+Title: Lumen Labs — AI Research Assistant
+Category: AI Products
+Type: AI product landing page
+Tags: black, glowing orb shader, cursor reactive, minimal
+Mood: Mysterious, intelligent, cinematic
+
+Build a landing page for Lumen, an AI research assistant that reads hundreds of papers and answers with citations. Use React + Vite, Tailwind CSS, three.js via @react-three/fiber (a custom GLSL shader) and Framer Motion.
+
+DESIGN TOKENS
+- Background #000000. Ink #F5F5F4. Muted #8A8A86. Lines rgba(255,255,255,0.08). Glow colours: #FFB86B (amber core), #FF6B6B (coral edge) and #7C6CFF (violet halo).
+- Fonts: "Instrument Serif" 400 (regular and italic) for headlines and "Inter" 400/500 for UI.
+- Headlines are large and light, never bold: they read like a film title card.
+
+HERO: THE ORB (signature)
+- A full-screen canvas with a glowing sphere in the centre, made with a fragment shader on a plane: a raymarched sphere with fresnel glow and 3D simplex noise flowing across its surface, in amber at the core and coral at the rim, inside a soft violet halo.
+- The orb breathes: noise speed 0.15 and radius pulsing ±2% over 5s.
+- The cursor bends the orb. The surface bulges toward the pointer (a uniform vec2 smoothed with lerp 0.06), and fast movement adds turbulence.
+- When the user types in the hero input, each keystroke sends a ripple across the orb (a uniform impulse that decays over 600ms).
+- Overlay: a small label "LUMEN · RESEARCH ASSISTANT" at the top-centre in 12px tracking 0.2em.
+- Below the orb, the headline at clamp(52px, 7vw, 112px): "Ask the *literature*." Then the sub: "Lumen reads every paper so you can read the right ones."
+- A prompt bar (glass: white/5 background, blur 20px, 1px border white/10, 64px high, radius 999px) holds the placeholder "What does recent research say about sleep and memory?" and a round amber send button.
+- Placeholder questions rotate every 3.5s with a vertical text slide.
+- Pressing Enter plays a demo answer (below).
+
+DEMO ANSWER
+- A card fades in under the prompt bar and the answer streams in word by word at 22ms: "Across 37 studies since 2019, slow-wave sleep consistently improves declarative memory consolidation [1][2], while REM sleep shows weaker, task-dependent effects [3]."
+- The citation chips [1][2][3] glow amber. Hovering one shows a mini paper card with title, authors, journal, year and a 'Open PDF' link.
+
+HOW IT WORKS
+- Three steps in a horizontal row, each with a small animated glyph drawn in thin amber lines: "Search 220M papers", "Read and compare", "Answer with sources".
+- A thin line connects the steps and draws across as you scroll.
+
+TRUST
+- Big serif statements, one per viewport, fading word by word as you scroll: "Every claim is cited." "Every source is real." "Nothing is invented."
+
+USE CASES
+- 4 cards (Students, Clinicians, Analysts, Journalists), each with a sample question and a fragment of the answer. On hover, the card border lights up in an amber gradient that follows the cursor.
+
+PRICING
+- Free (20 questions a day) and Pro ($15/month, unlimited plus PDF upload). Cards are pure black with hairline borders. The Pro card has a faint orb glow behind it.
+
+FOOTER
+- A small orb (a reduced shader instance or a CSS radial gradient) sits above the line "Curiosity, cited." with links.
+
+MOTION RULES
+- Slow cinematic fades: 1.2s, ease [0.16, 1, 0.3, 1], with opacity plus a blur of 10px going to 0.
+- Shader at dpr ≤ 1.5, paused when the tab is hidden.
+- prefers-reduced-motion: the orb is a static radial gradient image and the answer appears at once.
+
+RESPONSIVE
+- The orb scales to 70vw on mobile and the prompt bar becomes full width. Hover cards become tap-to-expand.
+
+DELIVERABLE
+- The shader in its own file with comments, and a graceful fallback if WebGL is unavailable (CSS gradient orb). The demo answer is driven by local JSON.

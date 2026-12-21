@@ -1,0 +1,56 @@
+Title: Driftwood — Lakeside Glamping
+Category: Travel & Hospitality
+Type: Glamping / camping site
+Tags: day-to-night, stars, tents, warm playful
+Mood: Campfire, stars, lake swims
+
+Build a website for Driftwood, a lakeside glamping site in the Swat valley with 10 canvas tents, wood-fired hot tubs and lake kayaking. Use React + Vite, Tailwind CSS, Framer Motion and a canvas for the stars.
+
+DESIGN TOKENS
+- Day: background #F4EDDF, ink #2D2A22, accent #E07A3F (campfire), lake #4C7A8C.
+- Night: background #0E1626, ink #F0EBDD, accent #FFB45C (lantern glow), star white.
+- Fonts: "Gloock" for headings, "Caveat" for handwritten notes, and "Nunito Sans" for body.
+
+HERO: DAY TO NIGHT (signature)
+- A layered illustration built from flat SVG layers: sky, far mountains, near hills, lake, tents, trees and a campfire. The layers parallax on scroll and on mouse move at different depths.
+- A day/night toggle (a sun/moon switch, top-right) transitions over 1.5s:
+  - The sky gradient shifts from blue to deep navy.
+  - The sun sets behind the mountains and the moon rises.
+  - Stars fade in (canvas: 300 twinkling points, occasional shooting star).
+  - Tents glow warm from inside, the campfire flickers brighter with sparks, and fireflies appear.
+- The default follows the visitor's local time (night after 7pm).
+- The headline overlay: "Sleep under *a lot* of stars." Sub: "Canvas tents, a lake to yourself, and the best night sky in Swat."
+- A "Book a tent" button.
+
+THE TENTS
+- 3 tent types (Lake Tent, Family Tent, Stargazer Dome with a clear roof). Each card has a photo, sleeps-count, features chips and a price in PKR per night.
+- Hover flips the card to reveal "What's inside" with an icon list.
+
+THINGS TO DO
+- An illustrated activity map: a hand-drawn style SVG of the site with numbered points (kayak dock, hot tubs, hiking trail, fire pit, trout stream).
+- Hovering a number shows a small polaroid-style card with a photo and a handwritten caption.
+
+A NIGHT AT DRIFTWOOD
+- A horizontal scroll strip of the evening timeline with times in handwriting: 5pm kayak, 7pm BBQ, 8pm fire and chai, 10pm stargazing (telescope provided).
+
+FOOD
+- A short menu of camp meals: chapli kebab, trout, and s'mores with local honey.
+
+GETTING THERE
+- A route from Islamabad (6 hours) with a road illustration and stops.
+
+BOOKING
+- Dates, tent type and guests. Shows "Only 2 tents left for these dates" when random availability is low.
+
+FOOTER
+- Night sky background with stars: "See you by the fire." Contact, WhatsApp and Instagram.
+
+MOTION RULES
+- Warm and smooth: 0.8–1.5s, ease [0.4, 0, 0.2, 1]. The star canvas pauses off-screen.
+- prefers-reduced-motion: no parallax and no twinkling. Day/night switches instantly.
+
+RESPONSIVE
+- On mobile, use fewer layers (sky, mountains, lake, tents), gyroscope-free parallax, and a vertical activity list.
+
+DELIVERABLE
+- The SVG illustration split into layer components, the day/night state with a persisted preference, and prices in PKR.

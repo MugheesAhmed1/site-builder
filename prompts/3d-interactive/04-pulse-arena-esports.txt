@@ -1,0 +1,49 @@
+Title: Pulse Arena — Esports Tournament
+Category: 3D & Interactive
+Type: Event / esports website
+Tags: neon arena, 3D trophy, countdown, bracket, energetic
+Mood: Stadium lights, hype, competition
+
+Build a website for Pulse Arena 2027, an international esports tournament in Riyadh with 16 teams, a $2M prize pool and 3 days of finals. Use React + Vite, Tailwind CSS, three.js with @react-three/fiber and drei, postprocessing (bloom), Framer Motion and Lenis.
+
+DESIGN TOKENS
+- Background #05050A. Ink #F5F6FF. Muted #8A8CA8. Accents: #FF2E88 (pulse pink), #2EF3FF (arena cyan), #FFD447 (champion gold).
+- Fonts: "Teko" or "Rajdhani" 600/700 for headings (uppercase, condensed) and "Inter" for body. Angled shapes everywhere: clip-path polygons on buttons and cards, cut at 12px corners.
+
+HERO: THE TROPHY
+- In R3F, a stylised trophy (lathe geometry plus a torus-knot crown) with a gold metallic material (metalness 1, roughness 0.2), rotating on a glowing hexagon pedestal.
+- Laser beams (thin emissive cylinders in pink and cyan) sweep across the scene, and volumetric-looking light cones come from above (a cone mesh with additive gradient).
+- Bloom postprocessing at a moderate threshold.
+- The headline: "PULSE ARENA 2027" at clamp(56px, 10vw, 170px), with a glitchy RGB-split entrance on load (300ms).
+- A countdown below: days, hours, minutes and seconds to the final, in angled boxes, flipping digits each second.
+- Buttons: "Get tickets" (a pink angled button that glows on hover) and "Watch live".
+
+TEAMS
+- A grid of 16 team cards with fictional team names and generated emblem shapes. Hovering a card makes it lift, play a scanline effect and show the roster of 5 players.
+
+BRACKET (signature)
+- An interactive tournament bracket (round of 16 → final) drawn with SVG lines.
+- Clicking a match expands its details (score, maps, MVP).
+- The winner path animates with a glowing line travelling through the bracket to the final when the section enters view. Use stroke-dashoffset with a gradient.
+
+SCHEDULE
+- 3 day tabs with match times converted to the visitor's local timezone (Intl.DateTimeFormat), plus "Add to calendar" links.
+
+TICKETS
+- 3 tiers (Day Pass, Weekend Pass, VIP Arena) as angled cards with feature lists. VIP has an animated gold border.
+
+PRIZE POOL
+- A big number counting up to $2,000,000, with a breakdown bar showing 1st to 8th place shares.
+
+PARTNERS AND FOOTER
+- Partner names marquee, the venue address and the code of conduct link.
+
+MOTION RULES
+- Energetic: 0.3–0.6s, ease [0.7, 0, 0.3, 1]. Glitch bursts are short. 3D runs with adaptive dpr and pauses off-screen.
+- prefers-reduced-motion: a static trophy render, no lasers, no glitch and an instant bracket.
+
+RESPONSIVE
+- On mobile, the trophy is centred and smaller with no bloom, the bracket becomes a horizontal scroll with snap, and the team grid goes to 2 columns.
+
+DELIVERABLE
+- Tournament data in JSON, a timezone-aware schedule, an accessible bracket with a list alternative, and a WebGL fallback.

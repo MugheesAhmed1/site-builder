@@ -1,0 +1,54 @@
+Title: Afterglow — Motion Design Studio
+Category: Agency & Creative
+Type: Studio website with showreel
+Tags: neon gradients, expanding reel, project hover video, dark
+Mood: Vibrant, music-video energy, glowing
+
+Build a website for Afterglow, a motion design studio in Seoul that makes title sequences, music videos and brand animations. Use React + Vite, Tailwind CSS, Framer Motion and Lenis.
+
+DESIGN TOKENS
+- Background #09070F. Ink #F8F6FF. Muted #9893AD.
+- Glow gradient: #FF3D7F (hot pink) → #FF9A3D (orange) → #7B5CFF (violet). Use it for text clips, borders and blurred light pools.
+- Fonts: "Unbounded" 500/700 for headings and "Pretendard" or "Inter" for body.
+
+HERO
+- Big gradient light pools (3 blurred circles, 600px wide, filter blur 120px) drift slowly behind everything, following the cursor at different lags.
+- The headline at clamp(48px, 8vw, 132px) on 3 lines: "We make / things / *glow*." The word "glow" carries the gradient fill and an animated glow (filter drop-shadow pulsing).
+- Small text: "Motion design studio — Seoul / LA".
+- A round "Play reel" button follows the cursor magnetically when nearby, with rotating circular text "PLAY REEL • PLAY REEL •".
+
+REEL EXPAND (signature)
+- Below the hero, a small video card (30vw wide) scales up to full viewport width and height as the user scrolls 150vh (sticky container, scale from 0.35 to 1, border-radius from 32px to 0).
+- The reel plays muted while expanding. At full size, a "Sound on" toggle fades in.
+
+PROJECTS
+- A vertical list of 7 projects. Each row has the project name at 64px, client, discipline tags and year.
+- Projects: "NEON BLOOM — K-pop music video", "Midnight Express — title sequence", "Hyperpop Festival identity", "Lumière cosmetics launch", "Seoul Night Market spots", "Orbitals — Netflix-style opener", "Tidal app onboarding".
+- Hovering a row plays a small looping preview video (320×200) that follows the cursor with rotation by velocity. The row text turns gradient.
+- Clicking expands the preview to full screen (shared layout) as a project lightbox.
+
+CAPABILITIES
+- 4 cards in a grid with gradient borders: Title design, Music videos, 3D/CGI and Brand motion. Each card has a looping abstract animation (CSS gradients and shapes morphing) and a short description. Cards tilt toward the cursor.
+
+STUDIO
+- A photo grid of the team at work with a short paragraph. Hovering a photo removes its gradient overlay tint.
+
+CLIENTS
+- A logo-name marquee with gradient-masked edges.
+
+CONTACT
+- The text "Let's make something *glow*." The email sits in a large gradient border pill with a copy button. Social links each show a gradient underline on hover.
+
+FOOTER
+- The giant word "AFTERGLOW" with a gradient that slowly shifts position (background-position animation, 10s).
+
+MOTION RULES
+- Fluid: springs at stiffness 180, damping 20 for cursor-follow items. Reveals use [0.16, 1, 0.3, 1] over 1s.
+- Videos lazy-load and pause off-screen.
+- prefers-reduced-motion: static light pools, no expanding reel (show it at full width) and no cursor previews.
+
+RESPONSIVE
+- On mobile, project previews show inline under each row, and the reel expand is shortened to 100vh.
+
+DELIVERABLE
+- Optimised looping videos (under 2MB each, with posters), accessible lightbox (focus trap, Esc) and a 60fps cursor follow.

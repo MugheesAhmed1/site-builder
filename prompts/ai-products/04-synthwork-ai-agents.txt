@@ -1,0 +1,56 @@
+Title: Synthwork — AI Agents for Operations
+Category: AI Products
+Type: AI B2B landing page
+Tags: node graph, flowing connections, dark navy, enterprise
+Mood: Capable, systematic, futuristic-but-sober
+
+Build a landing page for Synthwork, a platform where companies deploy AI agents that handle back-office operations (invoices, onboarding, support triage) with human approval steps. Use React + Vite, Tailwind CSS, Framer Motion, and React Flow (or custom SVG) for the graph.
+
+DESIGN TOKENS
+- Background #070B14 (navy black). Surface #0E1422. Ink #E6EBF5. Muted #7D8AA3. Border rgba(148,163,184,0.12).
+- Accent #4ADE80 (agent green), secondary #60A5FA (data blue), human-step colour #FBBF24.
+- Fonts: "Sora" 500/600/700 for headings and "IBM Plex Sans" plus "IBM Plex Mono" for UI and labels.
+- Background texture: a dot grid at 4% opacity, with a slow radial light sweeping across it every 12s.
+
+HERO: LIVE WORKFLOW (signature)
+- Left-aligned headline at clamp(44px, 5.6vw, 84px): "AI agents that do the work. *Humans* who sign off." The word "Humans" is in amber.
+- Sub: "Synthwork agents read invoices, onboard customers and triage tickets around the clock. Anything important waits for a human click."
+- Buttons: "Deploy your first agent" and "Talk to sales".
+- Right: a live workflow graph with 7 nodes: Email inbox → Invoice agent → Match PO → Approval (human, amber) → ERP update → Slack notify → Done.
+  - Edges are curved bezier paths with animated dashes (stroke-dashoffset loop). Small data packets (glowing dots) travel along them.
+  - Each node shows a status chip that cycles: Waiting → Running (with a spinner) → Done ✓.
+  - At the Approval node, a mini card pops up: "Approve €4,210 invoice from Kessler GmbH?" The [Approve] button gets clicked automatically after 1.2s with a ripple, and the flow continues.
+  - The graph loops every 9s.
+
+AGENT GALLERY
+- Tabs for Finance, Customer and People. The tab indicator slides with layout animation.
+- Each tab shows 3 agent cards with an icon, a name ("Invoice Matcher", "Onboarding Guide", "Ticket Triage"), what it does, the average time saved, and a "View workflow" link.
+- Switching tabs animates the cards with AnimatePresence (out: y -10 and opacity 0; in: y 10 → 0, staggered).
+
+CONTROL AND SAFETY
+- A pinned split section. Left: a scroll-stepped list of 4 controls: Approval rules, Audit log, Permission scopes, Kill switch. Right: a single UI panel that morphs to show each control.
+  - Audit log lines stream in.
+  - The permission toggles flip.
+  - The kill switch is a big red toggle. Flipping it greys out the whole graph.
+
+RESULTS
+- 3 case metrics with count-up numbers: "92% of invoices processed without a human", "4.1 hours to onboard (from 3 days)", "38% faster first response".
+
+INTEGRATIONS
+- A grid of 16 generic integration tiles (ERP, CRM, Helpdesk, Email, Slack-like chat, Sheets, and so on) with mono labels. Tiles glow green in a ripple pattern radiating from the centre when the section enters view.
+
+SECURITY
+- Badges for SOC 2 Type II, GDPR and ISO 27001, plus a short list of data residency regions (EU, US, ME).
+
+CTA AND FOOTER
+- "Give your team its evenings back." with a gradient border CTA card. The footer has a status indicator.
+
+MOTION RULES
+- Systematic: ease [0.4, 0, 0.2, 1] for UI, linear for the flowing dashes. Graph animation runs only in view.
+- prefers-reduced-motion: the graph shows all nodes as Done, with no packets and no dash animation.
+
+RESPONSIVE
+- On mobile, the graph becomes a vertical flow (nodes stacked, edges straight down) and the pinned control section becomes accordions.
+
+DELIVERABLE
+- A graph data model in a single config array (nodes, edges, statuses), so new workflows are easy to add. Keyboard-accessible tabs and toggles.

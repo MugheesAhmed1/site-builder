@@ -1,0 +1,55 @@
+Title: Fieldnote — App for Field Teams
+Category: SaaS & Tech
+Type: Mobile app landing page
+Tags: 3D phone, scroll rotation, bold colour, utility
+Mood: Rugged, practical, outdoorsy tech
+
+Build a landing page for Fieldnote, a mobile app that lets field technicians (solar installers, HVAC crews and inspectors) log jobs with photos, voice notes and signatures, even offline. Use React + Vite, Tailwind CSS, three.js with @react-three/fiber and drei, Framer Motion and Lenis.
+
+DESIGN TOKENS
+- Background #F2F0EA. Ink #121212. Muted #5F5F5A. Accent #FF5B1F (safety orange). Secondary #1F3D2B (forest).
+- Fonts: "Archivo" 500/800 (expanded width where available) for headings and "Inter" for body.
+- Headings in uppercase with tight leading. Radius 14px: utilitarian, not bubbly.
+- A pattern of small crosshair marks every 80px at 6% opacity, like a surveyor's grid.
+
+HERO: 3D PHONE
+- Left: the headline at clamp(48px, 7vw, 108px): "LOG THE JOB. *EVEN* WITHOUT SIGNAL." The word "EVEN" is in a hand-drawn orange marker style (an SVG underline drawing itself with stroke-dashoffset).
+- Sub: "Photos, voice notes, checklists and signatures, synced the moment you're back online."
+- App store badges (generic black buttons) and a "Book a team demo" link.
+- Right: a 3D phone in R3F, a rounded box with a bevel and a screen plane textured with an HTML-rendered app screen (use drei's <Html transform> or a canvas texture).
+- The phone floats with slight idle rotation and follows the pointer (max 12deg).
+- Lighting: soft studio (Environment preset "city" at low intensity) plus an orange rim light.
+
+SCROLL TOUR (signature)
+- A 400vh section where the phone stays pinned in the centre while the scroll rotates it and swaps its screen through 4 states. Captions slide in on alternating sides:
+  1) "Start a job": the job card list, with the phone rotated -20deg.
+  2) "Snap and annotate": a camera view with drawn arrows. The phone faces front.
+  3) "Talk, don't type": a voice-note waveform animating. The phone turns +20deg.
+  4) "Sign and send": a signature path drawing on screen, then a "Synced ✓" toast.
+- Screen changes use a quick shutter wipe (a black bar sweeping across the screen texture in 200ms).
+- An offline badge with a struck-through wifi icon appears during step 2, then turns into a sync spinner during step 4.
+
+TRUSTED BY
+- Fictional trade company names in a mono grey row: "Brightvolt Solar", "Nord HVAC", "Keystone Inspect" and more.
+
+FEATURES
+- A 4-column icon grid with chunky orange icons: Offline first, GPS time stamps, Custom checklists, PDF reports. Each card flips its icon on hover (rotateY 180deg) to reveal a small stat.
+
+ROI CALCULATOR
+- Sliders for crew size and jobs per week. The output, "Hours saved per month: 146", rolls its numbers, and a bar visual compares paper and Fieldnote.
+
+TESTIMONIAL
+- A photo of a technician on a roof (free stock) with a large quote overlay in forest green.
+
+PRICING AND FOOTER
+- Per-seat pricing with a team discount. The footer is forest green with orange links and a giant "FIELDNOTE" in outline type.
+
+MOTION RULES
+- Snappy: springs at stiffness 400 and damping 30 for UI, power3 for scroll. The 3D canvas renders only when visible, with dpr [1, 1.75].
+- prefers-reduced-motion: a static phone with 4 screens shown side by side.
+
+RESPONSIVE
+- On mobile the 3D phone shrinks and sits above the captions. The scroll tour becomes 4 static screenshots in a swipe carousel.
+
+DELIVERABLE
+- No external 3D model files needed (procedural phone), working sliders, and ARIA-labelled controls.

@@ -71,9 +71,9 @@ const FOOTAGE: Record<string, string[]> = {
 
 /** Search words for a clip; `pick` turns through the searches. A line that names an animal or
  * figure we have ("whale-watching tours") films that first, in real footage; then the business's. */
-export function footageWords(spec: Pick<SiteSpec, "business" | "kind"> & { query?: string }, pick = 0): string {
+export function footageWords(spec: Pick<SiteSpec, "business" | "kind"> & { query?: string; clips?: string[] }, pick = 0): string {
   const named = REAL.find((x) => x.named.test(spec.query ?? ""));
-  const list = [...(named ? [named.film] : []), ...(FOOTAGE[spec.kind === "portfolio" ? "portfolio" : spec.business] ?? FOOTAGE.general)];
+  const list = [...(spec.clips ?? []), ...(named ? [named.film] : []), ...(FOOTAGE[spec.kind === "portfolio" ? "portfolio" : spec.business] ?? FOOTAGE.general)];
   return list[pick % list.length];
 }
 

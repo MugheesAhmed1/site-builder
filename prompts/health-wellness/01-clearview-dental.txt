@@ -1,0 +1,63 @@
+Title: Clearview Dental — Modern Dental Clinic
+Category: Health & Wellness
+Type: Clinic website
+Tags: calm light, booking, before/after slider, trust
+Mood: Clean, gentle, reassuring
+
+Build a website for Clearview Dental, a modern dental clinic in Islamabad (F-7 Markaz) offering check-ups, implants, aligners and whitening, known for gentle care for nervous patients. Use React + Vite, Tailwind CSS, Framer Motion and lucide-react.
+
+DESIGN TOKENS
+- Background #F7FBFB. Surface #FFFFFF. Ink #0F2A33. Muted #5E7680. Primary #1BA39C (calm teal). Accent #FFB26B (warm apricot, for friendly highlights). Soft blue #E3F2F4 for section backgrounds.
+- Fonts: "DM Sans" 500/700 for headings and "Inter" for body, with "Instrument Serif" italic for a single emotional word per heading. Radius 24px.
+
+HERO
+- A full-bleed video, softly blurred at the edges: a bright modern clinic, a smiling patient, a calm dentist. Use free stock (Pexels: "dentist clinic patient smile").
+- A white glass card on the left (white/80, blur 16px) holds:
+  - A pill: "★ 4.9 · 1,800 Google reviews"
+  - The headline at clamp(40px, 5.4vw, 76px): "Dentistry that feels *gentle*."
+  - The sub: "Check-ups, implants and invisible aligners in F-7 — with sedation options for nervous patients."
+  - Buttons: "Book an appointment" (teal) and "Call 051 123 4567".
+- Floating trust chips pop in one after another on the right: "Same-week appointments", "Painless numbing gel", "Evening hours till 9pm".
+
+TREATMENTS
+- A grid of 6 treatment cards with soft line icons (tooth, implant, aligner, sparkle, child, shield). Each shows a price "from Rs" and a duration.
+- Hovering a card fills it with a soft teal tint rising from the bottom (a background-size animation) and slides its arrow right.
+
+SMILE SLIDER (signature)
+- A before/after comparison: two photos of a smile (whitening and aligners) with a draggable teal handle that can be moved by drag or keyboard arrows.
+- Tabs above switch cases (Whitening, Aligners, Implant), crossfading the photos.
+- Text beside it: "Real patients. Results in 6–12 months for aligners."
+
+YOUR FIRST VISIT
+- A friendly step timeline: Arrive & relax (tea, calm music), Digital scan (no gag-inducing moulds), Plan together (see your smile on screen) and Treatment, at your pace.
+- A teal line draws between the steps as you scroll. Each step's icon pops in with a gentle spring.
+
+MEET THE DENTISTS
+- 3 doctor cards with portrait, name, qualifications (BDS, FCPS) and speciality. Hovering a card shows a short "Why I became a dentist" quote.
+
+BOOKING (signature)
+- An inline booking widget:
+  1) Choose a treatment (chips).
+  2) Choose a dentist or "Any".
+  3) Choose a date from a week strip with available slots.
+  4) Enter name and phone.
+- A progress bar fills across the steps. Confirming shows a calendar-card animation with "See you on Thu 14 Jan at 5:30pm" and an "Add to calendar" link.
+
+REVIEWS
+- A horizontal carousel of Google-style review cards, auto-scrolling slowly.
+
+LOCATION AND HOURS
+- A map image, the address, parking info, and an hours table with today highlighted and an "Open now" status in Asia/Karachi time.
+
+FOOTER
+- Soft blue background, links, emergency number and a WhatsApp button.
+
+MOTION RULES
+- Gentle: 0.6–0.9s, ease [0.22, 1, 0.36, 1]. Nothing harsh or flashing, because the audience may be anxious.
+- prefers-reduced-motion: poster image instead of video, and instant timeline.
+
+RESPONSIVE
+- On mobile, the glass card sits below the video, the booking becomes full-screen steps, and a sticky bottom bar carries "Book" and "Call".
+
+DELIVERABLE
+- An accessible slider (role="slider", aria-valuenow), a validated booking form, PKR prices and a tel: link.
