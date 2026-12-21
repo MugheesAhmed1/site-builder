@@ -106,3 +106,6 @@
 @media (prefers-reduced-motion:reduce){
   .pp *{animation:none!important;transition:none!important}
 }
+.pp .pp-building{display:block;padding:12px 20px}
+.pp .pp-site{padding:12px 20px 20px;display:grid;gap:12px}
+.pp .pp-site iframe{width:100%;height:min(78vh,820px);border:1px solid var(--mk-line);border-radius:12px;background:#fff}
