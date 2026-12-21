@@ -1,8 +1,7 @@
 import { briefFromLine } from "@/engine/brief";
-import { PROMPT_CATEGORIES } from "./prompt-templates";
 import { COLOURS, DEFAULT_KIT, INTENTS, KITS, STYLES, moneyFor, type KitCtx, type Section } from "./prompt-kits";
 import { filmFor, type Film } from "./prompt-films";
-import { MAX_IDEA, folderFor } from "./prompt-writer";
+import { MAX_IDEA, PROMPT_CATEGORIES, folderFor } from "./prompt-writer";
 
 // Our own prompt writer (no AI service): a few lines about a website in, a complete build prompt
 // out, in the shape of the best scroll-film prompts (docs/PROMPT-RULES.md). The page opens on a

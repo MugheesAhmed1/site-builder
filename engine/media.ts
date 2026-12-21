@@ -1,5 +1,4 @@
 import { LOOK } from "./brief";
-import { REAL } from "./cast";
 import { DIRECTIONS } from "./directions";
 import type { Media, SiteSpec } from "./types";
 
@@ -69,11 +68,9 @@ const FOOTAGE: Record<string, string[]> = {
   general: ["abstract light", "city timelapse", "nature"],
 };
 
-/** Search words for a clip; `pick` turns through the searches. A line that names an animal or
- * figure we have ("whale-watching tours") films that first, in real footage; then the business's. */
+/** Search words for a clip; `pick` turns through the searches: the build prompt's own first, then the business's. */
 export function footageWords(spec: Pick<SiteSpec, "business" | "kind"> & { query?: string; clips?: string[] }, pick = 0): string {
-  const named = REAL.find((x) => x.named.test(spec.query ?? ""));
-  const list = [...(spec.clips ?? []), ...(named ? [named.film] : []), ...(FOOTAGE[spec.kind === "portfolio" ? "portfolio" : spec.business] ?? FOOTAGE.general)];
+  const list = [...(spec.clips ?? []), ...(FOOTAGE[spec.kind === "portfolio" ? "portfolio" : spec.business] ?? FOOTAGE.general)];
   return list[pick % list.length];
 }
 
@@ -105,7 +102,7 @@ export function imageUrl(prompt: string, slot: Slot, seed: number, words = ""): 
 /** Gives a spec real photographs in every picture slot, keeping any the person chose. */
 export function withPhotos(spec: SiteSpec): SiteSpec {
   const make = (slot: Slot, alt: string): Media => ({ kind: "image", src: imageUrl(slotPrompt(spec, slot), slot, spec.seed, searchWords(spec)), alt });
-  const keep = (m: Media | undefined) => m && m.kind !== "shader" && (m.kind === "model" || !m.src.startsWith("/api/image"));
+  const keep = (m: Media | undefined) => m && m.kind !== "shader" && !m.src.startsWith("/api/image");
   return {
     ...spec,
     media: {

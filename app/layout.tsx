@@ -3,8 +3,8 @@ import "./base.css";
 
 const FONTS = "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap";
 
-const TITLE = "Site Builder: say it in one line, get a site that moves";
-const DESCRIPTION = "Describe your business or yourself in one line and get a finished, animated website you own. AI writes the words, real photographs, video and 3D set the scene, and you download a finished site to host anywhere.";
+const TITLE = "Site Builder: a few lines in, a moving website out";
+const DESCRIPTION = "Describe your website in a few lines. We write a complete scroll-film build prompt and build it into a site that opens on real footage, which you edit and download to host anywhere.";
 
 const BASE = process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : "http://localhost:3000";
 

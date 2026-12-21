@@ -1,8 +1,6 @@
-import { starMedia, starOf } from "./cast";
-import { DIRECTIONS, TEMPO, accentFor, themed, type Direction } from "./directions";
+import { DIRECTIONS, accentFor, themed, type Direction } from "./directions";
 import { esc, photoCredits, plain, srcOf, type Ctx, type RenderOptions } from "./kit";
-import { LAYOUTS, isLayout, layoutFor, type LayoutId, type SectionId } from "./layouts";
-import { heroOf } from "./living";
+import { LAYOUTS, type LayoutId, type SectionId } from "./layouts";
 import { opening } from "./openings";
 import { SECTION_IDS, section } from "./sections";
 import { LAYOUT_CSS } from "./layout-styles";
@@ -38,9 +36,9 @@ function tokens(d: Direction, accent: string): string {
   return `:root{--bg:${c.bg};--surface:${c.surface};--ink:${c.ink};--muted:${c.muted};--line:${c.line};--line-strong:${d.mode === "dark" ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.2)"};--accent:${accent};--on-accent:${onColor(accent)};--acc-ink:${accInk};--r:${d.radius}px;--f-display:"${d.fonts.display}";--f-accent:"${d.fonts.accent}";--f-body:"${d.fonts.body}";--f-mono:"${d.fonts.mono}";--d-weight:${d.display.weight};--d-track:${d.display.tracking};--d-lead:${d.display.leading};--d-case:${d.display.case};--grain:${d.mode === "dark" ? 0.06 : 0.035};color-scheme:${d.mode}}`;
 }
 
-/** The layout a spec uses: its own, or the one that fits its business. */
-export function layoutOf(spec: SiteSpec): LayoutId {
-  return isLayout(spec.layout) ? spec.layout : layoutFor(spec.business, spec.kind, spec.seed);
+/** The layout a spec uses: there is one, the scroll film. */
+export function layoutOf(_spec: SiteSpec): LayoutId {
+  return "film";
 }
 
 /** Where each nav link goes: the first section of its kind the layout has, else the top. */
@@ -53,7 +51,7 @@ function navTargets(sections: SectionId[]): string[] {
 /** The sections after the opening: the person's own order when they changed it, else the layout's. */
 export function sectionsOf(spec: SiteSpec): SectionId[] {
   const layout = LAYOUTS[layoutOf(spec)];
-  const own = (spec.sections ?? []).filter((x, i, all) => x in SECTION_IDS && (x !== "finale" || !!layout.three) && all.indexOf(x) === i);
+  const own = (spec.sections ?? []).filter((x, i, all) => x in SECTION_IDS && all.indexOf(x) === i);
   return own.length ? own : layout.sections;
 }
 
@@ -62,23 +60,11 @@ export function renderSite(spec: SiteSpec, o: RenderOptions): string {
   const d = themed(DIRECTIONS[spec.direction] ?? DIRECTIONS.nocturne, spec.theme);
   const accent = accentFor(d, spec.theme && !spec.accent ? 0 : spec.seed, spec.accent);
   const layout = LAYOUTS[layoutOf(spec)];
-  // The Living layout opens on a living photo (engine/living.ts).
-  const s: SiteSpec = layout.id === "living" ? { ...spec, media: { ...spec.media, hero: heroOf(spec, layout.id) } } : spec;
+  const s = spec;
   const c: Ctx = { s, d, accent, o };
-  // The film needs footage; without it the next section moves up.
+  // The scroll clip needs footage; without it the next section moves up.
   const sections = sectionsOf(s).filter((x) => x !== "film" || s.media.film?.kind === "video");
   const targets = navTargets(sections);
-  // A 3D layout: one model in a fixed canvas, and each section says where it stands.
-  const three = layout.three;
-  const star = three ? starOf(s) : null;
-  const stageCanvas = star
-    ? `<canvas class="stage3d" data-stage="${layout.id}" data-model="${srcOf(o, star.src)}"${star.anims ? ` data-anims="${esc(JSON.stringify(star.anims))}"` : ""}${star.side ? ' data-turn="side"' : ""} data-tempo="${TEMPO[d.id] ?? "calm"}" data-accent="${accent}" data-mode="${d.mode}" aria-hidden="true"></canvas>`
-    : "";
-  const posed = (html: string, id: SectionId) => {
-    const pose = three?.poses[id];
-    const side = three?.sides?.[id];
-    return pose ? html.replace(/^<section /, `<section data-pose="${pose}" data-beat="${id}"${side ? ` data-side="${side}"` : ""} `) : html;
-  };
   const navHref = (_: string, i: number) => targets[i] ?? "#top";
   const year = new Date().getFullYear();
   const title = `${plain(s.brand.name)} | ${plain(s.brand.tagline)}`;
@@ -99,19 +85,19 @@ export function renderSite(spec: SiteSpec, o: RenderOptions): string {
 <style>${tokens(d, accent)}${KIT_CSS}${LAYOUT_CSS}</style>
 </head>
 <body>
-<div class="grain" aria-hidden="true"></div>${stageCanvas}
+<div class="grain" aria-hidden="true"></div>
 <header class="nav"><nav class="nav-pill" aria-label="Main">
   <a class="brand" href="#top"><span class="mark">${esc(plain(s.brand.name).charAt(0).toUpperCase())}</span>${esc(plain(s.brand.name))}</a>
   <div class="nav-links">${s.nav.links.map((l, i) => `<a href="${navHref(l, i)}">${esc(l)}</a>`).join("")}</div>
   <a class="btn btn-primary" href="#contact">${esc(s.nav.cta)}</a>
 </nav></header>
 <main>
-${three ? opening(layout.id, c).replace(/^<section /, `<section data-pose="${layout.id === "orbit" ? "orbit-hero" : "hero"}" `) : opening(layout.id, c)}
+${opening(c)}
 
-${sections.map((x, i) => posed(section(x, c, i === 0), x)).join("\n\n")}
+${sections.map((x, i) => section(x, c, i === 0)).join("\n\n")}
 </main>
 
-<footer class="foot" data-foot${three ? ' data-pose="away"' : ""}><div class="wrap">
+<footer class="foot" data-foot><div class="wrap">
   <div class="foot-grid">
     <div><h4>${esc(plain(s.brand.name))}</h4><p>${esc(s.brand.tagline)}.</p></div>
     <div><h4>Visit</h4>${s.contact.address ? `<p>${esc(s.contact.address)}</p>` : ""}${s.contact.hours ? `<p>${esc(s.contact.hours)}</p>` : "<p>By appointment</p>"}</div>
@@ -119,7 +105,7 @@ ${sections.map((x, i) => posed(section(x, c, i === 0), x)).join("\n\n")}
     <div><h4>Explore</h4>${s.nav.links.map((l, i) => `<a href="${navHref(l, i)}">${esc(l)}</a>`).join("")}</div>
   </div>
   <div class="wordmark" style="--n:${(Math.max(4, plain(s.brand.name).length) * (d.display.case === "uppercase" ? 1.3 : 1)).toFixed(1)}" aria-hidden="true">${esc(plain(s.brand.name))}</div>
-  <div class="legal"><span>© ${year} ${esc(plain(s.brand.name))}</span>${photoCredits(s, star ? [starMedia(star)] : [])}<a href="#top">Back to top ↑</a></div>
+  <div class="legal"><span>© ${year} ${esc(plain(s.brand.name))}</span>${photoCredits(s)}<a href="#top">Back to top ↑</a></div>
 </div></footer>
 <script src="${esc(o.runtime)}" defer></script>
 </body>

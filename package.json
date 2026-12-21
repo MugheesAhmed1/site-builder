@@ -3,13 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/build-engine.mjs && node scripts/build-prompts.mjs",
+    "predev": "node scripts/build-engine.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/build-engine.mjs && node scripts/build-prompts.mjs",
+    "prebuild": "node scripts/build-engine.mjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "pretest": "node scripts/build-prompts.mjs",
     "test": "vitest run"
   },
   "dependencies": {
@@ -19,14 +18,12 @@
     "motion": "14.7.1",
     "next": "^15.5.27",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "three": "0.185.0"
+    "react-dom": "^19.3.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "0.185.0",
     "typescript": "^5.9.3",
     "vitest": "^5.1.0"
   },

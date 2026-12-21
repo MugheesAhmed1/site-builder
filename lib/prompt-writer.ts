@@ -1,18 +1,27 @@
-import { TEMPLATES, type PromptEntry } from "./prompt-templates";
-import FULL from "./prompts.gen.json";
-
-// The prompt writer behind /prompts: a few lines about a website in, a complete build prompt out.
+// The prompt writer on the home page: a few lines about a website in, a complete build prompt out.
 // It is our own rules system, no AI service: filmPrompt() (lib/prompt-film-writer.ts) writes the
-// prompt in the shape set out in docs/PROMPT-RULES.md. This file holds the library and the helpers
-// it searches with.
+// prompt in the shape set out in docs/PROMPT-RULES.md. This file holds the kinds of business the
+// writer tells apart and how an idea is sorted into one.
 
 export const MAX_IDEA = 1200;
 
-/** A library prompt with its text (server only: the pages get the index without the texts). */
-export type LibraryPrompt = PromptEntry & { text: string };
-export const LIBRARY = FULL as LibraryPrompt[];
+/** The kinds of business the writer has sections for (lib/prompt-kits.ts). */
+export const PROMPT_CATEGORIES: { id: string; name: string }[] = [
+  { id: "portfolio", name: "Portfolio" },
+  { id: "saas-tech", name: "SaaS & Tech" },
+  { id: "ai-products", name: "AI Products" },
+  { id: "restaurant-food", name: "Restaurant & Food" },
+  { id: "real-estate", name: "Real Estate" },
+  { id: "ecommerce-fashion", name: "Ecommerce & Fashion" },
+  { id: "agency-creative", name: "Agency & Creative" },
+  { id: "finance-crypto", name: "Finance & Crypto" },
+  { id: "health-wellness", name: "Health & Wellness" },
+  { id: "travel-hospitality", name: "Travel & Hospitality" },
+  { id: "automotive-industry", name: "Automotive & Industry" },
+  { id: "3d-interactive", name: "3D & Interactive" },
+];
 
-/** The library folder an idea belongs to, from its words, then from the business it describes. */
+/** The kind of business an idea belongs to, from its words, then from the business it describes. */
 export function folderFor(idea: string): string {
   const s = " " + idea.toLowerCase() + " ";
   if (/\b(portfolio|my work|freelance|i am a|i'm a|personal site|resume|cv)\b/.test(s)) return "portfolio";
@@ -28,19 +37,4 @@ export function folderFor(idea: string): string {
   if (/\b(agency|studio|branding|design studio|production|film|films|creative|marketing)\b/.test(s)) return "agency-creative";
   if (/\b(dentist|dental|clinic|doctor|health|yoga|gym|fitness|therapy|therapist|physio|spa|wellness|hospital|medical)\b/.test(s)) return "health-wellness";
   return "saas-tech";
-}
-
-const words = (s: string) => new Set(s.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []);
-
-/** Library prompts closest to an idea: its folder first, then the most words in common. */
-export function nearestPrompts(idea: string, n = 2): LibraryPrompt[] {
-  const folder = folderFor(idea);
-  const mine = words(idea);
-  const score = (p: LibraryPrompt) => {
-    const theirs = words(`${p.title} ${p.type} ${p.tags.join(" ")} ${p.mood} ${TEMPLATES[p.id]?.line ?? ""}`);
-    let k = p.folder === folder ? 10 : 0;
-    for (const w of mine) if (theirs.has(w)) k += 1;
-    return k;
-  };
-  return [...LIBRARY].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id)).slice(0, n);
 }

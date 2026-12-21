@@ -1,14 +1,14 @@
 # Site Builder
 
-Type one line, such as "a dentist clinic in Islamabad" or "portfolio for a motion designer", and get a finished, animated website you can download, unzip and host anywhere. No account, and no build step on the other side.
+One flow: describe your website in a few lines, get a complete scroll-film build prompt, press **Build it free**, and edit the site it makes, then download it to host anywhere. No account. You can also take the prompt to Claude.
 
-How it works is in [docs/ENGINE.md](docs/ENGINE.md): the rules copywriter, twenty art directions, seventeen layouts, real photographs and footage, living photos, 3D character sites, the scroll film and the download. How the prompt writer at `/prompts` works is in [docs/PROMPT-RULES.md](docs/PROMPT-RULES.md).
+How the prompt writer works is in [docs/PROMPT-RULES.md](docs/PROMPT-RULES.md); how the builder, the editor and the page engine work is in [docs/ENGINE.md](docs/ENGINE.md).
 
 ## Pages
 
-- `/`: the home page (`components/engine/Home.tsx`).
-- `/create`: the maker (`components/engine/Maker.tsx`). One line in, the site on screen, then change the direction, the layout, the photos or the video, edit any text in place, and download.
-- `/prompts`: the prompt writer (a few lines in, a full scroll-film build prompt out, written by our own rules) and the library of fifty prompts, each also a template.
+- `/`: the prompt writer (`components/prompts/Prompts.tsx`): a few lines in, a full build prompt out, written by our own rules. **Build it free**, **Open in Claude**, and **Build with Claude** when a key is set.
+- `/create`: the editor (`components/engine/Maker.tsx`) for the site our builder made from the prompt (`/create?film=<idea>&turn=<n>`): words in place, each film scene, sections added, removed and reordered, your own photos, the footage, phone view, download.
+- `/prompts`: sends you to `/`.
 
 ## Run it
 
@@ -18,10 +18,10 @@ npm run dev        # http://localhost:3000
 npm run build && npm start
 ```
 
-It works with no environment variables: every word and every prompt comes from our own rules (no AI service), and photos come from the free Openverse library. Optional keys turn on more (set them in Vercel's environment variables or `.env.local`, never in the repository):
+It works with no environment variables: every word and every prompt comes from our own rules (no AI service), and photos come from free libraries. Optional keys turn on more (set them in Vercel's environment variables or `.env.local`, never in the repository):
 
-- `PEXELS_API_KEY` and `PIXABAY_API_KEY`: hero video, the scroll film and Pixabay photos (`/api/video`, `/api/image`).
-- `ANTHROPIC_API_KEY`: switches on the Claude builder (`/api/build`): on `/prompts`, **Build with Claude** (shown only with the key, beside our free **Build it free**) sends the written prompt to Claude, which writes the whole site as one HTML file, streamed into a preview with a download. `BUILDER_MODEL` picks the model (default `claude-opus-5-5`) and `BUILDER_DAILY_CAP` the sites a day per server instance (default 50). Each site is one paid API call. Without the key the button is hidden; **Build it free** and **Open in Claude** cost nothing.
+- `PEXELS_API_KEY` and `PIXABAY_API_KEY`: the film's footage and Pixabay photos (`/api/video`, `/api/image`).
+- `ANTHROPIC_API_KEY`: switches on the Claude builder (`/api/build`): on the home page, **Build with Claude** (shown only with the key, beside our free **Build it free**) sends the written prompt to Claude, which writes the whole site as one HTML file, streamed into a preview with a download. `BUILDER_MODEL` picks the model (default `claude-opus-5-5`) and `BUILDER_DAILY_CAP` the sites a day per server instance (default 50). Each site is one paid API call. Without the key the button is hidden; **Build it free** and **Open in Claude** cost nothing.
 
 ## Checks
 
@@ -35,9 +35,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs them on every pull request.
 
 ## Files
 
-- `engine/`: the site spec, rules copywriter, art directions, layouts, media, the 3D cast, living photos, the HTML renderer and the zip export. `engine/runtime/` is the script that runs inside every generated site (bundled to `public/engine/runtime.js`, with three.js split into `model.js`).
+- `engine/`: the site spec, rules copywriter, looks and the prompt's theme, the scroll-film opening and the sections, media, the HTML renderer and the zip export. `engine/runtime/` is the script that runs inside every generated site (bundled to `public/engine/runtime.js`).
 - `app/api/`: `image` (photos), `video` (stock footage), `prompt` (the prompt writer), `build` (the Claude builder, off without a key).
-- `lib/`: reading the request (`categories.ts`, `fit.ts`, `text.ts`), the rate limit (`limit.ts`), the prompt library and the prompt writer (`prompt-film-writer.ts`, `prompt-films.ts`, `prompt-kits.ts`).
-- `public/assets/3d`: the cleared 3D model library, with licences in `docs/assets/3d-licences.json`.
+- `lib/`: reading the request (`categories.ts`, `fit.ts`, `text.ts`), the rate limit (`limit.ts`), the prompt writer (`prompt-film-writer.ts`, `prompt-films.ts`, `prompt-kits.ts`) and our own builder (`film-site.ts`).
 
-The earlier builders (templates, the character journey, the studio and the PRD journey) were removed in December 2026, and Gemini, AI-sculpted mascots and Photo to 3D on 2026-12-21; all are in git history.
+The earlier builders (templates, the character journey, the studio and the PRD journey) were removed in December 2026; Gemini, AI-sculpted mascots and Photo to 3D on 2026-12-21; and the other layouts, 3D sites, living photos, the look picker and the fifty-prompt library on 2026-12-21, when the prompt-to-site flow became the only one. All are in git history.

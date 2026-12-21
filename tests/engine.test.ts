@@ -2,12 +2,9 @@ import { describe, expect, it } from "vitest";
 import { accentWords, briefFromLine, withDirection } from "@/engine/brief";
 import { DIRECTION_IDS } from "@/engine/directions";
 import { footageWords, searchWords, slotPrompt, withPhotos, withoutPhotos } from "@/engine/media";
-import { LAYOUTS, LAYOUT_IDS, flatLayoutFor, layoutFor, layoutsFor } from "@/engine/layouts";
-import { CHARACTERS, castFor, nextStar, starOf } from "@/engine/cast";
-import type { SiteSpec } from "@/engine/types";
-import { layoutOf, renderSite, rich } from "@/engine/render";
-import { OBJECTS, nextObject, objectsFor, withObject } from "@/engine/objects";
-import { existsSync } from "node:fs";
+import { LAYOUTS } from "@/engine/layouts";
+import { renderSite, rich } from "@/engine/render";
+import { filmSite } from "@/lib/film-site";
 
 const LINES = ["A dentist clinic in Islamabad", "An AI startup that reads contracts", "A fire-cooked restaurant in Lahore", "Portfolio for a motion designer", "my bakery Crumb House in Lahore", "x"];
 
@@ -67,20 +64,8 @@ describe("engine", () => {
     expect(html).toContain("Photo: Ana &lt;b&gt; (CC BY)");
   });
 
-  it("opens on a 3D object that suits the business, and every object file exists", () => {
-    for (const o of OBJECTS) expect(existsSync("public" + o.src), o.src).toBe(true);
-    const shop = withObject(briefFromLine("A sneaker shop in Lahore"));
-    expect(shop.media.hero.kind === "model" && shop.media.hero.id).toBe("shoe-sneaker-001");
-    expect(nextObject(shop).media.hero).not.toEqual(shop.media.hero);
-    expect(objectsFor(shop).length).toBeGreaterThan(3);
-    const html = renderSite(withDirection(shop, "nocturne"), { runtime: "/engine/runtime.js" });
-    expect(html).toContain('data-model="/assets/3d/product/shoe-sneaker-001.glb"');
-    expect(html).toContain('data-frame="center"');
-    expect(html).toContain("3D: Shopify (CC BY 4.0)");
-  });
-
-  it("renders a scroll film when the site has one, with footage words per business", () => {
-    const s = { ...briefFromLine("A restaurant in Lahore"), layout: "cinema" as const };
+  it("renders the scroll clip section when the site has a second video, with footage words per business", () => {
+    const s = { ...briefFromLine("A restaurant in Lahore"), sections: ["intro" as const, "film" as const] };
     expect(footageWords(s, 0)).toBe("chef cooking");
     expect(footageWords(s, 3)).toBe("chef cooking");
     expect(renderSite(s, { runtime: "/r.js" })).not.toContain("data-vfilm");
@@ -103,83 +88,25 @@ describe("engine", () => {
       }
   });
 
-  it("renders all 14 layouts whole: one headline, every link lands, no id twice", () => {
-    expect(LAYOUT_IDS.length).toBeGreaterThanOrEqual(14);
-    const base = briefFromLine("A boutique hotel by the sea in Cape Town");
+  it("renders the film opening whole with any media: one headline, every link lands, no id twice", () => {
     const img = (src: string) => ({ kind: "image" as const, src, alt: "a", credit: "Photo: A", creditUrl: "#" });
     const clip = { kind: "video" as const, src: "/clip.mp4", alt: "a", credit: "Video: A on Pixabay", creditUrl: "#" };
-    for (const layout of LAYOUT_IDS)
+    for (const base of [briefFromLine("A boutique hotel by the sea in Cape Town"), filmSite("A cold-pressed juice brand in Lahore")])
       for (const hero of [clip, img("/a.jpg"), { kind: "shader" as const, preset: "rays" as const }]) {
-        const s = { ...base, layout, media: { hero, feature: img("/b.jpg"), gallery: [img("/c.jpg"), img("/d.jpg"), img("/e.jpg")], film: clip } };
+        const s = { ...base, media: { hero, feature: img("/b.jpg"), gallery: [img("/c.jpg"), img("/d.jpg"), img("/e.jpg")], film: clip, scenes: [null, clip, img("/f.jpg")] } };
         const html = renderSite(s, { runtime: "/r.js" });
-        expect(html).toContain(`data-layout="${layout}"`);
+        expect(html).toContain('data-layout="film"');
         expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-        expect(html.slice(html.indexOf("<h1"), html.indexOf("</h1>"))).not.toContain("<div");
+        expect(html.match(/class="media fm-shot/g)).toHaveLength(3);
         expect(html).not.toMatch(/undefined|NaN|\[object/);
         const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
         expect(new Set(ids).size).toBe(ids.length);
         for (const [, href] of html.matchAll(/href="#([^"]*)"/g)) expect(href === "" || ids.includes(href)).toBe(true);
-        // Each section the layout lists is on the page, in its order.
-        const order = LAYOUTS[layout].sections.map((x) => ({ intro: 'id="intro"', film: "data-vfilm", bento: 'class="bento"', rows: 'class="rows"', sticky: "data-sticky", gallery: "data-hscroll", process: 'id="process"', stats: 'id="numbers"', quote: 'id="voices"', faq: 'id="faq"', cta: 'id="contact"', finale: 'id="contact"', marquee: 'class="marquee"' })[x]);
+        // Each section is on the page, in its order.
+        const order = LAYOUTS.film.sections.map((x) => ({ intro: 'id="intro"', film: "data-vfilm", bento: 'class="bento"', rows: 'class="rows"', sticky: "data-sticky", gallery: "data-hscroll", process: 'id="process"', stats: 'id="numbers"', quote: 'id="voices"', faq: 'id="faq"', cta: 'id="contact"', marquee: 'class="marquee"' })[x]);
         const at = order.map((m) => html.indexOf(m, html.indexOf("</header>")));
         expect(at.every((x) => x > 0)).toBe(true);
         expect([...at].sort((a, b) => a - b)).toEqual(at);
       }
   });
-
-  it("gives two sites for the same trade different layouts, and keeps a chosen one", () => {
-    const lines = ["Sweet bakery in Lahore", "A sourdough bakery in Karachi", "Family bakery and cafe", "Cupcake bakery for parties", "Bakery with vegan cakes", "Old town bakery in Multan"];
-    const seen = new Set(lines.map((l) => briefFromLine(l).layout));
-    expect(seen.size).toBeGreaterThanOrEqual(3);
-    expect(layoutFor("food", "website", 0)).toBe("portal");
-    const s = { ...briefFromLine("A dentist clinic in Islamabad"), layout: "ticker" as const };
-    expect(layoutOf(withDirection(s, "studio"))).toBe("ticker");
-    // A saved site from before layouts still opens on one that suits it.
-    const { layout: _gone, ...old } = s;
-    void _gone;
-    expect(LAYOUT_IDS).toContain(layoutOf(old));
-  });
-
-  it("builds a 3D layout around one model that moves section by section", () => {
-    for (const line of ["A robotics startup in Lahore", "Sneaker shop in Karachi", "Wedding planners in Dubai", "A school in Karachi"])
-      for (const layout of ["stage", "orbit"] as const) {
-        const s = { ...briefFromLine(line), layout };
-        const star = starOf(s);
-        const html = renderSite(s, { runtime: "/r.js" });
-        // One model on one canvas, behind the words and in front of the background.
-        expect(html.match(/<canvas class="stage3d"/g)).toHaveLength(1);
-        expect(html).toContain(`data-stage="${layout}" data-model="${star.src}"`);
-        // It waves in the opening, steps aside for the film, comes back for the call to action and
-        // leaves before the footer.
-        const poses = [...html.matchAll(/data-pose="([^"]+)"/g)].map((m) => m[1]);
-        expect(poses[0]).toBe(layout === "orbit" ? "orbit-hero" : "hero");
-        expect(poses).toContain(layout === "orbit" ? "orbit-cta" : "cta");
-        expect(poses.at(-1)).toBe("away");
-        expect(poses.length).toBe(LAYOUTS[layout].sections.filter((x) => x !== "film").length + 2); // no footage, no film
-        if (layout === "orbit") expect(html).toContain('data-side="left"');
-        // A download points the stage at its own copy of the model.
-        const local = renderSite(s, { runtime: "./runtime.js", mapSrc: (x) => (x === star.src ? "./models/star.glb" : x) });
-        expect(local).toContain('data-model="./models/star.glb"');
-        expect(html).not.toMatch(/undefined|NaN|\[object/);
-      }
-    // Every model offered exists, and models that need credit get it on the page.
-    for (const b of ["agency", "shop", "auto", "pets", "events", "food", "law", "nope"])
-      for (const star of castFor({ business: b, kind: "website" })) expect(existsSync("public" + star.src), star.src).toBe(true);
-    const fox = renderSite({ ...briefFromLine("Dog grooming in Lahore"), layout: "stage", star: "animal-fox-001" }, { runtime: "/r.js" });
-    expect(fox).toContain("PixelMannen");
-    // Next model walks the whole cast and comes back round.
-    let s: SiteSpec = { ...briefFromLine("A robotics startup in Lahore"), layout: "stage" };
-    const first = starOf(s).id;
-    const seen = new Set<string>();
-    for (let i = 0; i < castFor(s).length; i++) {
-      seen.add(starOf(s).id);
-      s = nextStar(s);
-    }
-    expect(seen.size).toBe(castFor(s).length);
-    expect(starOf(s).id).toBe(first);
-    expect(CHARACTERS.some((x) => x.id === starOf({ ...s, star: undefined }).id)).toBe(true);
-    // Leaving a 3D layout lands on one without a model that suits the business.
-    for (const b of ["shop", "agency", "fitness", "nope"]) expect(LAYOUTS[flatLayoutFor(b, "website", 3)].three).toBeUndefined();
-  });
-
 });
