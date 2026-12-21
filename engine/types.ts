@@ -1,8 +1,7 @@
 import type { LayoutId } from "./layouts";
-import type { SculptSpec } from "./sculpt";
 
 // The site spec: everything one generated site says and shows, as plain data.
-// The AI director (app/api/brief) or the rules (engine/brief.ts) write it; engine/render.ts turns
+// Our rules copywriter (engine/brief.ts) writes it; engine/render.ts turns
 // it into one HTML page; engine/runtime brings that page to life. The builder's preview and the
 // download are the same HTML, so what you see is what you ship.
 
@@ -49,11 +48,6 @@ export interface SiteSpec {
   layout?: LayoutId;
   /** The 3D model the 3D layouts are built around (engine/cast.ts); one that suits the business when unset. */
   star?: string;
-  /** An AI-sculpted mascot made for this site (engine/sculpt.ts); on stage when star is "sculpt". */
-  sculpt?: SculptSpec;
-  /** A model made from the owner's photo (Photo to 3D, lib/photo3d.ts). Its GLB lives in this
-   * browser's IndexedDB under id (lib/model-store.ts); on stage when star is "photo". */
-  photo3d?: { id: string; name: string; credit: string };
   /** The living photo the Living layout opens on (engine/living.ts); one that suits the line when unset. */
   living?: string;
   /** The prompt-library template the site was started from (lib/prompt-templates.ts). */

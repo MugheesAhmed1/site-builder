@@ -7,7 +7,7 @@ import INDEX from "./prompts.index.gen.json";
 // are in lib/prompts.gen.json, for the server, see lib/prompt-writer.ts) and the template
 // made from each prompt. A template is a ready-made site on the engine: the prompt's brand, its
 // opening words, a look and a layout chosen to match the prompt's mood, and footage searches for
-// the shot the prompt describes. The AI director (or the rules) writes the rest of the page from
+// the shot the prompt describes. Our rules copywriter writes the rest of the page from
 // the template's line, then the template's own words are laid over it, so the person starts from
 // a finished site they can change like any other (Edit text, Layout, Look, Details, Download).
 
@@ -48,7 +48,7 @@ export const PROMPT_CATEGORIES: PromptCategory[] = [
 ];
 
 export interface PromptTemplate {
-  /** The line the AI director writes the rest of the page from. */
+  /** The line the copywriter writes the rest of the page from. */
   line: string;
   kind: "website" | "portfolio";
   /** A category id from lib/categories.ts. */
@@ -142,7 +142,7 @@ export const templateOf = (id: string): PromptTemplate | undefined => TEMPLATES[
 export const promptOf = (id: string): PromptEntry | undefined => PROMPTS.find((p) => p.id === id);
 
 /**
- * Lays a template over a spec the AI director or the rules wrote from the template's line: the
+ * Lays a template over a spec the rules wrote from the template's line: the
  * prompt's brand and opening words, its look, layout and accent, and footage that fits its shot.
  */
 export function applyTemplate(spec: SiteSpec, id: string): SiteSpec {

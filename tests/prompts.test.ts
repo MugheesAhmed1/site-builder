@@ -7,7 +7,10 @@ import { footageWords } from "@/engine/media";
 import { renderSite } from "@/engine/render";
 import { CATEGORIES } from "@/lib/categories";
 import { PROMPTS, PROMPT_CATEGORIES, TEMPLATES, applyTemplate } from "@/lib/prompt-templates";
-import { LIBRARY, cleanPrompt, folderFor, looksComplete, nearestPrompts, rulesPrompt, writerUser } from "@/lib/prompt-writer";
+import { LIBRARY, folderFor, nearestPrompts } from "@/lib/prompt-writer";
+import { filmPrompt, looksComplete, readIdea } from "@/lib/prompt-film-writer";
+import { FILMS } from "@/lib/prompt-films";
+import { POST } from "@/app/api/prompt/route";
 
 describe("prompt library", () => {
   it("has fifty original prompts in twelve category folders, built from prompts/", () => {
@@ -78,28 +81,50 @@ describe("prompt writer", () => {
     expect(nearestPrompts("A sushi counter in Tokyo", 1)[0].folder).toBe("restaurant-food");
   });
 
-  it("shows the model one library prompt as the example and the idea as written", () => {
-    const u = writerUser("A rooftop coffee bar in Lahore", nearestPrompts("A rooftop coffee bar in Lahore"));
-    expect(u).toContain("A rooftop coffee bar in Lahore");
-    expect(u).toContain("DESIGN TOKENS");
-  });
-
-  it("writes a complete prompt without AI for any idea", () => {
-    for (const idea of ["A rooftop coffee bar in Lahore that turns into a jazz bar at night", "Portfolio for a wedding photographer in Istanbul", "An AI app that turns voice notes into meeting minutes", "something nice"]) {
-      const p = rulesPrompt(idea);
-      expect(looksComplete(p), idea).toBe(true);
-      expect(p).toMatch(/^Title: /);
-      expect(p).toContain("(signature)");
-      expect(p).not.toMatch(/undefined|\[object/);
+  it("reads an idea: its subject, fruit, style, colour and what the site must do", () => {
+    const r = readIdea("A coconut water brand called Koko, bright and playful, in teal, with a shop and pricing");
+    expect(r.film.id).toBe("juice");
+    expect(r.film.scenes.join(" ")).toContain("coconut");
+    expect(r.film.scenes.join(" ")).not.toMatch(/\bfruit\b|\{/);
+    expect(r.styles).toEqual(expect.arrayContaining(["light", "playful"]));
+    expect(r.accent).toBe("#14B8A6");
+    expect(r.intents).toEqual(expect.arrayContaining(["shop", "pricing"]));
+    expect(readIdea("A luxury boutique hotel by the sea").film.id).toBe("hotel");
+    expect(readIdea("A dental clinic for kids").film.id).toBe("dental");
+    expect(readIdea("something nice").film.id).toBeTruthy();
+    // Every film is whole: three scenes, two moves, three names and headlines, a backdrop and accent.
+    for (const f of FILMS) {
+      expect(f.scenes.every(Boolean) && f.moves.every(Boolean) && f.names.every(Boolean) && f.say.every(Boolean), f.id).toBe(true);
+      expect(f.backdrop[1], f.id).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(f.backdrop[2], f.id).toMatch(/^#[0-9A-F]{6}$/i);
     }
   });
 
-  it("tidies a model's answer", () => {
-    const raw = "Here you go:\n```\nTitle: Brew — Cafe\n**DESIGN TOKENS**\n## HERO\n```";
-    const t = cleanPrompt(raw);
-    expect(t.startsWith("Title: Brew")).toBe(true);
-    expect(t).not.toContain("```");
-    expect(t).not.toContain("**");
-    expect(t).toContain("\nHERO");
+  it("writes a complete scroll-film prompt by rules for any idea, in the reference shape", () => {
+    const ideas = ["A rooftop coffee bar in Lahore that turns into a jazz bar at night", "Portfolio for a wedding photographer in Istanbul", "An AI app that turns voice notes into meeting minutes", "something nice", "A boxing gym in Karachi with class bookings", "A crypto exchange for beginners, dark", ...PROMPTS.slice(0, 12).map((p) => TEMPLATES[p.id].line)];
+    for (const idea of ideas) {
+      const p = filmPrompt(idea);
+      expect(looksComplete(p), idea).toBe(true);
+      for (const part of ["## 1. Assets", "## 2. Fonts", "## 3. Colour tokens and scaling", "## 4. Layer stack", "## 5. Page structure and exact copy", "## 6. Scroll, timing and state", "## 7. After the film", "## 8. Frame pipeline", "## 9. Phones", "## 10. Reduced motion", "## 11. Acceptance checklist", "(signature)", "fonts.googleapis.com/css2?", "--u = min(100vw/1440, 100vh/900)", "seg(t, a, b)"]) expect(p, `${idea}: ${part}`).toContain(part);
+      expect(p, idea).not.toMatch(/undefined|\[object|NaN|\{fruit\}/);
+      expect(p.match(/`--bg` \| `#[0-9A-F]{6}`/), idea).toBeTruthy();
+      // The same idea gives the same prompt; another turn gives another take.
+      expect(filmPrompt(idea)).toBe(p);
+    }
+    expect(filmPrompt("A boxing gym in Karachi with class bookings", 3)).not.toBe(filmPrompt("A boxing gym in Karachi with class bookings"));
+    // Prices follow the city.
+    expect(filmPrompt("A fire-cooked restaurant in Lahore with a menu")).toContain("Rs ");
+    // Text on the film reads on its backdrop: dark ink on light backdrops, white on dark.
+    expect(filmPrompt("A bakery, light and airy")).toContain("| `--ink` | `#14110F`");
+    expect(filmPrompt("An AI startup that reads contracts")).toContain("| `--ink` | `#FFFFFF`");
+  });
+
+  it("answers from /api/prompt by rules, with no AI service", async () => {
+    const res = await POST(new Request("http://x/api/prompt", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `t-${Math.random()}` }, body: JSON.stringify({ idea: "A matcha cafe in Seoul with a menu" }) }));
+    const data = await res.json();
+    expect(data.ok).toBe(true);
+    expect(data.source).toBe("rules");
+    expect(looksComplete(data.prompt)).toBe(true);
+    expect(data.like.length).toBe(3);
   });
 });

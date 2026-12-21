@@ -4,7 +4,7 @@ import { DIRECTIONS } from "./directions";
 import type { Media, SiteSpec } from "./types";
 
 // Real photographs for a site. Each slot gets a written prompt and short search words; /api/image
-// finds a photo on Pixabay or a freely licensed one on Openverse (or makes one with Gemini when that is on). The address is
+// finds a photo on Pixabay or a freely licensed one on Openverse. The address is
 // the prompt itself, so the same picture is served from the CDN cache every time after the first.
 
 export type Slot = "hero" | "feature" | "detail" | "space" | "closing" | "texture";

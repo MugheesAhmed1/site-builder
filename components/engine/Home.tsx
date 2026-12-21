@@ -88,7 +88,7 @@ export default function Home() {
             <br />
             <em>Get a site that moves.</em>
           </h1>
-          <p className="mk-sub">AI writes every word, finds real footage and photographs, and sets the motion. You get a finished, art-directed website in under a minute.</p>
+          <p className="mk-sub">We write every word, find real footage and photographs, and sets the motion. You get a finished, art-directed website in under a minute.</p>
           <form
             className="mk-form"
             onSubmit={(e) => {
@@ -120,7 +120,7 @@ export default function Home() {
           <h2>
             Not templates. <em>Directions.</em>
           </h2>
-          <p>Each one was designed by hand, with its own type, colour, opening and motion. The AI picks the one that fits your business; switch with one click.</p>
+          <p>Each one was designed by hand, with its own type, colour, opening and motion. We pick the one that fits your business; switch with one click.</p>
         </Reveal>
         <div className="hm-looks">
           {DIRECTION_IDS.map((id, i) => (
@@ -147,7 +147,7 @@ export default function Home() {
         <div className="hm-steps">
           {[
             ["01", "Say what it is for", "A dentist in Islamabad, a gym in Karachi, a portfolio. One line is enough."],
-            ["02", "The AI makes it", "It writes every word, picks the art direction and finds real video and photographs for your business."],
+            ["02", "We make it", "We write every word, pick the art direction and find real video and photographs for your business."],
             ["03", "Make it yours", "Click any words to change them, swap any photo, switch the look, then download your site."],
           ].map(([n, t, b], i) => (
             <Reveal key={n} delay={i * 90} className="hm-step">

@@ -33,11 +33,6 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   let lostLiving = false;
   await Promise.all(
     slots.map(async ([slot, m]) => {
-      if (m?.kind === "model" && !m.src) {
-        // An AI-sculpted mascot lives in the page itself; it only needs the player.
-        zip.file("model.js", await (await fetch("/engine/model.js")).text());
-        return;
-      }
       if (m?.kind === "model") {
         // The 3D object travels with the site, with the player that draws it.
         try {
@@ -134,7 +129,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   );
   const runtime = await (await fetch("/engine/runtime.js")).text();
   zip.file("runtime.js", runtime);
-  zip.file("index.html", renderSite({ ...spec, media, ...(lostStar ? { star: undefined, photo3d: undefined } : {}), ...(lostLiving ? { layout: "chapters" as const } : {}) }, { runtime: "./runtime.js", mapSrc: (s) => files.get(s) ?? s }));
+  zip.file("index.html", renderSite({ ...spec, media, ...(lostStar ? { star: undefined } : {}), ...(lostLiving ? { layout: "chapters" as const } : {}) }, { runtime: "./runtime.js", mapSrc: (s) => files.get(s) ?? s }));
   zip.file(
     "README.txt",
     `${spec.brand.name}\n\nThis folder is your whole website. To put it online for free, drag the folder onto https://app.netlify.com/drop, or upload it to any web host.\nTo change a word, open index.html in a text editor. The motion lives in runtime.js.\n${credits.length ? "\nPhoto credits (keep these with the site; the licences ask for it):\n" + credits.sort().join("\n") + "\n" : ""}`,

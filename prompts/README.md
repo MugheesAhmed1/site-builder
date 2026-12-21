@@ -36,6 +36,6 @@ Mood: <one line>
 - `scripts/build-prompts.mjs` reads this folder into `lib/prompts.gen.json` and copies the files (plus one zip of all of them) to `public/prompts/`. It runs before `dev` and `build`.
 - `/prompts` on the site lists them by category: read, copy or download any prompt, or download all fifty.
 - Each prompt is also a template: `lib/prompt-templates.ts` gives it a look, layout, accent, opening words and footage searches on the engine, and **Use as template** opens it at `/create?template=<id>` as a finished, editable site.
-- The prompt writer at the top of `/prompts` turns a few lines into a new prompt in this same shape (`lib/prompt-writer.ts`, `/api/prompt`, Gemini on the server with the nearest prompt here as its example).
+- The prompt writer at the top of `/prompts` turns a few lines into a new, deeper scroll-film prompt by our own rules (`lib/prompt-film-writer.ts`, `/api/prompt`, no AI service); its shape is set out in `docs/PROMPT-RULES.md`.
 
 To add a prompt: write the file in the right folder, add its entry to `TEMPLATES` in `lib/prompt-templates.ts`, and run `npm test` (every prompt must have a template, and every template a prompt).

@@ -6,7 +6,8 @@ import { Stage } from "@/components/engine/Maker";
 import "../engine/maker.css";
 import "./prompts.css";
 
-// /prompts: write a few lines and get a full build prompt (Gemini on the server, /api/prompt), or
+// /prompts: write a few lines and get a full scroll-film build prompt (our own rules writer,
+// lib/prompt-film-writer.ts, through /api/prompt), or
 // pick one of the fifty library prompts: read it, copy it, download it, or open it as a finished
 // template on the engine (/create?template=<id>).
 
@@ -35,7 +36,7 @@ const EXAMPLES = [
   "An online store for handmade ceramic mugs, playful and colourful.",
 ];
 
-const STEPS = ["Reading your idea", "Choosing the design system", "Writing every section", "Setting the motion"];
+const STEPS = ["Reading your idea", "Choosing the film and the type", "Writing every scene and section", "Setting the scroll timing"];
 
 /** Words between *stars* in the accent face, the rest as written. */
 function Accent({ text }: { text: string }) {
@@ -66,7 +67,7 @@ async function copy(text: string): Promise<boolean> {
 }
 
 function slugOf(prompt: string): string {
-  const t = /^Title:\s*(.+)$/m.exec(prompt)?.[1] ?? "website prompt";
+  const t = /^Title:\s*(.+)$/m.exec(prompt)?.[1] ?? /^# ([^:\n]+)/m.exec(prompt)?.[1] ?? "website prompt";
   return (
     t
       .split(" — ")[0]
@@ -92,17 +93,21 @@ function Writer({ cards, onOpen }: { cards: Card[]; onOpen: (c: Card) => void })
     return () => clearTimeout(t);
   }, [flash]);
 
-  const write = async (text: string) => {
+  const turn = useRef(0);
+  const write = async (text: string, again = false) => {
     const q = text.trim();
+    turn.current = again ? turn.current + 1 : 0;
     if (q.length < 8 || busy) return;
     setBusy(true);
     setError("");
     setStep(0);
-    const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 2600);
+    const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 260);
     try {
-      const res = await fetch("/api/prompt", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea: q }) });
+      const res = await fetch("/api/prompt", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea: q, turn: turn.current }) });
       const data = await res.json();
       if (!data?.ok) throw new Error(data?.error || "Something went wrong");
+      // A beat so the steps read as work, not a flash.
+      await new Promise((r) => setTimeout(r, 900));
       setOut({ prompt: data.prompt, source: data.source, like: data.like ?? [] });
       requestAnimationFrame(() => result.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (e) {
@@ -139,7 +144,7 @@ function Writer({ cards, onOpen }: { cards: Card[]; onOpen: (c: Card) => void })
           <br />
           <em>Get a prompt that moves.</em>
         </h1>
-        <p className="mk-sub">Describe your website in your own words. The AI expands it into a complete, motion-rich build prompt: colours, fonts, every section, the signature scroll moment and the motion rules. Paste it into any AI builder, or build it here.</p>
+        <p className="mk-sub">Describe your website in your own words. We turn it into a complete scroll-film build prompt: the three scenes and two moves to film, every asset to make, fonts, colour tokens, the layer stack, exact copy, scroll timing, phones and an acceptance checklist. Paste it into any AI builder, or build it here.</p>
         <form
           className="pp-form"
           onSubmit={(e) => {
@@ -195,14 +200,17 @@ function Writer({ cards, onOpen }: { cards: Card[]; onOpen: (c: Card) => void })
         <div className="pp-result" ref={result}>
           <div className="pp-resbar">
             <b>Your prompt</b>
-            <span className="pp-src">{out.source === "gemini" ? "Written by Gemini" : "Written from the library"} · {out.prompt.split(/\s+/).length} words</span>
+            <span className="pp-src">{out.prompt.split(/\s+/).length.toLocaleString("en-US")} words</span>
             <div className="pp-actions">
               <button
                 onClick={async () => setFlash((await copy(out.prompt)) ? "Copied" : "Select the text to copy it")}
               >
                 Copy
               </button>
-              <button onClick={() => download(`${slugOf(out.prompt)}.txt`, out.prompt)}>Download .txt</button>
+              <button onClick={() => download(`${slugOf(out.prompt)}.md`, out.prompt)}>Download .md</button>
+              <button onClick={() => write(idea, true)} disabled={busy}>
+                Another take
+              </button>
               <Link className="pp-primary" href={`/create?q=${encodeURIComponent(idea.trim().slice(0, 400))}`}>
                 Build this site →
               </Link>

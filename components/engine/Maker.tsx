@@ -3,16 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { briefFromLine, withDirection } from "@/engine/brief";
-import { DIRECTIONS, DIRECTION_IDS, accentFor } from "@/engine/directions";
+import { DIRECTIONS, DIRECTION_IDS } from "@/engine/directions";
 import { buildZip } from "@/engine/export";
 import { footageWords, hasPhotos, withPhotos, withoutPhotos } from "@/engine/media";
-import { hasObject, nextObject, objectsFor, withObject } from "@/engine/objects";
 import { LAYOUTS, LAYOUT_IDS, flatLayoutFor, type LayoutId } from "@/engine/layouts";
-import { MADE, MASCOT, PHOTO, castFor, isCharacter, nextStar, starOf } from "@/engine/cast";
+import { MADE, castFor, isCharacter, nextStar, starOf } from "@/engine/cast";
 import { livingFor, livingOf, nextLiving } from "@/engine/living";
 import { getModel, putModel } from "@/lib/model-store";
 import { applyTemplate, promptOf, templateOf } from "@/lib/prompt-templates";
-import { photoTo3D } from "@/lib/photo3d";
 import { makeLiving } from "@/lib/living-maker";
 import { layoutOf, renderSite } from "@/engine/render";
 import { backdrop } from "@/engine/runtime/shader";
@@ -20,17 +18,15 @@ import type { DirectionId, Media, SiteSpec } from "@/engine/types";
 import { LayoutIcon } from "./LayoutIcon";
 import "./maker.css";
 
-// /create: one line in, a finished site out. The AI director writes the words and picks the art
-// direction, Gemini shoots the photographs, and the engine renders the page the person downloads.
-// Everything after the first line is optional.
+// /create: one line in, a finished site out. Our own rules writer (engine/brief.ts) writes every
+// word and picks the art direction, real footage and photographs are found for the business, and
+// the engine renders the page the person downloads. Everything after the first line is optional.
 
 const EXAMPLES = ["A dentist clinic in Islamabad", "An AI startup that reads contracts", "A fire-cooked restaurant in Lahore", "Portfolio for a motion designer", "A boutique hotel by the sea", "A boxing gym in Karachi"];
-const STEPS = ["Reading your idea", "Writing every word", "Choosing the art direction", "Shooting the photographs", "Setting the motion"];
+const STEPS = ["Reading your idea", "Writing every word", "Choosing the art direction", "Finding the footage", "Setting the motion"];
 const KEY = "engine:site:v1";
 
 type Phase = "idle" | "working" | "ready";
-
-const OBJECT_FIRST = new Set(["product", "shop", "auto", "agency", "portfolio", "general"]);
 
 /** A real stock clip (/api/video: Pexels or Pixabay) for the business, or null when none is found or video is off. */
 async function findClip(spec: SiteSpec, pick: number): Promise<Media | null> {
@@ -135,7 +131,6 @@ export default function Maker() {
   const [line, setLine] = useState("");
   const [step, setStep] = useState(0);
   const [spec, setSpec] = useState<SiteSpec | null>(null);
-  const [source, setSource] = useState("");
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [editing, setEditing] = useState(false);
   const [details, setDetails] = useState(false);
@@ -162,19 +157,9 @@ export default function Maker() {
     footageOn();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // Whether the AI sculptor is switched on (a GEMINI_API_KEY on the server), and a short note when
-  // it could not make a mascot.
-  const [sculptOn, setSculptOn] = useState(false);
-  const sculptTurn = useRef(0);
   const [note, setNote] = useState("");
-  // Long jobs (Photo to 3D) keep their progress on screen until they finish.
+  // Long jobs (a living photo from the owner's picture) keep their progress on screen until they finish.
   const holdNote = useRef(false);
-  useEffect(() => {
-    fetch("/api/sculpt")
-      .then((r) => r.json())
-      .then((d) => setSculptOn(!!d?.enabled))
-      .catch(() => {});
-  }, []);
   useEffect(() => {
     if (!note || holdNote.current) return;
     const t = setTimeout(() => setNote(""), 6000);
@@ -235,34 +220,20 @@ export default function Maker() {
     scrollY.current = 0;
     const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 1100);
     let next = briefFromLine(q, seed);
-    let src = "rules";
-    try {
-      const res = await fetch("/api/brief", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ line: q, seed }) });
-      const data = await res.json();
-      if (data?.ok && data.spec) {
-        next = data.spec as SiteSpec;
-        src = data.source;
-      }
-    } catch {
-      /* offline: the rules site stands */
-    }
     // A prompt-library template keeps its brand, opening words, look, layout and footage.
     if (template) next = applyTemplate(next, template);
     if (keepLayout) next = { ...next, layout: keepLayout };
     next = withPhotos(next);
-    // Video first: every site opens on real footage when video is switched on. Without a clip,
-    // businesses that sell a thing (or ideas) open on a turning 3D object, the rest on a photo.
+    // Video first: every site opens on real footage when video is switched on, else on a photograph.
     const on = await footageOn();
     const clip = on ? await withVideo(next) : null;
     if (clip) next = clip;
-    else if (OBJECT_FIRST.has(next.kind === "portfolio" ? "portfolio" : next.business)) next = withObject(next);
     // Every site gets a scroll film when footage is available.
     if (on) next = { ...(await withFilm(next)), footage: true };
     await new Promise((r) => setTimeout(r, 900));
     clearInterval(timer);
     setStep(STEPS.length);
     setSpec(next);
-    setSource(src);
     save(next);
     setPhase("ready");
   }, []);
@@ -314,43 +285,6 @@ export default function Maker() {
   const scrollY = useRef(0);
   const photoSlot = useRef("");
   const fileInput = useRef<HTMLInputElement>(null);
-  // Photo to 3D: the owner's photo becomes the model the 3D site is built around.
-  const modelInput = useRef<HTMLInputElement>(null);
-  const making = useRef<AbortController | null>(null);
-  const [makingModel, setMakingModel] = useState(false);
-  const makeModel = async (file: File) => {
-    if (!file.type.startsWith("image/") || making.current) return;
-    const stop = new AbortController();
-    making.current = stop;
-    setMakingModel(true);
-    setBusy("Making 3D");
-    holdNote.current = true;
-    try {
-      const made = await photoTo3D(file, (st) => st && setNote(st), stop.signal);
-      holdNote.current = false;
-      const id = `photo-${Date.now().toString(36)}`;
-      // The photo's own name when it says something ("red-sneaker.jpg"), else the brand's.
-      const base = file.name.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").trim().slice(0, 40);
-      const name = base && !/^(img|image|photo|pic|dsc|pxl|screenshot|whatsapp|\d)/i.test(base) ? base : `${(specRef.current?.brand.name ?? "Your").replace(/\*/g, "")} in 3D`;
-      await putModel({ id, bytes: made.bytes, name, credit: made.credit, made: Date.now() });
-      const now = specRef.current;
-      // It goes on stage: a 3D layout keeps its own layout, any other becomes Orbit (objects turn there).
-      if (now) update({ ...now, photo3d: { id, name, credit: made.credit }, star: PHOTO, layout: LAYOUTS[layoutOf(now)].three ? layoutOf(now) : "orbit" });
-      setNote(`Your 3D model is on stage (${(made.bytes.byteLength / 1048576).toFixed(1)} MB).`);
-    } catch (e) {
-      holdNote.current = false;
-      if (!stop.signal.aborted) {
-        const tried = (e as Error & { tried?: string[] }).tried;
-        if (tried) console.warn("Photo to 3D:", tried.join(" | "));
-        setNote((e as Error).message || "The 3D makers could not be reached. Try again.");
-      } else setNote("Stopped.");
-    } finally {
-      holdNote.current = false;
-      making.current = null;
-      setMakingModel(false);
-      setBusy("");
-    }
-  };
   // Your photo, living: the owner's photo gets a depth map in this browser and opens the site.
   const liveInput = useRef<HTMLInputElement>(null);
   const makeLive = async (file: File) => {
@@ -476,7 +410,7 @@ export default function Maker() {
               <br />
               <em>Get a site that moves.</em>
             </h1>
-            <p className="mk-sub">AI writes every word, shoots real photographs and sets the motion. You download a finished website.</p>
+            <p className="mk-sub">We write every word, find real footage and photographs, and set the motion. You download a finished website.</p>
             <form
               className="mk-form"
               onSubmit={(e) => {
@@ -576,50 +510,9 @@ export default function Maker() {
               Your photo, living
             </button>
           )}
-          {sculptOn && (
-            <button
-              className={spec.star === MASCOT ? "on" : ""}
-              disabled={!!busy}
-              title="The AI designs a 3D mascot for this business, built and animated right in the page"
-              onClick={async () => {
-                setBusy("Sculpting a mascot");
-                const d = DIRECTIONS[spec.direction];
-                try {
-                  const res = await fetch("/api/sculpt", {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: JSON.stringify({ line: spec.query, business: spec.business, name: spec.brand.name.replace(/\*/g, ""), accent: accentFor(d, spec.seed, spec.accent), bg: d.colors.bg, ink: d.colors.ink, dark: d.mode === "dark", turn: sculptTurn.current++ }),
-                  });
-                  const data = await res.json();
-                  // The mascot goes on stage: a 3D layout keeps its own, any other becomes Stage.
-                  const now = specRef.current ?? spec;
-                  if (data?.ok && data.spec) update({ ...now, sculpt: data.spec, star: MASCOT, layout: LAYOUTS[layoutOf(now)].three ? layoutOf(now) : "stage" });
-                  else setNote(data?.error || "The sculptor could not make a mascot. Try again.");
-                } catch {
-                  setNote("The sculptor could not be reached. Try again.");
-                }
-                setBusy("");
-              }}
-            >
-              {spec.sculpt ? "New mascot" : "AI mascot"}
-            </button>
-          )}
-          <button
-            className={spec.star === PHOTO ? "on" : ""}
-            disabled={!!busy && !makingModel}
-            title={makingModel ? "Stop making the 3D model" : "Turn a photo of your product, logo or pet into a 3D model and build the page around it (free, takes a few minutes)"}
-            onClick={() => (making.current ? making.current.abort() : modelInput.current?.click())}
-          >
-            {makingModel ? "Stop" : "Photo to 3D"}
-          </button>
           {staged && castFor(spec).length > 1 && (
             <button onClick={() => set(nextStar)} title={`Put the next 3D model on stage (now: ${starOf(spec).name})`}>
               Next model
-            </button>
-          )}
-          {!staged && (
-            <button className={hasObject(spec) ? "on" : ""} onClick={() => set((s) => (hasObject(s) ? withPhotos({ ...s, media: { ...s.media, hero: { kind: "shader", preset: DIRECTIONS[s.direction].backdrop } } }) : withObject(s)))} title="Open on a turning 3D object">
-              3D
             </button>
           )}
           {videoOn && !staged && (
@@ -664,12 +557,7 @@ export default function Maker() {
               {spec.media.film ? "Next scroll film" : "Scroll film"}
             </button>
           )}
-          {!staged && hasObject(spec) && objectsFor(spec).length > 1 && (
-            <button onClick={() => set(nextObject)} title="Show the next 3D object">
-              Next object
-            </button>
-          )}
-          <button onClick={() => make(spec.query, spec.seed + 7, spec.layout, spec.template)} title="Ask the AI to write it again">
+          <button onClick={() => make(spec.query, spec.seed + 7, spec.layout, spec.template)} title="Write it again with other words">
             Rewrite
           </button>
           <span className="mk-sep" />
@@ -725,13 +613,12 @@ export default function Maker() {
             ))}
           </div>
           <input ref={liveInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) makeLive(f); e.target.value = ""; }} />
-          <input ref={modelInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) makeModel(f); e.target.value = ""; }} />
           <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putPhoto(f); e.target.value = ""; }} />
           {editing && <p className="mk-hint">Click any words to type over them. Click a photo to use your own.</p>}
         </div>
         {details && (
           <aside className="mk-edit" aria-label="Edit your site">
-            <p className="mk-note">{source === "gemini" ? "Written by the AI director." : "Written by the rules (the AI was not available)."} Put *stars* around words to set them in the accent face.</p>
+            <p className="mk-note">Put *stars* around words to set them in the accent face.</p>
             {field("Name", spec.brand.name, (v) => ({ ...spec, brand: { ...spec.brand, name: v }, quote: { ...spec.quote, name: v } }))}
             {field("Headline", spec.hero.title, (v) => ({ ...spec, hero: { ...spec.hero, title: v } }))}
             {field("Under the headline", spec.hero.sub, (v) => ({ ...spec, hero: { ...spec.hero, sub: v } }), true)}
