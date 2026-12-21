@@ -30,7 +30,8 @@ const CALM_WORDS: [number, number, number, number][] = [
   [0.33, 0.37, 0.62, 0.66],
   [0.66, 0.7, 9, 10],
 ];
-const LAG = [0, 0.012, 0.03];
+// Each line after the first enters a little later; the last scene's last line is in by .97.
+const LAG = [0, 0.012, 0.012];
 
 interface Clip {
   video: HTMLVideoElement;

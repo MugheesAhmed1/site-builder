@@ -13,4 +13,15 @@ await build({
   legalComments: "none",
   logLevel: "warning",
 });
+// The 3D studio film (three.js), fetched by the runtime only for an opening that has one.
+await build({
+  entryPoints: ["engine/runtime/studio.ts"],
+  outfile: "public/engine/studio.js",
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: ["es2020"],
+  legalComments: "none",
+  logLevel: "warning",
+});
 console.log("engine runtime built");

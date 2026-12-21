@@ -74,6 +74,11 @@ export interface SiteSpec {
   /** What to film for each scene (the build prompt's shot list): three stills, the two moves
    * between them and the words every shot ends with. The maker turns it into prompts to copy. */
   shoot?: { stills: [string, string, string]; moves: [string, string]; look: string };
+  /** The 3D studio film (runtime/studio.ts): the film's subject built in real time, for openings
+   * with no film of their own yet. Its value names the subject (a film id from lib/prompt-films.ts). */
+  studio?: string;
+  /** The person turned the 3D studio film off. */
+  studioOff?: boolean;
   /** The scroll film's three scenes (layout "film"); made from the opening's own words when unset. */
   scenes?: Scene[];
   /** The build prompt's own fonts and colours (lib/film-site.ts), over the direction's. */

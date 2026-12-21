@@ -30,6 +30,8 @@ import { backdrop, type Backdrop } from "./shader";
 // scroll position and writes a style when its value actually changed: no layout reads per frame.
 
 const html = document.documentElement;
+// Where this script came from: the 3D studio film (studio.js) sits beside it.
+const self = (document.currentScript as HTMLScriptElement | null)?.src ?? "";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const phone = innerWidth < 760;
@@ -260,6 +262,14 @@ function boot() {
   // The scroll film runs itself from the opening's progress (runtime/reel.ts).
   const film = hero && pinned && hero.classList.contains("hero-film") ? reel(hero, { reduced, phone, editing: () => html.classList.contains("editing") }) : null;
   let hpNow = 0;
+  // An opening with a 3D studio film loads it; its scenes' backdrops rest once it is up.
+  const studio = hero?.querySelector("[data-studio]");
+  if (studio && self) {
+    const s = document.createElement("script");
+    s.src = self.replace(/runtime\.js(\?.*)?$/, "studio.js");
+    s.async = true;
+    document.head.append(s);
+  }
   const beats = hero && !film ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-beat")) : [];
   const rail = hero ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-rail li")) : [];
   // The scroll film's shots: the one on screen takes clicks (a photo of your own, while editing).
@@ -477,7 +487,8 @@ function boot() {
     eased[1] += (mouse[1] - eased[1]) * k;
     const sc = Math.min(1, y / vh);
     // A backdrop under a loaded picture has nothing to show, so it rests.
-    if (!document.hidden) for (const d of drops) if (d.b.visible && !(d.cover?.isConnected && d.cover.classList.contains("ok"))) d.b.frame(now - t0, eased, sc);
+    const studioOn = !!hero?.classList.contains("studio-on");
+    if (!document.hidden) for (const d of drops) if (d.b.visible && !(d.cover?.isConnected && d.cover.classList.contains("ok")) && !(studioOn && hero!.contains(d.el))) d.b.frame(now - t0, eased, sc);
 
     if (!reduced) {
       const dx = ((eased[0] - 0.5) * -14).toFixed(2);

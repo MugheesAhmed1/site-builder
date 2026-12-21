@@ -57,6 +57,16 @@ describe("engine", () => {
     expect(new Set(shots).size).toBe(3);
   });
 
+  it("films the subject in 3D until the person adds a film of their own", () => {
+    const s = filmSite("A specialty coffee roaster in Karachi");
+    expect(s.studio).toBe("coffee");
+    expect(renderSite(s, { runtime: "/r.js" })).toContain('data-studio="coffee"');
+    // Off when the person turns it off, or once scene 1 has their own media.
+    expect(renderSite({ ...s, studioOff: true }, { runtime: "/r.js" })).not.toContain("data-studio");
+    const own = { ...s, media: { ...s.media, hero: { kind: "video" as const, src: "local:a", alt: "cup" } } };
+    expect(renderSite(own, { runtime: "/r.js" })).not.toContain("data-studio");
+  });
+
   it("plays the person's own files: kept in the browser until the download names them", () => {
     const base = filmSite("A boutique hotel by the sea in Cape Town");
     const video = { kind: "video" as const, src: "local:v1", alt: "Sea" };

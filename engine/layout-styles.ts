@@ -42,6 +42,11 @@ export const LAYOUT_CSS = String.raw`
 /* Run by the runtime (runtime/reel.ts): the clips drawn frame by frame on a canvas, words revealed with lift and blur */
 .fm-reel{position:absolute;inset:0;z-index:1;width:100%;height:100%;visibility:hidden;pointer-events:none}
 .reel .fm-s1,.reel .fm-s2{opacity:0}
+/* The 3D studio film (runtime/studio.ts): under the scenes' own media; their backdrops step aside once it draws */
+.fm-studio{position:absolute;inset:0}
+.fm-studio canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1s var(--ease)}
+.studio-on .fm-studio canvas{opacity:1}
+.studio-on .fm-shot:not(:has(img,video,iframe)){visibility:hidden}
 .reel .ch-beat{opacity:1;translate:none;filter:none;transition:none;visibility:hidden;pointer-events:none}
 .reel .ch-beat.on{visibility:visible}
 .reel .ch-beat.live{pointer-events:auto}

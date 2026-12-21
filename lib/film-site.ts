@@ -49,6 +49,8 @@ export function filmSite(idea: string, turn = 0): SiteSpec {
     ...s,
     layout: "film",
     scenes,
+    // Until the person adds a film of their own, the subject is built and filmed in 3D.
+    studio: p.film.id,
     theme: themeOf(p),
     // What to film for each scene, from the prompt's own shot list, for the maker's "copy prompt".
     shoot: { stills: p.film.scenes, moves: p.film.moves, look: stillLook(p.backdropWord, p.bg) },
