@@ -172,3 +172,10 @@
 .mk-row button:hover,.mk-media details button:hover,.mk-btn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}
 .mk-media summary{font-size:12.5px;color:var(--mk-muted);cursor:pointer;padding:4px 0}
 .mk-prompt{font-size:12px;line-height:1.55;color:var(--mk-ink);opacity:.85;background:rgba(255,255,255,.04);border:1px solid var(--mk-line);border-radius:9px;padding:9px 10px;margin:6px 0 8px;user-select:all}
+.mk-job{position:fixed;left:50%;top:66px;translate:-50% 0;z-index:30;display:flex;align-items:center;gap:12px;max-width:min(760px,calc(100vw - 24px));padding:9px 10px 9px 16px;border-radius:12px;background:rgba(18,18,22,.92);border:1px solid var(--mk-line);backdrop-filter:blur(12px);font-size:13px;color:var(--mk-ink);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.mk-job span{flex:1;min-width:0}
+.mk-job i{flex:0 0 120px;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.mk-job i b{display:block;height:100%;background:var(--mk-ink);transition:width .6s var(--mk-ease)}
+.mk-job button,.mk-job a{font:inherit;font-size:12.5px;color:var(--mk-ink);background:rgba(255,255,255,.08);border:1px solid var(--mk-line);border-radius:8px;padding:5px 10px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.mk-job.err{border-color:rgba(255,140,120,.45)}
+.mk-media .mk-note a{color:inherit}

@@ -8,6 +8,7 @@ How the prompt writer works is in [docs/PROMPT-RULES.md](docs/PROMPT-RULES.md); 
 
 - `/`: the prompt writer (`components/prompts/Prompts.tsx`): a few lines in, a full build prompt out, written by our own rules. **Build it free**, **Open in Claude**, and **Build with Claude** when a key is set.
 - `/create`: the editor (`components/engine/Maker.tsx`) for the site our builder made from the prompt (`/create?film=<idea>&turn=<n>`): words in place, each film scene, sections added, removed and reordered, your own video, photo or 3D scene for each scene (with prompts to make them in Open Higgsfield AI or Claude chat), phone view, download.
+- `/local`: setup and a live check for **Build with my computer**: a local model (Ollama, LM Studio) writes the words, ComfyUI (Z-Image Turbo, Wan 2.2) paints each scene and films the moves between them, all on your own machine.
 - `/prompts`: sends you to `/`.
 
 ## Run it
