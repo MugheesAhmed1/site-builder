@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { limited } from "@/lib/limit";
-import { MAX_IDEA, nearestPrompts } from "@/lib/prompt-writer";
+import { MAX_IDEA } from "@/lib/prompt-writer";
 import { filmPrompt } from "@/lib/prompt-film-writer";
 
-// POST { idea, turn? } -> { ok, prompt, source: "rules", like: [{ id, title }] }
+// POST { idea, turn? } -> { ok, prompt, source: "rules" }
 // The prompt writer: our own rules (lib/prompt-film-writer.ts) expand a few lines into a complete
 // scroll-film build prompt. No AI service is called. `turn` gives another take on the same idea.
 
@@ -22,6 +22,5 @@ export async function POST(req: Request) {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
   if (limited("prompt:" + ip)) return NextResponse.json({ ok: false, error: "Too many at once. Try again in a minute." }, { status: 429 });
   const turn = Math.max(0, Math.min(99, Math.floor(Number(body.turn) || 0)));
-  const like = nearestPrompts(idea, 3).map((p) => ({ id: p.id, title: p.title }));
-  return NextResponse.json({ ok: true, prompt: filmPrompt(idea, turn), source: "rules", like });
+  return NextResponse.json({ ok: true, prompt: filmPrompt(idea, turn), source: "rules" });
 }

@@ -2,30 +2,24 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { briefFromLine, withDirection } from "@/engine/brief";
-import { DIRECTIONS, DIRECTION_IDS } from "@/engine/directions";
+import { DIRECTIONS } from "@/engine/directions";
 import { buildZip } from "@/engine/export";
-import { footageWords, hasPhotos, withPhotos, withoutPhotos } from "@/engine/media";
-import { LAYOUTS, LAYOUT_IDS, SECTION_NAMES, flatLayoutFor, type LayoutId, type SectionId } from "@/engine/layouts";
-import { MADE, castFor, isCharacter, nextStar, starOf } from "@/engine/cast";
-import { livingFor, livingOf, nextLiving } from "@/engine/living";
-import { getModel, putModel } from "@/lib/model-store";
-import { applyTemplate, promptOf, templateOf } from "@/lib/prompt-templates";
+import { footageWords, withPhotos } from "@/engine/media";
+import { SECTION_NAMES, type SectionId } from "@/engine/layouts";
 import { filmSite } from "@/lib/film-site";
-import { makeLiving } from "@/lib/living-maker";
-import { layoutOf, renderSite, sectionsOf } from "@/engine/render";
+import { renderSite, sectionsOf } from "@/engine/render";
 import { scenesOf } from "@/engine/openings";
 import { backdrop } from "@/engine/runtime/shader";
-import type { DirectionId, Media, SiteSpec } from "@/engine/types";
-import { LayoutIcon } from "./LayoutIcon";
+import type { Media, SiteSpec } from "@/engine/types";
 import "./maker.css";
 
-// /create: one line in, a finished site out. Our own rules writer (engine/brief.ts) writes every
-// word and picks the art direction, real footage and photographs are found for the business, and
-// the engine renders the page the person downloads. Everything after the first line is optional.
+// /create: the editor for the site our own builder made from a build prompt (lib/film-site.ts).
+// It arrives as ?film=<idea>&turn=<n> from the home page's prompt writer; the site is kept in this
+// browser. Every edit changes the site spec, so the design stays whole: words in place, each film
+// scene, sections added, removed and reordered, your own photos, the opening's footage. The engine
+// renders the same page for the preview and the download.
 
-const EXAMPLES = ["A dentist clinic in Islamabad", "An AI startup that reads contracts", "A fire-cooked restaurant in Lahore", "Portfolio for a motion designer", "A boutique hotel by the sea", "A boxing gym in Karachi"];
-const STEPS = ["Reading your idea", "Writing every word", "Choosing the art direction", "Finding the footage", "Setting the motion"];
+const STEPS = ["Reading your prompt", "Setting its fonts and colours", "Finding the footage", "Setting the motion"];
 const KEY = "engine:site:v1";
 
 type Phase = "idle" | "working" | "ready";
@@ -143,13 +137,11 @@ export default function Maker() {
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [editing, setEditing] = useState(false);
   const [details, setDetails] = useState(false);
-  const [layouts, setLayouts] = useState(false);
   const [busy, setBusy] = useState("");
   const [origin, setOrigin] = useState("");
   // Whether stock video is switched on (a PEXELS_API_KEY on the server), and which clip is showing.
   const [videoOn, setVideoOn] = useState(false);
   const videoPick = useRef(0);
-  const filmPick = useRef(1);
   const videoOnRef = useRef(false);
   // Asked once; make() waits for the answer, so a line sent from the home page still gets footage.
   const videoStatus = useRef<Promise<boolean> | null>(null);
@@ -177,16 +169,7 @@ export default function Maker() {
 
   useEffect(() => {
     setOrigin(location.origin);
-    // A template picked in the prompt library (/prompts) arrives as ?template=
-    const tid = new URLSearchParams(location.search).get("template");
-    const tpl = tid ? templateOf(tid) : undefined;
-    if (tid && tpl) {
-      history.replaceState(null, "", "/create");
-      setLine(promptOf(tid)?.brand ?? tpl.line);
-      make(tpl.line, 0, undefined, tid);
-      return;
-    }
-    // A build prompt from /prompts arrives as ?film= (and ?turn=): our own builder makes its site.
+    // A build prompt from the home page arrives as ?film= (and ?turn=): our own builder makes its site.
     const film = new URLSearchParams(location.search).get("film");
     if (film && film.trim().length >= 3) {
       const turn = Number(new URLSearchParams(location.search).get("turn")) || 0;
@@ -200,7 +183,7 @@ export default function Maker() {
     if (q && q.trim().length >= 3) {
       history.replaceState(null, "", "/create");
       setLine(q);
-      make(q);
+      makeFilm(q);
       return;
     }
     try {
@@ -208,6 +191,8 @@ export default function Maker() {
       if (saved) {
         const s = JSON.parse(saved) as SiteSpec;
         if (s && s.v === 2) {
+          // Sites saved before the scroll film was the only opening keep their words and open on it.
+          if (s.layout !== "film") Object.assign(s, { layout: "film", sections: undefined });
           setSpec(s);
           setLine(s.query);
           setPhase("ready");
@@ -217,43 +202,16 @@ export default function Maker() {
               if (!on) return;
               let n: SiteSpec = { ...s, footage: true };
               if (n.media.hero.kind !== "video") n = (await withVideo(n)) ?? n;
-              if (!n.media.film) n = await withFilm(n);
+              n = await withScenes(n);
               setSpec(n);
               save(n);
             });
         }
-      }
+      } else location.replace("/");
     } catch {
-      /* nothing saved */
+      location.replace("/");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const make = useCallback(async (text: string, seed = 0, keepLayout?: LayoutId, template?: string) => {
-    const q = text.trim();
-    if (q.length < 3) return;
-    setPhase("working");
-    setStep(0);
-    setEditing(false);
-    scrollY.current = 0;
-    const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 1100);
-    let next = briefFromLine(q, seed);
-    // A prompt-library template keeps its brand, opening words, look, layout and footage.
-    if (template) next = applyTemplate(next, template);
-    if (keepLayout) next = { ...next, layout: keepLayout };
-    next = withPhotos(next);
-    // Video first: every site opens on real footage when video is switched on, else on a photograph.
-    const on = await footageOn();
-    const clip = on ? await withVideo(next) : null;
-    if (clip) next = clip;
-    // Every site gets a scroll film when footage is available.
-    if (on) next = { ...(await withFilm(next)), footage: true };
-    await new Promise((r) => setTimeout(r, 900));
-    clearInterval(timer);
-    setStep(STEPS.length);
-    setSpec(next);
-    save(next);
-    setPhase("ready");
   }, []);
 
   /** Our own builder: the build prompt's plan for an idea (lib/film-site.ts) as an editable site,
@@ -307,7 +265,6 @@ export default function Maker() {
   const [liveId, setLiveId] = useState(0);
   const liveRef = useRef(0);
   const lookOf = useRef(new Map<number, string>());
-  const layoutOfBuf = useRef(new Map<number, string>());
   const bufId = useRef(0);
   const frames = useRef(new Map<number, HTMLIFrameElement>());
   const liveWin = () => frames.current.get(liveRef.current)?.contentWindow ?? null;
@@ -315,7 +272,6 @@ export default function Maker() {
     if (!frameHtml) return;
     const id = ++bufId.current;
     lookOf.current.set(id, specRef.current?.direction ?? "");
-    layoutOfBuf.current.set(id, specRef.current ? layoutOf(specRef.current) : "");
     setBufs((b) => [...b.filter((x) => x.id === liveRef.current), { id, html: frameHtml }]);
   }, [frameHtml]);
   const promote = useRef((id: number) => {
@@ -327,31 +283,6 @@ export default function Maker() {
   const scrollY = useRef(0);
   const photoSlot = useRef("");
   const fileInput = useRef<HTMLInputElement>(null);
-  // Your photo, living: the owner's photo gets a depth map in this browser and opens the site.
-  const liveInput = useRef<HTMLInputElement>(null);
-  const makeLive = async (file: File) => {
-    if (!file.type.startsWith("image/") || busy) return;
-    setBusy("Making it living");
-    holdNote.current = true;
-    try {
-      const made = await makeLiving(file, (st) => setNote(st));
-      const id = `living-${Date.now().toString(36)}`;
-      const now = Date.now();
-      await putModel({ id, bytes: await made.photo.arrayBuffer(), name: file.name, credit: "", made: now });
-      await putModel({ id: id + "-depth", bytes: await made.depth.arrayBuffer(), name: file.name, credit: "", made: now });
-      const s = specRef.current;
-      const alt = (s?.brand.name ?? "Our place").replace(/\*/g, "");
-      if (s) update({ ...s, layout: "living", media: { ...s.media, hero: { kind: "living", src: MADE + id, depth: MADE + id + "-depth", alt, focus: made.focus, tint: made.tint } } });
-      holdNote.current = false;
-      setNote("Your photo is living: scroll the opening to move through it.");
-    } catch (e) {
-      holdNote.current = false;
-      setNote((e as Error).message ? `Could not make it living: ${(e as Error).message}` : "Could not make it living. Try again.");
-    } finally {
-      holdNote.current = false;
-      setBusy("");
-    }
-  };
   const specRef = useRef(spec);
   specRef.current = spec;
   const editingRef = useRef(editing);
@@ -368,20 +299,12 @@ export default function Maker() {
       if (m.type === "engine-ready") {
         const first = liveRef.current === 0;
         const newLook = lookOf.current.get(id) !== lookOf.current.get(liveRef.current);
-        // Another layout is another page: it starts at the top and plays its opening.
-        const newLayout = !first && layoutOfBuf.current.get(id) !== layoutOfBuf.current.get(liveRef.current);
-        if (newLayout) scrollY.current = 0;
-        win.postMessage({ type: "engine-scroll", y: scrollY.current, instant: !first && !newLayout && !(newLook && scrollY.current < 40) }, "*");
+        win.postMessage({ type: "engine-scroll", y: scrollY.current, instant: !first && !(newLook && scrollY.current < 40) }, "*");
         if (editingRef.current) win.postMessage({ type: "engine-edit", on: true }, "*");
         // In case the page never says it has painted.
         setTimeout(() => promote.current(id), 1400);
       }
       if (m.type === "engine-painted") promote.current(id);
-      // A model made from the owner's photo: the sandboxed preview asks for its bytes.
-      if (m.type === "engine-need-model" && typeof m.id === "string") {
-        const want = m.id;
-        getModel(want).then((got) => win.postMessage({ type: "engine-model", id: want, bytes: got?.bytes.slice(0) }, "*"));
-      }
       if (id !== liveRef.current) return;
       if (m.type === "engine-at") scrollY.current = m.y ?? 0;
       if (m.type === "engine-text" && m.key && typeof m.value === "string" && specRef.current) {
@@ -439,45 +362,13 @@ export default function Maker() {
           <Link href="/" className="mk-logo">
             <span className="mk-mark">S</span>Site Builder
           </Link>
-          <Link href="/prompts" className="mk-link">
-            Prompts and templates
+          <Link href="/" className="mk-link">
+            Write a prompt
           </Link>
         </header>
-        {phase === "idle" ? (
-          <main className="mk-hero">
-            <p className="mk-pill">
-              <span /> Free · No account · Your files to keep
-            </p>
-            <h1>
-              Say it in one line.
-              <br />
-              <em>Get a site that moves.</em>
-            </h1>
-            <p className="mk-sub">We write every word, find real footage and photographs, and set the motion. You download a finished website.</p>
-            <form
-              className="mk-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                make(line);
-              }}
-            >
-              <input autoFocus value={line} onChange={(e) => setLine(e.target.value)} placeholder="A dentist clinic in Islamabad" aria-label="What is your website for?" maxLength={400} />
-              <button type="submit" disabled={line.trim().length < 3}>
-                Make my site <span>→</span>
-              </button>
-            </form>
-            <div className="mk-examples">
-              {EXAMPLES.map((x) => (
-                <button key={x} type="button" onClick={() => { setLine(x); make(x); }}>
-                  {x}
-                </button>
-              ))}
-            </div>
-          </main>
-        ) : (
           <main className="mk-hero mk-working" aria-live="polite">
             <h1>
-              Making <em>{line}</em>
+              {phase === "working" ? "Building" : "Opening"} <em>{line || "your site"}</em>
             </h1>
             <ol className="mk-steps">
               {STEPS.map((s, i) => (
@@ -488,15 +379,11 @@ export default function Maker() {
               ))}
             </ol>
           </main>
-        )}
       </div>
     );
   }
 
   const set = (path: (s: SiteSpec) => SiteSpec) => update(path(spec));
-  // A 3D layout builds the page around one model, so the opening's own media buttons step aside.
-  const staged = !!LAYOUTS[layoutOf(spec)].three;
-  const living = layoutOf(spec) === "living";
   const field = (label: string, value: string, put: (v: string) => SiteSpec, long = false) => (
     <label className="mk-field">
       <span>{label}</span>
@@ -507,62 +394,16 @@ export default function Maker() {
   return (
     <div className="mk mk-ready">
       <header className="mk-bar">
-        <button className="mk-logo" onClick={() => { setPhase("idle"); setSpec(null); save(null); }} title="Start a new site">
+        <button className="mk-logo" onClick={() => { save(null); location.assign("/"); }} title="Start a new site from a new prompt">
           <span className="mk-mark">S</span>
           <span className="mk-hide-sm">New site</span>
         </button>
-        <div className="mk-dirs" role="radiogroup" aria-label="Art direction">
-          {DIRECTION_IDS.map((id) => (
-            <button key={id} role="radio" aria-checked={spec.direction === id} className={spec.direction === id ? "on" : ""} onClick={() => set((s) => { const n = withDirection(s, id as DirectionId); return hasPhotos(s) ? withPhotos(n) : n; })} title={DIRECTIONS[id].note}>
-              <i style={{ background: DIRECTIONS[id].colors.accents[0], boxShadow: `inset 0 0 0 3px ${DIRECTIONS[id].colors.bg}` }} />
-              {DIRECTIONS[id].name}
-            </button>
-          ))}
-        </div>
         <div className="mk-tools">
-          <button className={`mk-keep${layouts ? " on" : ""}`} onClick={() => setLayouts(!layouts)} aria-expanded={layouts} aria-controls="mk-layouts">
-            Layout
-          </button>
-          <button onClick={() => set((s) => { const n = { ...s, seed: s.seed + 1, accent: undefined }; return hasPhotos(s) ? withPhotos(n) : n; })} title="New accent colour and photographs">
-            Remix
-          </button>
-          <button onClick={() => set((s) => (hasPhotos(s) ? withoutPhotos(s) : withPhotos(s)))} title="Photographs or light only">
-            {hasPhotos(spec) ? "Light only" : "Photos"}
-          </button>
-          <button
-            className={staged ? "on" : ""}
-            onClick={() => set((s) => ({ ...s, layout: LAYOUTS[layoutOf(s)].three ? flatLayoutFor(s.business, s.kind, s.seed) : isCharacter(starOf(s)) ? "stage" : "orbit" }))}
-            title="Build the whole page around one 3D character or object"
-          >
-            3D site
-          </button>
-          <button
-            className={living ? "on" : ""}
-            onClick={() => set((s) => ({ ...s, layout: layoutOf(s) === "living" ? flatLayoutFor(s.business, s.kind, s.seed, "living") : "living" }))}
-            title="Open on a real photo turned 3D: the camera glides into it as the page scrolls"
-          >
-            Living photo
-          </button>
-          {living && livingFor(spec).length > 1 && (
-            <button onClick={() => set(nextLiving)} title={`Show the next living photo (now: ${livingOf(spec).name})`}>
-              Next photo
-            </button>
-          )}
-          {living && (
-            <button disabled={!!busy} onClick={() => liveInput.current?.click()} title="Turn your own photo (your place, your view, your pet) into a living photo, free, in this browser">
-              Your photo, living
-            </button>
-          )}
-          {staged && castFor(spec).length > 1 && (
-            <button onClick={() => set(nextStar)} title={`Put the next 3D model on stage (now: ${starOf(spec).name})`}>
-              Next model
-            </button>
-          )}
-          {videoOn && !staged && (
+          {videoOn && (
             <button
               className={spec.media.hero.kind === "video" ? "on" : ""}
               disabled={busy === "video"}
-              title="Open on real video footage"
+              title="Another clip for the film's first scene"
               onClick={async () => {
                 if (spec.media.hero.kind === "video") {
                   videoPick.current += 1;
@@ -576,31 +417,7 @@ export default function Maker() {
               {spec.media.hero.kind === "video" ? "Next video" : "Video"}
             </button>
           )}
-          {videoOn && (
-            <button
-              className={spec.media.film ? "on" : ""}
-              disabled={busy === "film"}
-              title="A section where the video plays as you scroll"
-              onClick={async () => {
-                if (spec.media.film) {
-                  filmPick.current += 1;
-                  setBusy("film");
-                  const n = await withFilm(spec, filmPick.current);
-                  setBusy("");
-                  set(() => n);
-                } else {
-                  filmPick.current = 1;
-                  setBusy("film");
-                  const n = await withFilm(spec, 1);
-                  setBusy("");
-                  set(() => n);
-                }
-              }}
-            >
-              {spec.media.film ? "Next scroll film" : "Scroll film"}
-            </button>
-          )}
-          <button onClick={() => (spec.theme ? makeFilm(spec.query, spec.seed + 1) : make(spec.query, spec.seed + 7, spec.layout, spec.template))} title="Write it again with other words">
+          <button onClick={() => makeFilm(spec.query, spec.seed + 1)} title="Another take on the same prompt: other words, fonts and footage">
             Rewrite
           </button>
           <span className="mk-sep" />
@@ -623,19 +440,6 @@ export default function Maker() {
           {note}
         </p>
       )}
-      {layouts && (
-        <div className="mk-layouts" id="mk-layouts" role="radiogroup" aria-label="Page layout">
-          {LAYOUT_IDS.map((id) => {
-            const on = layoutOf(spec) === id;
-            return (
-              <button key={id} role="radio" aria-checked={on} className={on ? "on" : ""} onClick={() => set((s) => ({ ...s, layout: id, sections: undefined }))} title={LAYOUTS[id].note}>
-                <LayoutIcon id={id} />
-                <span>{LAYOUTS[id].name}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
       <div className="mk-body">
         <div className={`mk-frame ${device}`}>
           <div className="mk-screen">
@@ -655,7 +459,6 @@ export default function Maker() {
               />
             ))}
           </div>
-          <input ref={liveInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) makeLive(f); e.target.value = ""; }} />
           <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putPhoto(f); e.target.value = ""; }} />
           {editing && <p className="mk-hint">Click any words to type over them. Click a photo to use your own.</p>}
         </div>
@@ -686,12 +489,16 @@ export default function Maker() {
                 aria-label="Add a section"
                 onChange={(e) => {
                   const id = e.target.value as SectionId;
-                  if (id) update({ ...spec, sections: [...sectionsOf(spec), id] });
+                  if (!id) return;
+                  const sections = [...sectionsOf(spec), id];
+                  // The scroll clip needs a second video: find one when it is first added.
+                  if (id === "film" && spec.media.film?.kind !== "video" && videoOn) withFilm(spec).then((n) => update({ ...n, sections }));
+                  else update({ ...spec, sections });
                 }}
               >
                 <option value="">+ Add a section</option>
                 {(Object.keys(SECTION_NAMES) as SectionId[])
-                  .filter((id) => !sectionsOf(spec).includes(id) && (id !== "finale" || staged))
+                  .filter((id) => !sectionsOf(spec).includes(id))
                   .map((id) => (
                     <option key={id} value={id}>
                       {SECTION_NAMES[id]}
@@ -705,8 +512,7 @@ export default function Maker() {
             {field("Headline", spec.hero.title, (v) => ({ ...spec, hero: { ...spec.hero, title: v } }))}
             {field("Under the headline", spec.hero.sub, (v) => ({ ...spec, hero: { ...spec.hero, sub: v } }), true)}
             {field("Main button", spec.hero.cta, (v) => ({ ...spec, hero: { ...spec.hero, cta: v }, cta: { ...spec.cta, button: v }, nav: { ...spec.nav, cta: v } }))}
-            {layoutOf(spec) === "film" &&
-              scenesOf(spec).slice(1).map((sc, j) => {
+            {scenesOf(spec).slice(1).map((sc, j) => {
                 const i = j + 1;
                 const put = (part: "name" | "title" | "sub" | "price", v: string) => {
                   const scenes = scenesOf(spec).map((x) => ({ ...x }));

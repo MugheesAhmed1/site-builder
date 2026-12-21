@@ -48,19 +48,6 @@ export function media(m: Media | undefined, c: Ctx, cls = "media", fallback: Bac
     `<canvas data-backdrop="${preset}" data-colors="${[d.glow[0], d.glow[1], accent].join(",")}"${standby ? " data-standby" : ""} aria-hidden="true"></canvas>`;
   if (m?.kind === "image")
     return `<div class="${cls}"${at}>${canvas(true)}<img src="${srcOf(o, m.src)}" alt="${esc(m.alt)}" decoding="async" data-drift onload="this.classList.add('ok')" onerror="this.remove()"></div>`;
-  // A living photo: the photo shows at once; the runtime draws it again in WebGL over the top, with
-  // a camera that moves through it (engine/runtime/living.ts).
-  if (m?.kind === "living") {
-    const [fx, fy] = m.focus ?? [0.5, 0.5];
-    // A photo made in the builder's browser ("made:<id>") gets its address from the runtime.
-    const made = m.src.startsWith("made:");
-    return `<div class="${cls} living"${at} data-living data-src="${srcOf(o, m.src)}" data-depth="${srcOf(o, m.depth)}" data-focus="${fx},${fy}"${m.tint ? ` data-tint="${esc(m.tint)}"` : ""}>${canvas(true)}<img${made ? "" : ` src="${srcOf(o, m.src)}"`} alt="${esc(m.alt)}" crossorigin="anonymous" decoding="async" style="object-position:${Math.round(fx * 100)}% ${Math.round(fy * 100)}%" onload="this.classList.add('ok')" onerror="this.remove()"><canvas class="lv" aria-hidden="true"></canvas></div>`;
-  }
-  // A 3D object turns over the backdrop; model.js draws it. "center" and "poster" frames keep it off the headline.
-  if (m?.kind === "model") {
-    const frame = d.hero === "center" || d.hero === "poster" ? d.hero : "box";
-    return `<div class="${cls} has-model">${canvas(false)}<canvas class="model" data-model="${srcOf(o, m.src)}" data-frame="${frame}" role="img" aria-label="${esc(m.alt)}"></canvas></div>`;
-  }
   if (m?.kind === "video")
     return `<div class="${cls}"${at}>${canvas(true)}<video src="${srcOf(o, m.src)}"${m.poster ? ` poster="${srcOf(o, m.poster)}"` : ""} autoplay muted loop playsinline aria-label="${esc(m.alt)}" onloadeddata="this.classList.add('ok')" onerror="this.remove()"></video></div>`;
   return `<div class="${cls}"${at}>${canvas(false)}</div>`;

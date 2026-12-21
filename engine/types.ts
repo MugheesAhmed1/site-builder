@@ -16,12 +16,7 @@ export type BackdropId = "silk" | "aurora" | "mesh" | "rays" | "grid" | "liquid"
 export type Media =
   | { kind: "shader"; preset: BackdropId }
   | { kind: "image"; src: string; alt: string; credit?: string; creditUrl?: string }
-  | { kind: "video"; src: string; poster?: string; alt: string; credit?: string; creditUrl?: string }
-  /** A living photo: a real photo and its depth map (white is near), which the runtime draws in
-   * WebGL so the camera moves through it (engine/runtime/living.ts). focus is the subject's place. */
-  | { kind: "living"; src: string; depth: string; alt: string; focus?: [number, number]; tint?: string; credit?: string; creditUrl?: string }
-  /** A 3D object (a GLB from public/assets/3d) turning over a light backdrop. */
-  | { kind: "model"; id: string; src: string; alt: string; credit?: string; creditUrl?: string };
+  | { kind: "video"; src: string; poster?: string; alt: string; credit?: string; creditUrl?: string };
 
 export interface Stat {
   value: string; // "12", "4.9", "98%": numbers count up, anything else shows as written
@@ -75,13 +70,7 @@ export interface SiteSpec {
   layout?: LayoutId;
   /** The sections after the opening, in order, when the person has changed them; the layout's own when unset. */
   sections?: SectionId[];
-  /** The 3D model the 3D layouts are built around (engine/cast.ts); one that suits the business when unset. */
-  star?: string;
-  /** The living photo the Living layout opens on (engine/living.ts); one that suits the line when unset. */
-  living?: string;
-  /** The prompt-library template the site was started from (lib/prompt-templates.ts). */
-  template?: string;
-  /** Footage searches a template chose for its opening, tried before the business's own. */
+  /** Footage searches the build prompt chose for its three scenes, tried before the business's own. */
   clips?: string[];
   /** The scroll film's three scenes (layout "film"); made from the opening's own words when unset. */
   scenes?: Scene[];

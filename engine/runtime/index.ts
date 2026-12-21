@@ -1,6 +1,5 @@
 import Lenis from "lenis";
 import { films, type Film } from "./film";
-import { livings, type Living } from "./living";
 import { backdrop, type Backdrop } from "./shader";
 
 // The motion runtime every generated site ships with (public/engine/runtime.js, built by
@@ -21,8 +20,6 @@ import { backdrop, type Backdrop } from "./shader";
 //   data-pin      a pinned scene: sets --p and switches its steps
 //   data-hscroll  a pinned row that slides sideways: sets --p
 //   data-backdrop a WebGL backdrop (shader.ts)
-//   data-model    a 3D object; loads model.js (three.js) beside this file
-//   data-living   a real photo with a depth map: the camera moves through it (living.ts)
 //   data-vfilm    a pinned clip that plays by itself; the scroll moves its words and camera (film.ts)
 //   .marquee      runs on its own and speeds up (and turns round) with the scroll
 // With reduced motion everything shows at once and nothing moves.
@@ -32,8 +29,6 @@ import { backdrop, type Backdrop } from "./shader";
 // scroll position and writes a style when its value actually changed: no layout reads per frame.
 
 const html = document.documentElement;
-// model.js (three.js and the 3D object) sits next to this file and loads only when needed.
-const here = (document.currentScript as HTMLScriptElement | null)?.src ?? "";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const phone = innerWidth < 760;
@@ -41,8 +36,6 @@ const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 /** Frame-rate independent easing: the share of the gap to close this frame. */
 const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
-/** Shared with model.js, which turns the 3D object as the opening scrolls away. */
-const shared = ((window as unknown as { __engine?: { hp: number } }).__engine ??= { hp: 0 });
 
 /** Writes a style property only when its text changed. */
 const last = new WeakMap<HTMLElement, Record<string, string>>();
@@ -239,16 +232,6 @@ function boot() {
 
   // Scroll films (film.ts)
   const reels: Film[] = films();
-  // Living photos (living.ts)
-  const lives: Living[] = livings(phone);
-
-  // A 3D object in the opening: fetch three.js only now.
-  if (document.querySelector("canvas[data-model]") && here) {
-    const sc = document.createElement("script");
-    sc.src = here.replace(/runtime\.js(\?.*)?$/, "model.js");
-    sc.async = true;
-    document.body.appendChild(sc);
-  }
 
   // Marquees run in the loop: a steady drift that speeds up with the scroll and follows its
   // direction, the words leaning slightly into the motion.
@@ -354,7 +337,6 @@ function boot() {
     if (foot) Object.assign(footBox, box(foot));
     for (const m of marquees) m.half = m.track.scrollWidth / 2;
     for (const f of reels) f.measure(y);
-    for (const l of lives) l.measure(y);
     dirty = true;
   };
   measure();
@@ -380,7 +362,6 @@ function boot() {
     if (hero) {
       // A pinned opening plays while it holds the screen; any other, as it scrolls away.
       const hp = pinned ? clamp(y / Math.max(1, heroH - vh)) : clamp(y / (heroH * 0.9));
-      shared.hp = hp;
       put(hero, "--hp", hp.toFixed(4));
       if (pinned) put(hero, "--he", (hp < 0.5 ? 4 * hp ** 3 : 1 - (-2 * hp + 2) ** 3 / 2).toFixed(4));
       if (!html.classList.contains("editing"))
@@ -469,7 +450,6 @@ function boot() {
     eased[0] += (mouse[0] - eased[0]) * k;
     eased[1] += (mouse[1] - eased[1]) * k;
     const sc = Math.min(1, y / vh);
-    for (const l of lives) l.frame(y, vh, dt, eased, shared.hp);
     // A backdrop under a loaded picture has nothing to show, so it rests.
     if (!document.hidden) for (const d of drops) if (d.b.visible && !(d.cover?.isConnected && d.cover.classList.contains("ok"))) d.b.frame(now - t0, eased, sc);
 
