@@ -1,10 +1,11 @@
 import type { Scene, SiteSpec, Theme } from "@/engine/types";
-import { filmPlan, type FilmPlan } from "./prompt-film-writer";
+import { filmPlan, stillLook, type FilmPlan } from "./prompt-film-writer";
 
 // Our own builder (no AI service, no cost): the same plan that writes the build prompt
 // (lib/prompt-film-writer.ts) becomes an editable site. It opens on the "film" layout, three held
 // scenes with the prompt's headlines, sentences, numbers and price, set in the prompt's fonts and
-// colour tokens. The footage comes from the prompt's own stock searches (the maker fetches it).
+// colour tokens. The site fetches no media: each scene says what to film, and the person adds
+// their own clip, photo or 3D scene to it in the maker (made in Open Higgsfield AI, Claude or anywhere).
 // Every word, scene, photo, look and section stays editable in the maker, because the result is a
 // site spec, not a page of code: a change edits the design's parts and the design stays whole.
 
@@ -49,8 +50,8 @@ export function filmSite(idea: string, turn = 0): SiteSpec {
     layout: "film",
     scenes,
     theme: themeOf(p),
-    // The prompt's own stock searches, tried before the business's: scene 1, scene 2, scene 3.
-    clips: [p.film.stock[0], p.film.stock[1], p.film.stock[0]],
+    // What to film for each scene, from the prompt's own shot list, for the maker's "copy prompt".
+    shoot: { stills: p.film.scenes, moves: p.film.moves, look: stillLook(p.backdropWord, p.bg) },
     nav: { links: p.navLinks, cta: p.ctaNav },
     hero: { ...s.hero, title: said[0], sub: sentence(s.hero.sub), stats: p.stats.map(([value, label]) => ({ value, label })) },
   };

@@ -37,7 +37,7 @@ describe("scroll film", () => {
 
   it("ships the clip looped and muted, with no playhead tied to the scroll", () => {
     const s = { ...briefFromLine("Hearth Kitchen, a restaurant in Lahore"), sections: ["film" as const] };
-    s.media.film = { kind: "video", src: "/clip.mp4", alt: "x", credit: "Video: Test on Pixabay", creditUrl: "#" };
+    s.media.film = { kind: "video", src: "/clip.mp4", alt: "x" };
     const html = renderSite(s, { runtime: "/r.js" });
     expect(html).toMatch(/<video data-film="[^"]+" muted loop playsinline/);
   });

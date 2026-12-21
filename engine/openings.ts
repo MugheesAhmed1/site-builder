@@ -1,5 +1,5 @@
-import { actions, credit, esc, isNum, k, media, plain, rich, type Ctx } from "./kit";
-import type { Media, Scene, SiteSpec } from "./types";
+import { actions, esc, isNum, k, media, plain, rich, type Ctx } from "./kit";
+import type { BackdropId, Media, Scene, SiteSpec } from "./types";
 
 // The opening: the scroll film the build prompt describes (lib/prompt-film-writer.ts). It is pinned
 // (data-pinned): the runtime sets --hp from 0 to 1 while it holds the screen, switches the scene
@@ -24,12 +24,20 @@ export function scenesOf(s: SiteSpec): Scene[] {
 }
 
 /** The film's shot for each scene: the opening's own for the first; for the others their own, else
- * the film clip and a photo. */
-export function shotsOf(s: SiteSpec): Media[] {
+ * the scroll clip or a picture the person added, else the opening's own media, which then plays
+ * through the whole film (one shot, not three copies). With nothing added, each scene gets its own
+ * light backdrop in the page's colours, so the film still moves on. */
+export function shotsOf(s: SiteSpec): (Media | undefined)[] {
   const own = [null, ...(s.media.scenes ?? []).slice(1)];
-  const moving = (m?: Media) => (m && m.kind !== "shader" ? m : undefined);
-  const fall = [s.media.hero, moving(s.media.film) ?? moving(s.media.feature) ?? s.media.hero, moving(s.media.gallery[0]) ?? moving(s.media.feature) ?? s.media.hero];
+  const real = (m?: Media | null) => (m && m.kind !== "shader" ? m : undefined);
+  const fall = [s.media.hero, real(s.media.film) ?? real(s.media.feature) ?? real(s.media.hero), real(s.media.gallery[0]) ?? real(s.media.feature) ?? real(s.media.hero)];
   return fall.map((m, i) => own[i] ?? m);
+}
+
+/** A different backdrop for each scene that has no media of its own. */
+function sceneBackdrops(first: BackdropId): BackdropId[] {
+  const rest = (["aurora", "liquid", "mesh", "silk", "topo", "rays"] as BackdropId[]).filter((b) => b !== first);
+  return [first, rest[0], rest[1]];
 }
 
 /** The scroll film: three held scenes over full-screen shots that cross-fade as the scroll moves
@@ -39,13 +47,14 @@ export function shotsOf(s: SiteSpec): Media[] {
 function filmOpening(c: Ctx): string {
   const sc = scenesOf(c.s);
   const shots = shotsOf(c.s);
+  const drops = sceneBackdrops(c.s.media.hero.kind === "shader" ? c.s.media.hero.preset : c.d.backdrop);
   const key = (i: number, part: "title" | "sub") => k(i ? `scenes.${i}.${part}` : `hero.${part}`);
   const sub = (i: number) => `<p class="fm-sub"${key(i, "sub")}>${esc(sc[i].sub)}</p>`;
   const head = (i: number, tag: string, attrs = "") => `<${tag} class="display fm-title"${attrs}${key(i, "title")}>${rich(sc[i].title)}</${tag}>`;
   const stats = c.s.hero.stats.slice(0, 3);
   return `<section class="hero hero-film" data-hero data-pinned id="top">
   <div class="pin-hero">
-    <div class="fm-shots">${shots.map((m, i) => media(m, c, `media fm-shot fm-s${i}`, c.d.backdrop, `scene.${i}`)).join("")}</div>
+    <div class="fm-shots">${shots.map((m, i) => (i && m && m === c.s.media.hero ? "" : media(m, c, `media fm-shot fm-s${i}`, drops[i], `scene.${i}`))).join("")}</div>
     <div class="fm-wash" aria-hidden="true"></div>
     <div class="ch-beats fm-beats wrap">
       <div class="ch-beat on fm-b0" data-beat="0"><p class="fm-eyebrow" data-reveal${k("hero.eyebrow")}>${esc(c.s.hero.eyebrow)}</p>${head(0, "h1", ' data-split style="--d:150ms"')}<div data-reveal style="--d:450ms">${sub(0)}</div></div>
@@ -55,7 +64,6 @@ function filmOpening(c: Ctx): string {
     <ol class="ch-rail fm-count" aria-hidden="true">${sc.map((x, i) => `<li${i ? "" : ' class="on"'}><b>${String(i + 1).padStart(2, "0")}</b> / ${String(sc.length).padStart(2, "0")}<span>${esc(plain(x.name))}</span></li>`).join("")}</ol>
     <div class="fm-line" aria-hidden="true"><i></i></div>
     <div class="lv-cue fm-cue" aria-hidden="true"><span>Scroll</span><i></i></div>
-    ${credit(shots[0])}
   </div>
 </section>`;
 }

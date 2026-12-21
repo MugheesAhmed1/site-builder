@@ -7,7 +7,7 @@ export const LAYOUT_CSS = String.raw`
 /* Words over footage: light type on a dark scrim, whatever the look */
 .on-media{--ink:#fff;--bg:#0a0a0b;--surface:#141416;--muted:rgba(255,255,255,.74);--line:rgba(255,255,255,.18);--line-strong:rgba(255,255,255,.32);--acc-ink:color-mix(in srgb,var(--accent) 62%,#fff);color:#fff}
 .hero.on-media{background:#0a0a0b}
-.on-media .credit{color:rgba(255,255,255,.55)}
+
 .on-media .lead{color:rgba(255,255,255,.84)}
 .hero .index{margin:0;font:400 12px/1 var(--f-mono),monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 

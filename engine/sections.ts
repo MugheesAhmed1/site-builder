@@ -1,5 +1,11 @@
-import { credit, esc, k, media, plain, pictureFor, rich, srcOf, stat, type Ctx } from "./kit";
+import { esc, k, media, plain, pictureFor, rich, srcOf, stat, type Ctx } from "./kit";
 import type { SectionId } from "./layouts";
+
+/** The scroll clip's address, or data-local for a file kept in this browser (filled by the runtime). */
+const filmSrc = (c: Ctx, src: string) => {
+  const mapped = c.o.mapSrc ? c.o.mapSrc(src) : src;
+  return mapped.startsWith("local:") ? `data-film="" data-local="${esc(mapped.slice(6))}"` : `data-film="${srcOf({ ...c.o, mapSrc: undefined }, mapped)}"`;
+};
 
 // The sections a layout lines up after its opening. Features come in three forms: a bento grid,
 // big numbered rows (a picture follows the pointer over each), and a sticky picture beside items
@@ -45,11 +51,10 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
     const beats = s.features.items.slice(0, 3);
     return `<section class="vfilm" id="film" data-vfilm aria-label="${esc(plain(s.brand.name))} in motion">
   <div class="vf-stage">
-    <video data-film="${srcOf(c.o, m.src)}" muted loop playsinline preload="auto" aria-hidden="true"></video>
+    <video ${filmSrc(c, m.src)} muted loop playsinline preload="auto" aria-hidden="true"></video>
     <div class="vf-shade"></div>
     <div class="vf-beats wrap">${beats.map((b, i) => `<div class="vf-beat" data-beat="${i}"><span class="num">${String(i + 1).padStart(2, "0")}</span><h3 class="display">${esc(b.title)}</h3><p>${esc(b.body)}</p></div>`).join("")}</div>
     <div class="vf-bar"><i></i></div>
-    ${credit(m)}
   </div>
 </section>`;
   },

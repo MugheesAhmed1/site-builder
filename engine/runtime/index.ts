@@ -354,6 +354,23 @@ function boot() {
     pins.forEach((p) => p.el.style.setProperty("--p", "0"));
   }
 
+  // 3D scenes (the person's own HTML page in a frame) hear the scroll: { type: "scroll",
+  // progress } where progress runs 0 to 1 through the opening, and page through the whole page.
+  const scenes3d = Array.from(document.querySelectorAll<HTMLIFrameElement>("iframe.scene3d"));
+  let sceneAt = "";
+  const tellScenes = (hp: number, y: number) => {
+    const page = clamp(y / Math.max(1, document.documentElement.scrollHeight - vh));
+    const key = hp.toFixed(3) + page.toFixed(3);
+    if (!scenes3d.length || key === sceneAt) return;
+    sceneAt = key;
+    for (const f of scenes3d) f.contentWindow?.postMessage({ type: "scroll", progress: hp, page }, "*");
+  };
+  for (const f of scenes3d)
+    f.addEventListener("load", () => {
+      sceneAt = "";
+      dirty = true;
+    });
+
   let lastY = -1;
   let down = 0;
   let up = 0;
@@ -363,6 +380,7 @@ function boot() {
       // A pinned opening plays while it holds the screen; any other, as it scrolls away.
       const hp = pinned ? clamp(y / Math.max(1, heroH - vh)) : clamp(y / (heroH * 0.9));
       put(hero, "--hp", hp.toFixed(4));
+      tellScenes(hp, y);
       if (pinned) put(hero, "--he", (hp < 0.5 ? 4 * hp ** 3 : 1 - (-2 * hp + 2) ** 3 / 2).toFixed(4));
       if (!html.classList.contains("editing"))
         for (const g of lates) {
@@ -377,7 +395,7 @@ function boot() {
         if (b !== beat) {
           beats.forEach((el, i) => el.classList.toggle("on", i === b));
           rail.forEach((el, i) => el.classList.toggle("on", i === b));
-          shots.forEach((el, i) => el.classList.toggle("on", i === b));
+          shots.forEach((el, i) => el.classList.toggle("on", i === Math.min(b, shots.length - 1)));
           beat = b;
         }
       }
@@ -591,6 +609,22 @@ function boot() {
     if (e.data.type === "engine-refresh") remeasure();
     if (e.data.type === "engine-edit") setEditing(!!e.data.on);
     if (e.data.type === "engine-scroll") jump(Number(e.data.y) || 0, !!e.data.instant);
+    // The builder's own files (videos, 3D scenes, kept in its browser) for the slots marked data-local.
+    if (e.data.type === "engine-files" && e.data.files) {
+      const files = e.data.files as Record<string, Blob | string>;
+      document.querySelectorAll<HTMLElement>("[data-local]").forEach((el) => {
+        const f = files[el.dataset.local!];
+        if (!f) return;
+        if (el instanceof HTMLIFrameElement) {
+          el.srcdoc = typeof f === "string" ? f : "";
+          return;
+        }
+        const url = typeof f === "string" ? f : URL.createObjectURL(f);
+        if (el instanceof HTMLVideoElement && "film" in el.dataset) el.dataset.film = url;
+        (el as HTMLVideoElement | HTMLImageElement).src = url;
+        el.removeAttribute("data-local");
+      });
+    }
   });
   addEventListener("scroll", () => post({ type: "engine-at", y: scrollY }), { passive: true });
   post({ type: "engine-ready" });

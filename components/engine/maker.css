@@ -165,3 +165,10 @@
 .mk-layouts button.on{color:var(--mk-ink);background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
 .mk-tools button.mk-keep{display:inline-block!important}
 @media (hover:hover) and (pointer:fine){.mk-layouts button:not(.on):hover{color:var(--mk-ink);background:rgba(255,255,255,.04)}}
+.mk-media{padding-bottom:14px}
+.mk-media .mk-label em{font-style:normal;float:right;color:var(--mk-ink);opacity:.7}
+.mk-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.mk-row button,.mk-media details button,.mk-btn{font:inherit;font-size:12.5px;color:var(--mk-ink);background:rgba(255,255,255,.06);border:1px solid var(--mk-line);border-radius:9px;padding:7px 10px;text-decoration:none;cursor:pointer;transition:background-color .2s,border-color .2s}
+.mk-row button:hover,.mk-media details button:hover,.mk-btn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}
+.mk-media summary{font-size:12.5px;color:var(--mk-muted);cursor:pointer;padding:4px 0}
+.mk-prompt{font-size:12px;line-height:1.55;color:var(--mk-ink);opacity:.85;background:rgba(255,255,255,.04);border:1px solid var(--mk-line);border-radius:9px;padding:9px 10px;margin:6px 0 8px;user-select:all}

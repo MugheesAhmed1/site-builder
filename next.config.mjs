@@ -16,9 +16,7 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers },
-      // 3D models load inside the sandboxed preview frame (no same origin) and in downloaded sites,
-      // and never change under the same name.
-      { source: "/assets/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }, { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }] },
+      // The runtime loads inside the sandboxed preview frame (no same origin).
       { source: "/engine/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
     ];
   },

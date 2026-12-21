@@ -7,7 +7,6 @@
 export interface KitCtx {
   name: string;
   city: string;
-  clip: string;
   services: string[];
   steps: string[];
   cta: string;
