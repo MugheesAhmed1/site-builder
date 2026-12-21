@@ -21,6 +21,7 @@ npm run build && npm start
 It works with no environment variables: every word and every prompt comes from our own rules (no AI service), and photos come from the free Openverse library. Optional keys turn on more (set them in Vercel's environment variables or `.env.local`, never in the repository):
 
 - `PEXELS_API_KEY` and `PIXABAY_API_KEY`: hero video, the scroll film and Pixabay photos (`/api/video`, `/api/image`).
+- `ANTHROPIC_API_KEY`: switches on the Claude builder (`/api/build`): on `/prompts`, **Build it with Claude** sends the written prompt to Claude, which writes the whole site as one HTML file, streamed into a preview with a download. `BUILDER_MODEL` picks the model (default `claude-opus-5-5`) and `BUILDER_DAILY_CAP` the sites a day per server instance (default 50). Each site is one paid API call. Without the key the button opens the site in the editor instead.
 
 ## Checks
 
@@ -35,7 +36,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs them on every pull request.
 ## Files
 
 - `engine/`: the site spec, rules copywriter, art directions, layouts, media, the 3D cast, living photos, the HTML renderer and the zip export. `engine/runtime/` is the script that runs inside every generated site (bundled to `public/engine/runtime.js`, with three.js split into `model.js`).
-- `app/api/`: `image` (photos), `video` (stock footage), `prompt` (the prompt writer).
+- `app/api/`: `image` (photos), `video` (stock footage), `prompt` (the prompt writer), `build` (the Claude builder, off without a key).
 - `lib/`: reading the request (`categories.ts`, `fit.ts`, `text.ts`), the rate limit (`limit.ts`), the prompt library and the prompt writer (`prompt-film-writer.ts`, `prompt-films.ts`, `prompt-kits.ts`).
 - `public/assets/3d`: the cleared 3D model library, with licences in `docs/assets/3d-licences.json`.
 

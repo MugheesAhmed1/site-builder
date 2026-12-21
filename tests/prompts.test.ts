@@ -11,6 +11,8 @@ import { LIBRARY, folderFor, nearestPrompts } from "@/lib/prompt-writer";
 import { filmPrompt, looksComplete, readIdea } from "@/lib/prompt-film-writer";
 import { FILMS } from "@/lib/prompt-films";
 import { POST } from "@/app/api/prompt/route";
+import { GET as buildStatus, POST as buildPost } from "@/app/api/build/route";
+import { takeDailySlot } from "@/lib/builder";
 
 describe("prompt library", () => {
   it("has fifty original prompts in twelve category folders, built from prompts/", () => {
@@ -126,5 +128,19 @@ describe("prompt writer", () => {
     expect(data.source).toBe("rules");
     expect(looksComplete(data.prompt)).toBe(true);
     expect(data.like.length).toBe(3);
+  });
+
+  it("keeps the Claude builder off without a key, and caps the sites a day", async () => {
+    const key = process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    expect(await (await buildStatus()).json()).toEqual({ on: false, model: null });
+    const res = await buildPost(new Request("http://x/api/build", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea: "A matcha cafe in Seoul" }) }));
+    expect(res.status).toBe(503);
+    if (key) process.env.ANTHROPIC_API_KEY = key;
+    process.env.BUILDER_DAILY_CAP = "2";
+    const day = new Date("2030-01-01T10:00:00Z");
+    expect([takeDailySlot(day), takeDailySlot(day), takeDailySlot(day)]).toEqual([true, true, false]);
+    expect(takeDailySlot(new Date("2030-01-02T10:00:00Z"))).toBe(true);
+    delete process.env.BUILDER_DAILY_CAP;
   });
 });

@@ -86,6 +86,46 @@ function Writer({ cards, onOpen }: { cards: Card[]; onOpen: (c: Card) => void })
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
   const result = useRef<HTMLDivElement>(null);
+  // The Claude builder (/api/build): on only when the server has a key.
+  const [builder, setBuilder] = useState(false);
+  const [site, setSite] = useState<{ html: string; done: boolean; note: string } | null>(null);
+  const building = useRef<AbortController | null>(null);
+  useEffect(() => {
+    fetch("/api/build")
+      .then((r) => r.json())
+      .then((d) => setBuilder(!!d?.on))
+      .catch(() => {});
+  }, []);
+  const build = async (prompt: string) => {
+    if (building.current) return building.current.abort();
+    const stop = new AbortController();
+    building.current = stop;
+    setSite({ html: "", done: false, note: "Claude is building your site. This takes a few minutes." });
+    let html = "";
+    try {
+      const res = await fetch("/api/build", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt }), signal: stop.signal });
+      if (!res.ok || !res.body) {
+        const d = await res.json().catch(() => null);
+        throw new Error(d?.error || "The builder could not start.");
+      }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        html += dec.decode(value, { stream: true });
+        setSite({ html: "", done: false, note: `Claude is building your site: ${Math.round(html.length / 1024)} KB written.` });
+      }
+      const err = /<!-- builder: (.+?) -->\s*$/.exec(html)?.[1];
+      const page = html.slice(Math.max(0, html.indexOf("<!DOCTYPE")), html.lastIndexOf("</html>") + 7);
+      if (!page.includes("</html>")) throw new Error(err === "refused" ? "Claude declined this one. Try another idea." : err === "error key" ? "The builder's key is not working. Check ANTHROPIC_API_KEY in Vercel." : err === "error busy" ? "Claude is busy right now. Try again in a minute." : "The site came back unfinished. Try again.");
+      setSite({ html: page, done: true, note: "" });
+    } catch (e) {
+      setSite({ html: "", done: false, note: stop.signal.aborted ? "Stopped." : (e as Error).message });
+    } finally {
+      building.current = null;
+    }
+  };
 
   useEffect(() => {
     if (!flash) return;
@@ -211,11 +251,27 @@ function Writer({ cards, onOpen }: { cards: Card[]; onOpen: (c: Card) => void })
               <button onClick={() => write(idea, true)} disabled={busy}>
                 Another take
               </button>
-              <Link className="pp-primary" href={`/create?q=${encodeURIComponent(idea.trim().slice(0, 400))}`}>
-                Build this site →
-              </Link>
+              {builder ? (
+                <button className="pp-primary" onClick={() => build(out.prompt)}>
+                  {site && !site.done && site.note.startsWith("Claude") ? "Stop" : "Build it with Claude →"}
+                </button>
+              ) : (
+                <Link className="pp-primary" href={`/create?q=${encodeURIComponent(idea.trim().slice(0, 400))}`}>
+                  Build this site →
+                </Link>
+              )}
             </div>
           </div>
+          {site?.note && <p className="pp-src pp-building" role="status">{site.note}</p>}
+          {site?.done && (
+            <div className="pp-site">
+              <div className="pp-actions">
+                <button onClick={() => download(`${slugOf(out.prompt)}.html`, site.html)}>Download .html</button>
+                <Link href={`/create?q=${encodeURIComponent(idea.trim().slice(0, 400))}`}>Open in the editor</Link>
+              </div>
+              <iframe title="Your site, built by Claude" srcDoc={site.html} sandbox="allow-scripts" />
+            </div>
+          )}
           <pre className="pp-text">{out.prompt}</pre>
           {like.length > 0 && (
             <div className="pp-like">
