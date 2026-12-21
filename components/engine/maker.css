@@ -65,6 +65,17 @@
 @keyframes mk-drawer{from{opacity:0;translate:24px 0}}
 .mk-note{font-size:12px;color:var(--mk-muted);line-height:1.5;margin:0 0 16px}
 .mk-field{display:block;margin-bottom:14px}
+.mk-label{display:block;font-size:12px;color:var(--mk-muted);margin-bottom:8px}
+.mk-sections{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--mk-line)}
+.mk-sections ol{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.mk-sections li{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.04);border:1px solid var(--mk-line);border-radius:10px;padding:5px 6px 5px 11px;font-size:13px}
+.mk-sections li span{flex:1}
+.mk-sections li button{width:28px;height:28px;border-radius:7px;color:var(--mk-ink);background:transparent;transition:background-color .2s}
+.mk-sections li button:hover:not(:disabled){background:rgba(255,255,255,.1)}
+.mk-sections li button:disabled{opacity:.25}
+.mk-sections select{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--mk-line);border-radius:10px;color:var(--mk-ink);font:inherit;font-size:13px;padding:8px 10px}
+.mk-sections select option{background:#111}
+.mk-group{padding:12px 0 2px;border-top:1px solid var(--mk-line)}
 .mk-field span{display:block;font-size:12px;color:var(--mk-muted);margin-bottom:6px}
 .mk-field input,.mk-field textarea{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--mk-line);border-radius:10px;color:var(--mk-ink);font:inherit;font-size:14px;padding:9px 11px;outline:0;resize:vertical;transition:border-color .2s,background-color .2s}
 .mk-field input:focus,.mk-field textarea:focus{border-color:rgba(255,255,255,.35)}

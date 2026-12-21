@@ -1,4 +1,4 @@
-import type { LayoutId } from "./layouts";
+import type { LayoutId, SectionId } from "./layouts";
 
 // The site spec: everything one generated site says and shows, as plain data.
 // Our rules copywriter (engine/brief.ts) writes it; engine/render.ts turns
@@ -33,6 +33,33 @@ export interface Item {
   body: string;
 }
 
+/** One held scene of the scroll film (layout "film"): the counter's name, the headline (the accent
+ * word in *stars*), one sentence, and on the last scene a price when the business sells something. */
+export interface Scene {
+  name: string;
+  title: string;
+  sub: string;
+  price?: string;
+}
+
+/** A look written for one site (the build prompt's own fonts and colour tokens), worn over the
+ * direction: the page keeps the direction's structure and motion but these colours and faces. */
+export interface Theme {
+  bg: string;
+  ink: string;
+  accent: string;
+  display: string;
+  body: string;
+  /** A third face: a script for one handwritten line, or a mono for labels. */
+  third?: string;
+  /** The Google Fonts families, as in a css2 URL ("family=A&family=B:wght@500"). */
+  google: string;
+  weight: number;
+  tracking: string;
+  leading: number;
+  case: "none" | "uppercase";
+}
+
 export interface SiteSpec {
   v: 2;
   /** Set once the maker has tried footage for this site (hero clip and scroll film). */
@@ -46,6 +73,8 @@ export interface SiteSpec {
   direction: DirectionId;
   /** The page structure (engine/layouts.ts): the opening and the order of the sections. */
   layout?: LayoutId;
+  /** The sections after the opening, in order, when the person has changed them; the layout's own when unset. */
+  sections?: SectionId[];
   /** The 3D model the 3D layouts are built around (engine/cast.ts); one that suits the business when unset. */
   star?: string;
   /** The living photo the Living layout opens on (engine/living.ts); one that suits the line when unset. */
@@ -54,6 +83,10 @@ export interface SiteSpec {
   template?: string;
   /** Footage searches a template chose for its opening, tried before the business's own. */
   clips?: string[];
+  /** The scroll film's three scenes (layout "film"); made from the opening's own words when unset. */
+  scenes?: Scene[];
+  /** The build prompt's own fonts and colours (lib/film-site.ts), over the direction's. */
+  theme?: Theme;
   /** Picks the remix: alternate accent, wording and layout details. */
   seed: number;
   /** Overrides the direction's accent colour. */
@@ -81,7 +114,7 @@ export interface SiteSpec {
   cta: { title: string; sub: string; button: string };
   contact: { email: string; phone: string; address: string; hours: string };
   /** `film`: a clip that plays in a pinned section while the scroll moves its story on (engine/runtime: data-vfilm). */
-  media: { hero: Media; feature?: Media; gallery: Media[]; film?: Media };
+  media: { hero: Media; feature?: Media; gallery: Media[]; film?: Media; /** The scroll film's shot for scenes 2 and 3 (layout "film"); null keeps the default. Scene 1 is the hero. */ scenes?: (Media | null)[] };
   /** What the media provider looks for, written by the director. */
   look: { photo: string; video: string; mood: string };
 }

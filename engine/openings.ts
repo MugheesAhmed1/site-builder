@@ -1,4 +1,5 @@
 import { actions, balance, credit, esc, isNum, k, media, plain, rich, stat, pictureFor, type Ctx } from "./kit";
+import type { Media, Scene, SiteSpec } from "./types";
 import type { LayoutId } from "./layouts";
 
 // The openings. Each layout has its own, designed around moving footage (a photo or a backdrop
@@ -231,6 +232,8 @@ const OPENINGS: Record<Exclude<LayoutId, "stage" | "orbit">, (c: Ctx) => string>
 
   // A real photo turned 3D (a living photo): the camera settles in on arrival, drifts with the
   // pointer and glides into the scene as you scroll, while the words take three beats over it.
+  film: filmOpening,
+
   living: (c) => `<section class="hero hero-living on-media" data-hero data-pinned id="top">
   <div class="pin-hero">
     ${hm(c)}
@@ -247,6 +250,55 @@ const OPENINGS: Record<Exclude<LayoutId, "stage" | "orbit">, (c: Ctx) => string>
   </div>
 </section>`,
 };
+
+/** The scroll film's three scenes: the site's own, else made from the opening's words. */
+export function scenesOf(s: SiteSpec): Scene[] {
+  const own = s.scenes ?? [];
+  const made: Scene[] = [
+    { name: plain(s.nav.links[0] ?? "Arrive"), title: s.hero.title, sub: s.hero.sub },
+    { name: plain(s.nav.links[1] ?? "Inside"), title: s.intro.title, sub: s.intro.body },
+    { name: plain(s.nav.links[2] ?? "Yours"), title: s.cta.title, sub: s.cta.sub },
+  ];
+  // The first scene is the opening's own headline and sentence, so every editor of those edits it.
+  return made.map((m, i) => (i ? { ...m, ...own[i] } : { ...m, name: own[0]?.name ?? m.name }));
+}
+
+/** The film's shot for each scene: the opening's own for the first; for the others their own, else
+ * the film clip and a photo. */
+export function shotsOf(s: SiteSpec): Media[] {
+  const own = [null, ...(s.media.scenes ?? []).slice(1)];
+  const moving = (m?: Media) => (m && m.kind !== "shader" ? m : undefined);
+  const fall = [s.media.hero, moving(s.media.film) ?? moving(s.media.feature) ?? s.media.hero, moving(s.media.gallery[0]) ?? moving(s.media.feature) ?? s.media.hero];
+  return fall.map((m, i) => own[i] ?? m);
+}
+
+/** The scroll film: three held scenes over full-screen shots that cross-fade as the scroll moves
+ * on, each with its own headline and sentence; the second adds the numbers, the third a price and
+ * the buttons. A counter names the scene and a thin line shows how far the film has run. Words are
+ * set in the page's own ink over a wash of its own colour, so the film wears the site's palette. */
+function filmOpening(c: Ctx): string {
+  const sc = scenesOf(c.s);
+  const shots = shotsOf(c.s);
+  const key = (i: number, part: "title" | "sub") => k(i ? `scenes.${i}.${part}` : `hero.${part}`);
+  const sub = (i: number) => `<p class="fm-sub"${key(i, "sub")}>${esc(sc[i].sub)}</p>`;
+  const head = (i: number, tag: string, attrs = "") => `<${tag} class="display fm-title"${attrs}${key(i, "title")}>${rich(sc[i].title)}</${tag}>`;
+  const stats = c.s.hero.stats.slice(0, 3);
+  return `<section class="hero hero-film" data-hero data-pinned id="top">
+  <div class="pin-hero">
+    <div class="fm-shots">${shots.map((m, i) => media(m, c, `media fm-shot fm-s${i}`, c.d.backdrop, `scene.${i}`)).join("")}</div>
+    <div class="fm-wash" aria-hidden="true"></div>
+    <div class="ch-beats fm-beats wrap">
+      <div class="ch-beat on fm-b0" data-beat="0"><p class="fm-eyebrow" data-reveal${k("hero.eyebrow")}>${esc(c.s.hero.eyebrow)}</p>${head(0, "h1", ' data-split style="--d:150ms"')}<div data-reveal style="--d:450ms">${sub(0)}</div></div>
+      <div class="ch-beat fm-b1" data-beat="1">${head(1, "h2")}${sub(1)}${stats.length ? `<div class="ch-stats fm-stats">${stats.map((x, i) => `<div><b${isNum(x.value) ? ` data-count="${esc(x.value)}"` : ""}${k(`hero.stats.${i}.value`)}>${esc(x.value)}</b><span${k(`hero.stats.${i}.label`)}>${esc(x.label)}</span></div>`).join("")}</div>` : ""}</div>
+      <div class="ch-beat fm-b2" data-beat="2">${head(2, "h2")}${sub(2)}${sc[2].price ? `<p class="fm-price"${k("scenes.2.price")}>${esc(sc[2].price)}</p>` : ""}${actions(c.s, 0, "actions fm-actions")}</div>
+    </div>
+    <ol class="ch-rail fm-count" aria-hidden="true">${sc.map((x, i) => `<li${i ? "" : ' class="on"'}><b>${String(i + 1).padStart(2, "0")}</b> / ${String(sc.length).padStart(2, "0")}<span>${esc(plain(x.name))}</span></li>`).join("")}</ol>
+    <div class="fm-line" aria-hidden="true"><i></i></div>
+    <div class="lv-cue fm-cue" aria-hidden="true"><span>Scroll</span><i></i></div>
+    ${credit(shots[0])}
+  </div>
+</section>`;
+}
 
 /** The 3D layouts' openings. The model (engine/runtime/stage.ts) stands in a fixed canvas between
  * the page's background and its words: the giant name sits behind it, everything else in front. */

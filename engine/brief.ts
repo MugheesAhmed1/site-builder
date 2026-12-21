@@ -205,5 +205,6 @@ export function briefFromLine(query: string, seed = 0, direction?: DirectionId):
 /** Keeps the person's words and media but moves the site to another direction. */
 export function withDirection(spec: SiteSpec, direction: DirectionId): SiteSpec {
   const hero = spec.media.hero.kind === "shader" ? { kind: "shader" as const, preset: DIRECTIONS[direction].backdrop } : spec.media.hero;
-  return { ...spec, direction, media: { ...spec.media, hero } };
+  // A look picked by the person replaces a build prompt's own theme.
+  return { ...spec, direction, theme: undefined, media: { ...spec.media, hero } };
 }

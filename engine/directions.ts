@@ -1,4 +1,4 @@
-import type { BackdropId, DirectionId } from "./types";
+import type { BackdropId, DirectionId, Theme } from "./types";
 
 // A design direction is a whole art direction, not a colour swap: its own type pairing, palette,
 // opening, section layouts and backdrop. Each was designed by hand against a reference page of
@@ -451,4 +451,36 @@ export function directionFor(business: string, kind: "website" | "portfolio", se
 export function accentFor(d: Direction, seed: number, override?: string): string {
   if (override && /^#[0-9a-f]{6}$/i.test(override)) return override;
   return d.colors.accents[Math.abs(seed) % d.colors.accents.length];
+}
+
+const rgbOf = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mixHex = (a: string, b: string, t: number) => "#" + rgbOf(a).map((v, i) => Math.round(v + (rgbOf(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
+const luma = (h: string) => {
+  const [r, g, b] = rgbOf(h).map((v) => v / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** A direction wearing a site's own theme (the build prompt's colour tokens and fonts): the same
+ * structure, radius and motion, with the theme's page colour, ink, accent and faces. */
+export function themed(d: Direction, t?: Theme): Direction {
+  if (!t || !/^#[0-9a-f]{6}$/i.test(t.bg) || !/^#[0-9a-f]{6}$/i.test(t.ink)) return d;
+  const mode = luma(t.bg) < 0.45 ? "dark" : "light";
+  const mono = t.third && /mono/i.test(t.third) ? t.third : d.fonts.mono;
+  const script = t.third && !/mono/i.test(t.third) ? t.third : t.display;
+  const [r, g, b] = rgbOf(t.ink);
+  return {
+    ...d,
+    mode,
+    fonts: { display: t.display, accent: script, body: t.body, mono, google: t.google + (t.third && /mono/i.test(t.third) ? "" : `&family=${mono.replace(/ /g, "+")}`) },
+    display: { weight: t.weight, tracking: t.tracking, leading: t.leading, case: t.case },
+    colors: {
+      bg: t.bg,
+      surface: mixHex(t.bg, t.ink, 0.05),
+      ink: t.ink,
+      muted: mixHex(t.ink, t.bg, 0.4),
+      line: `rgba(${r},${g},${b},.1)`,
+      accents: [t.accent, ...d.colors.accents],
+    },
+    glow: [mixHex(t.bg, "#000000", 0.35), mixHex(t.bg, t.accent, 0.25), t.accent],
+  };
 }
