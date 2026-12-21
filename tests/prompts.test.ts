@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readdirSync } from "node:fs";
-import { briefFromLine } from "@/engine/brief";
+import { briefFromLine, withDirection } from "@/engine/brief";
 import { DIRECTIONS } from "@/engine/directions";
 import { LAYOUTS } from "@/engine/layouts";
 import { footageWords } from "@/engine/media";
-import { renderSite } from "@/engine/render";
+import { renderSite, sectionsOf } from "@/engine/render";
 import { CATEGORIES } from "@/lib/categories";
 import { PROMPTS, PROMPT_CATEGORIES, TEMPLATES, applyTemplate } from "@/lib/prompt-templates";
 import { LIBRARY, folderFor, nearestPrompts } from "@/lib/prompt-writer";
 import { filmPrompt, looksComplete, readIdea } from "@/lib/prompt-film-writer";
 import { FILMS } from "@/lib/prompt-films";
+import { filmSite } from "@/lib/film-site";
 import { POST } from "@/app/api/prompt/route";
 import { GET as buildStatus, POST as buildPost } from "@/app/api/build/route";
 import { takeDailySlot } from "@/lib/builder";
@@ -142,5 +143,47 @@ describe("prompt writer", () => {
     expect([takeDailySlot(day), takeDailySlot(day), takeDailySlot(day)]).toEqual([true, true, false]);
     expect(takeDailySlot(new Date("2030-01-02T10:00:00Z"))).toBe(true);
     delete process.env.BUILDER_DAILY_CAP;
+  });
+});
+
+describe("our own builder (lib/film-site.ts)", () => {
+  const ideas = ["A cold-pressed juice brand in Lahore", "Luxury boutique hotel in Hunza, light and calm", "An AI startup that writes contracts", "A specialty coffee roaster in Karachi"];
+  it("builds the site the prompt describes: its scenes, words, fonts and colours", () => {
+    for (const idea of ideas) {
+      const site = filmSite(idea);
+      const prompt = filmPrompt(idea);
+      expect(site.layout).toBe("film");
+      expect(site.scenes).toHaveLength(3);
+      for (const sc of site.scenes!) expect(prompt).toContain(sc.title.replace(/\*/g, ""));
+      expect(prompt).toContain(`| \`--bg\` | \`${site.theme!.bg}\``);
+      expect(prompt).toContain(`**${site.theme!.display}**`);
+      const html = renderSite(site, { runtime: "/engine/runtime.js" });
+      expect(html).toContain("hero-film");
+      expect(html).toContain(`--bg:${site.theme!.bg}`);
+      expect(html).toContain(site.theme!.display.replace(/ /g, "+"));
+      expect(html).toContain('data-k="scenes.2.title"');
+    }
+  });
+  it("gives another take for another turn, and a chosen look replaces the prompt's", () => {
+    expect(filmSite(ideas[0], 1).seed).toBe(1);
+    expect(withDirection(filmSite(ideas[1]), "noir").theme).toBeUndefined();
+  });
+  it("opens any site on the film, made from its own words when it has no scenes", () => {
+    const s = { ...briefFromLine("A dentist clinic in Islamabad"), layout: "film" as const };
+    const html = renderSite(s, { runtime: "/engine/runtime.js" });
+    expect(html).toContain("hero-film");
+    expect(html.match(/class="ch-beat /g)).toHaveLength(3);
+  });
+});
+
+describe("sections the person chooses", () => {
+  it("renders the person's own order, ignores unknown and repeated ones, and falls back to the layout's", () => {
+    const base = { ...briefFromLine("A boutique hotel by the sea"), layout: "cinema" as const };
+    expect(sectionsOf(base)).toEqual(LAYOUTS.cinema.sections);
+    const own = { ...base, sections: ["faq", "quote", "faq", "nope", "finale"] as never };
+    expect(sectionsOf(own)).toEqual(["faq", "quote"]);
+    const html = renderSite(own, { runtime: "/engine/runtime.js" });
+    expect(html.indexOf('id="faq"')).toBeLessThan(html.indexOf('id="voices"'));
+    expect(html).not.toContain('id="process"');
   });
 });

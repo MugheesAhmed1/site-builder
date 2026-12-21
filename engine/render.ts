@@ -1,5 +1,5 @@
 import { starMedia, starOf } from "./cast";
-import { DIRECTIONS, TEMPO, accentFor, type Direction } from "./directions";
+import { DIRECTIONS, TEMPO, accentFor, themed, type Direction } from "./directions";
 import { esc, photoCredits, plain, srcOf, type Ctx, type RenderOptions } from "./kit";
 import { LAYOUTS, isLayout, layoutFor, type LayoutId, type SectionId } from "./layouts";
 import { heroOf } from "./living";
@@ -50,15 +50,23 @@ function navTargets(sections: SectionId[]): string[] {
   return [first("intro", "voices", "inside", "numbers"), first("features"), first("process", "inside", "faq", "numbers", "film"), "#contact"];
 }
 
+/** The sections after the opening: the person's own order when they changed it, else the layout's. */
+export function sectionsOf(spec: SiteSpec): SectionId[] {
+  const layout = LAYOUTS[layoutOf(spec)];
+  const own = (spec.sections ?? []).filter((x, i, all) => x in SECTION_IDS && (x !== "finale" || !!layout.three) && all.indexOf(x) === i);
+  return own.length ? own : layout.sections;
+}
+
 export function renderSite(spec: SiteSpec, o: RenderOptions): string {
-  const d = DIRECTIONS[spec.direction] ?? DIRECTIONS.nocturne;
-  const accent = accentFor(d, spec.seed, spec.accent);
+  // A site with its own theme (made from a build prompt) wears its colours and faces.
+  const d = themed(DIRECTIONS[spec.direction] ?? DIRECTIONS.nocturne, spec.theme);
+  const accent = accentFor(d, spec.theme && !spec.accent ? 0 : spec.seed, spec.accent);
   const layout = LAYOUTS[layoutOf(spec)];
   // The Living layout opens on a living photo (engine/living.ts).
   const s: SiteSpec = layout.id === "living" ? { ...spec, media: { ...spec.media, hero: heroOf(spec, layout.id) } } : spec;
   const c: Ctx = { s, d, accent, o };
   // The film needs footage; without it the next section moves up.
-  const sections = layout.sections.filter((x) => x !== "film" || s.media.film?.kind === "video");
+  const sections = sectionsOf(s).filter((x) => x !== "film" || s.media.film?.kind === "video");
   const targets = navTargets(sections);
   // A 3D layout: one model in a fixed canvas, and each section says where it stands.
   const three = layout.three;

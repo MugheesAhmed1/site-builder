@@ -6,11 +6,28 @@
 
 export type LayoutId =
   | "cinema" | "billboard" | "window" | "split" | "masked" | "letterbox" | "portal"
-  | "columns" | "cover" | "reel" | "horizon" | "ticker" | "mosaic" | "chapters" | "living" | "stage" | "orbit";
+  | "columns" | "cover" | "reel" | "horizon" | "ticker" | "mosaic" | "chapters" | "living" | "stage" | "orbit" | "film";
 
 /** The sections a layout can use, in the order it lists them. */
 export type SectionId =
   | "marquee" | "intro" | "film" | "bento" | "rows" | "sticky" | "gallery" | "process" | "stats" | "quote" | "faq" | "cta" | "finale";
+
+/** What each section is called in the maker's section list. */
+export const SECTION_NAMES: Record<SectionId, string> = {
+  marquee: "Word strip",
+  intro: "Statement",
+  film: "Scroll clip",
+  bento: "Services grid",
+  rows: "Services list",
+  sticky: "Services, pinned",
+  gallery: "Gallery",
+  process: "Steps",
+  stats: "Numbers",
+  quote: "Quote",
+  faq: "Questions",
+  cta: "Contact",
+  finale: "Closing scene (3D)",
+};
 
 export interface Layout {
   id: LayoutId;
@@ -114,6 +131,12 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     note: "A real photo turns 3D: the camera glides into it as you scroll",
     sections: ["intro", "bento", "film", "quote", "stats", "faq", "cta"],
   },
+  film: {
+    id: "film",
+    name: "Scroll film",
+    note: "A pinned full-screen film in three held scenes, with a counter and progress line",
+    sections: ["marquee", "intro", "bento", "gallery", "process", "quote", "faq", "cta"],
+  },
   stage: {
     id: "stage",
     name: "Stage",
@@ -151,13 +174,13 @@ const FITS: Record<string, LayoutId[]> = {
   nonprofit: ["horizon", "chapters", "window", "split", "mosaic", "living"],
   fitness: ["billboard", "reel", "ticker", "columns", "chapters", "stage", "living"],
   events: ["ticker", "masked", "billboard", "letterbox", "columns", "stage", "living"],
-  food: ["portal", "cover", "reel", "window", "cinema", "columns", "living"],
+  food: ["portal", "cover", "reel", "window", "cinema", "columns", "living", "film"],
   dentist: ["split", "window", "horizon", "mosaic", "portal", "living"],
   health: ["split", "horizon", "window", "chapters", "mosaic", "living"],
   hospital: ["split", "mosaic", "horizon", "window", "living"],
   photo: ["columns", "letterbox", "masked", "cover", "chapters", "living"],
   shop: ["reel", "cover", "mosaic", "billboard", "columns", "orbit", "living"],
-  product: ["chapters", "portal", "window", "masked", "reel", "stage", "living"],
+  product: ["chapters", "portal", "window", "masked", "reel", "stage", "living", "film"],
   pets: ["reel", "portal", "mosaic", "horizon", "columns", "stage", "living"],
 };
 const ANY: LayoutId[] = ["cinema", "window", "split", "mosaic", "chapters", "horizon", "living", "stage", "orbit"];

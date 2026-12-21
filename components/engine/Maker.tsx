@@ -6,13 +6,15 @@ import { briefFromLine, withDirection } from "@/engine/brief";
 import { DIRECTIONS, DIRECTION_IDS } from "@/engine/directions";
 import { buildZip } from "@/engine/export";
 import { footageWords, hasPhotos, withPhotos, withoutPhotos } from "@/engine/media";
-import { LAYOUTS, LAYOUT_IDS, flatLayoutFor, type LayoutId } from "@/engine/layouts";
+import { LAYOUTS, LAYOUT_IDS, SECTION_NAMES, flatLayoutFor, type LayoutId, type SectionId } from "@/engine/layouts";
 import { MADE, castFor, isCharacter, nextStar, starOf } from "@/engine/cast";
 import { livingFor, livingOf, nextLiving } from "@/engine/living";
 import { getModel, putModel } from "@/lib/model-store";
 import { applyTemplate, promptOf, templateOf } from "@/lib/prompt-templates";
+import { filmSite } from "@/lib/film-site";
 import { makeLiving } from "@/lib/living-maker";
-import { layoutOf, renderSite } from "@/engine/render";
+import { layoutOf, renderSite, sectionsOf } from "@/engine/render";
+import { scenesOf } from "@/engine/openings";
 import { backdrop } from "@/engine/runtime/shader";
 import type { DirectionId, Media, SiteSpec } from "@/engine/types";
 import { LayoutIcon } from "./LayoutIcon";
@@ -29,9 +31,9 @@ const KEY = "engine:site:v1";
 type Phase = "idle" | "working" | "ready";
 
 /** A real stock clip (/api/video: Pexels or Pixabay) for the business, or null when none is found or video is off. */
-async function findClip(spec: SiteSpec, pick: number): Promise<Media | null> {
+async function findClip(spec: SiteSpec, pick: number, turn = 0): Promise<Media | null> {
   try {
-    const res = await fetch(`/api/video?json=1&q=${encodeURIComponent(footageWords(spec, pick))}&s=${spec.seed + Math.floor(pick / 3)}`);
+    const res = await fetch(`/api/video?json=1&q=${encodeURIComponent(footageWords(spec, pick))}&s=${spec.seed + Math.floor(pick / 3) + turn}`);
     if (!res.ok) return null;
     const v = (await res.json()) as { src?: string; poster?: string; credit?: string; creditUrl?: string };
     if (!v.src) return null;
@@ -51,6 +53,13 @@ async function withVideo(spec: SiteSpec, pick = 0): Promise<SiteSpec | null> {
 async function withFilm(spec: SiteSpec, pick = 1): Promise<SiteSpec> {
   const film = await findClip(spec, pick);
   return film ? { ...spec, media: { ...spec.media, film } } : spec;
+}
+
+/** Footage for the scroll film's second and third scenes (the first is the opening's): the build
+ * prompt's own searches, the third a second take of the first so it differs from the opening. */
+async function withScenes(spec: SiteSpec): Promise<SiteSpec> {
+  const [two, three] = await Promise.all([findClip(spec, 1), findClip(spec, 2, 1)]);
+  return two || three ? { ...spec, media: { ...spec.media, scenes: [null, two, three] } } : spec;
 }
 
 export function Stage() {
@@ -177,6 +186,15 @@ export default function Maker() {
       make(tpl.line, 0, undefined, tid);
       return;
     }
+    // A build prompt from /prompts arrives as ?film= (and ?turn=): our own builder makes its site.
+    const film = new URLSearchParams(location.search).get("film");
+    if (film && film.trim().length >= 3) {
+      const turn = Number(new URLSearchParams(location.search).get("turn")) || 0;
+      history.replaceState(null, "", "/create");
+      setLine(film);
+      makeFilm(film, turn);
+      return;
+    }
     // A line typed on the home page arrives as ?q=
     const q = new URLSearchParams(location.search).get("q");
     if (q && q.trim().length >= 3) {
@@ -231,6 +249,30 @@ export default function Maker() {
     // Every site gets a scroll film when footage is available.
     if (on) next = { ...(await withFilm(next)), footage: true };
     await new Promise((r) => setTimeout(r, 900));
+    clearInterval(timer);
+    setStep(STEPS.length);
+    setSpec(next);
+    save(next);
+    setPhase("ready");
+  }, []);
+
+  /** Our own builder: the build prompt's plan for an idea (lib/film-site.ts) as an editable site,
+   * opening on the scroll film with the prompt's words, fonts and colours and its own footage. */
+  const makeFilm = useCallback(async (text: string, turn = 0) => {
+    const q = text.trim();
+    if (q.length < 3) return;
+    setPhase("working");
+    setStep(0);
+    setEditing(false);
+    scrollY.current = 0;
+    const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 1100);
+    let next = withPhotos(filmSite(q, turn));
+    const on = await footageOn();
+    if (on) {
+      next = (await withVideo(next)) ?? next;
+      next = { ...(await withScenes(next)), footage: true };
+    }
+    await new Promise((r) => setTimeout(r, 600));
     clearInterval(timer);
     setStep(STEPS.length);
     setSpec(next);
@@ -365,8 +407,9 @@ export default function Maker() {
     const src = await shrink(file);
     const m = { kind: "image" as const, src, alt: s.brand.name };
     const slot = photoSlot.current;
-    const media = { ...s.media, gallery: [...s.media.gallery] };
-    if (slot === "hero") media.hero = m;
+    const media = { ...s.media, gallery: [...s.media.gallery], scenes: [...(s.media.scenes ?? [null, null, null])] };
+    if (slot === "hero" || slot === "scene.0") media.hero = m;
+    else if (slot.startsWith("scene.")) media.scenes[Number(slot.split(".")[1])] = m;
     else if (slot === "feature") media.feature = m;
     else if (slot.startsWith("gallery.")) media.gallery[Number(slot.split(".")[1])] = m;
     update({ ...s, media });
@@ -557,7 +600,7 @@ export default function Maker() {
               {spec.media.film ? "Next scroll film" : "Scroll film"}
             </button>
           )}
-          <button onClick={() => make(spec.query, spec.seed + 7, spec.layout, spec.template)} title="Write it again with other words">
+          <button onClick={() => (spec.theme ? makeFilm(spec.query, spec.seed + 1) : make(spec.query, spec.seed + 7, spec.layout, spec.template))} title="Write it again with other words">
             Rewrite
           </button>
           <span className="mk-sep" />
@@ -567,8 +610,8 @@ export default function Maker() {
           <button className={editing ? "on" : ""} onClick={() => setEditing(!editing)} aria-pressed={editing}>
             {editing ? "Done editing" : "Edit text"}
           </button>
-          <button className={details ? "on" : ""} onClick={() => setDetails(!details)} title="Name, contact details and colour">
-            Details
+          <button className={details ? "on" : ""} onClick={() => setDetails(!details)} title="Sections, scenes, words, contact details and colour">
+            Sections &amp; words
           </button>
           <button className="mk-primary" onClick={download} disabled={!!busy}>
             {busy || "Download"}
@@ -585,7 +628,7 @@ export default function Maker() {
           {LAYOUT_IDS.map((id) => {
             const on = layoutOf(spec) === id;
             return (
-              <button key={id} role="radio" aria-checked={on} className={on ? "on" : ""} onClick={() => set((s) => ({ ...s, layout: id }))} title={LAYOUTS[id].note}>
+              <button key={id} role="radio" aria-checked={on} className={on ? "on" : ""} onClick={() => set((s) => ({ ...s, layout: id, sections: undefined }))} title={LAYOUTS[id].note}>
                 <LayoutIcon id={id} />
                 <span>{LAYOUTS[id].name}</span>
               </button>
@@ -618,11 +661,67 @@ export default function Maker() {
         </div>
         {details && (
           <aside className="mk-edit" aria-label="Edit your site">
+            <div className="mk-sections" role="group" aria-label="Sections">
+              <span className="mk-label">Sections after the opening</span>
+              <ol>
+                {sectionsOf(spec).map((id, i, all) => {
+                  const move = (to: number) => {
+                    const list = [...all];
+                    list.splice(i, 1);
+                    if (to >= 0) list.splice(to, 0, id);
+                    return { ...spec, sections: list.length ? list : all };
+                  };
+                  return (
+                    <li key={id}>
+                      <span>{SECTION_NAMES[id]}</span>
+                      <button disabled={i === 0} onClick={() => update(move(i - 1))} aria-label={`Move ${SECTION_NAMES[id]} up`}>↑</button>
+                      <button disabled={i === all.length - 1} onClick={() => update(move(i + 1))} aria-label={`Move ${SECTION_NAMES[id]} down`}>↓</button>
+                      <button disabled={all.length < 2} onClick={() => update(move(-1))} aria-label={`Remove ${SECTION_NAMES[id]}`}>×</button>
+                    </li>
+                  );
+                })}
+              </ol>
+              <select
+                value=""
+                aria-label="Add a section"
+                onChange={(e) => {
+                  const id = e.target.value as SectionId;
+                  if (id) update({ ...spec, sections: [...sectionsOf(spec), id] });
+                }}
+              >
+                <option value="">+ Add a section</option>
+                {(Object.keys(SECTION_NAMES) as SectionId[])
+                  .filter((id) => !sectionsOf(spec).includes(id) && (id !== "finale" || staged))
+                  .map((id) => (
+                    <option key={id} value={id}>
+                      {SECTION_NAMES[id]}
+                    </option>
+                  ))}
+              </select>
+              {sectionsOf(spec).includes("film") && spec.media.film?.kind !== "video" && <p className="mk-note">The scroll clip shows once the site has a second video.</p>}
+            </div>
             <p className="mk-note">Put *stars* around words to set them in the accent face.</p>
             {field("Name", spec.brand.name, (v) => ({ ...spec, brand: { ...spec.brand, name: v }, quote: { ...spec.quote, name: v } }))}
             {field("Headline", spec.hero.title, (v) => ({ ...spec, hero: { ...spec.hero, title: v } }))}
             {field("Under the headline", spec.hero.sub, (v) => ({ ...spec, hero: { ...spec.hero, sub: v } }), true)}
             {field("Main button", spec.hero.cta, (v) => ({ ...spec, hero: { ...spec.hero, cta: v }, cta: { ...spec.cta, button: v }, nav: { ...spec.nav, cta: v } }))}
+            {layoutOf(spec) === "film" &&
+              scenesOf(spec).slice(1).map((sc, j) => {
+                const i = j + 1;
+                const put = (part: "name" | "title" | "sub" | "price", v: string) => {
+                  const scenes = scenesOf(spec).map((x) => ({ ...x }));
+                  scenes[i] = { ...scenes[i], [part]: v };
+                  return { ...spec, scenes };
+                };
+                return (
+                  <div key={i} className="mk-group">
+                    {field(`Scene ${i + 1}: name`, sc.name, (v) => put("name", v))}
+                    {field(`Scene ${i + 1}: headline`, sc.title, (v) => put("title", v))}
+                    {field(`Scene ${i + 1}: sentence`, sc.sub, (v) => put("sub", v), true)}
+                    {i === 2 && field("Price (leave empty for none)", sc.price ?? "", (v) => put("price", v))}
+                  </div>
+                );
+              })}
             {field("Statement", spec.intro.title, (v) => ({ ...spec, intro: { ...spec.intro, title: v } }), true)}
             {field("Closing line", spec.cta.title, (v) => ({ ...spec, cta: { ...spec.cta, title: v } }))}
             {field("Email", spec.contact.email, (v) => ({ ...spec, contact: { ...spec.contact, email: v } }))}
@@ -631,7 +730,7 @@ export default function Maker() {
             {field("Hours", spec.contact.hours, (v) => ({ ...spec, contact: { ...spec.contact, hours: v } }))}
             <label className="mk-field">
               <span>Accent colour</span>
-              <input type="color" value={spec.accent ?? DIRECTIONS[spec.direction].colors.accents[spec.seed % 4]} onChange={(e) => update({ ...spec, accent: e.target.value })} />
+              <input type="color" value={spec.accent ?? spec.theme?.accent ?? DIRECTIONS[spec.direction].colors.accents[spec.seed % 4]} onChange={(e) => update({ ...spec, accent: e.target.value })} />
             </label>
           </aside>
         )}

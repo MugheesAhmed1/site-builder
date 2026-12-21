@@ -82,7 +82,7 @@ function Writer({ cards, onOpen }: { cards: Card[]; onOpen: (c: Card) => void })
   const [idea, setIdea] = useState("");
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
-  const [out, setOut] = useState<{ prompt: string; source: string; like: { id: string; title: string }[] } | null>(null);
+  const [out, setOut] = useState<{ prompt: string; source: string; like: { id: string; title: string }[]; idea: string; turn: number } | null>(null);
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
   const result = useRef<HTMLDivElement>(null);
@@ -148,7 +148,7 @@ function Writer({ cards, onOpen }: { cards: Card[]; onOpen: (c: Card) => void })
       if (!data?.ok) throw new Error(data?.error || "Something went wrong");
       // A beat so the steps read as work, not a flash.
       await new Promise((r) => setTimeout(r, 900));
-      setOut({ prompt: data.prompt, source: data.source, like: data.like ?? [] });
+      setOut({ prompt: data.prompt, source: data.source, like: data.like ?? [], idea: q, turn: turn.current });
       requestAnimationFrame(() => result.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (e) {
       setError((e as Error).message || "Could not write the prompt. Try again.");
@@ -158,6 +158,8 @@ function Writer({ cards, onOpen }: { cards: Card[]; onOpen: (c: Card) => void })
     }
   };
 
+  // Our own builder makes the site this prompt describes (lib/film-site.ts): the same idea and take.
+  const filmHref = out ? `/create?film=${encodeURIComponent(out.idea.slice(0, 400))}&turn=${out.turn}` : "/create";
   const like = out ? out.like.map((l) => cards.find((c) => c.id === l.id)).filter(Boolean) as Card[] : [];
 
   return (
@@ -184,7 +186,7 @@ function Writer({ cards, onOpen }: { cards: Card[]; onOpen: (c: Card) => void })
           <br />
           <em>Get a prompt that moves.</em>
         </h1>
-        <p className="mk-sub">Describe your website in your own words. We turn it into a complete scroll-film build prompt: the three scenes and two moves to film, every asset to make, fonts, colour tokens, the layer stack, exact copy, scroll timing, phones and an acceptance checklist. Paste it into any AI builder, or build it here.</p>
+        <p className="mk-sub">Describe your website in your own words. We turn it into a complete scroll-film build prompt: the three scenes and two moves to film, every asset to make, fonts, colour tokens, the layer stack, exact copy, scroll timing, phones and an acceptance checklist. Build it here for free with our own builder, or paste it into Claude for its take.</p>
         <form
           className="pp-form"
           onSubmit={(e) => {
@@ -251,15 +253,24 @@ function Writer({ cards, onOpen }: { cards: Card[]; onOpen: (c: Card) => void })
               <button onClick={() => write(idea, true)} disabled={busy}>
                 Another take
               </button>
-              {builder ? (
-                <button className="pp-primary" onClick={() => build(out.prompt)}>
-                  {site && !site.done && site.note.startsWith("Claude") ? "Stop" : "Build it with Claude →"}
+              <button
+                title="Copies the prompt and opens Claude in a new tab: paste it there for Claude to build the site"
+                onClick={async () => {
+                  const ok = await copy(out.prompt);
+                  window.open("https://claude.ai/new", "_blank", "noopener");
+                  setFlash(ok ? "Copied. Paste it into Claude." : "Select the text to copy it");
+                }}
+              >
+                Open in Claude ↗
+              </button>
+              {builder && (
+                <button onClick={() => build(out.prompt)} title="Claude builds the page from this prompt on our server">
+                  {site && !site.done && site.note.startsWith("Claude") ? "Stop" : "Build with Claude"}
                 </button>
-              ) : (
-                <Link className="pp-primary" href={`/create?q=${encodeURIComponent(idea.trim().slice(0, 400))}`}>
-                  Build this site →
-                </Link>
               )}
+              <Link className="pp-primary" href={filmHref} title="Our own builder makes this prompt's site, free, ready to change and download">
+                Build it free →
+              </Link>
             </div>
           </div>
           {site?.note && <p className="pp-src pp-building" role="status">{site.note}</p>}
@@ -267,7 +278,7 @@ function Writer({ cards, onOpen }: { cards: Card[]; onOpen: (c: Card) => void })
             <div className="pp-site">
               <div className="pp-actions">
                 <button onClick={() => download(`${slugOf(out.prompt)}.html`, site.html)}>Download .html</button>
-                <Link href={`/create?q=${encodeURIComponent(idea.trim().slice(0, 400))}`}>Open in the editor</Link>
+                <Link href={filmHref}>Open our build in the editor</Link>
               </div>
               <iframe title="Your site, built by Claude" srcDoc={site.html} sandbox="allow-scripts" />
             </div>

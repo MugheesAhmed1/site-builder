@@ -17,17 +17,20 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   const files = new Map<string, string>();
   const layout = layoutOf(spec);
   const three = !!LAYOUTS[layout].three;
-  const slots: [keyof SiteSpec["media"] | number | "star", Media | undefined][] = [
+  const slots: [keyof SiteSpec["media"] | number | "star" | `scene.${number}`, Media | undefined][] = [
     // A 3D layout opens on its own model, so a 3D object meant for another opening stays behind.
     // The Living layout opens on its living photo (a photo and its depth map).
     ["hero", three && spec.media.hero.kind === "model" ? undefined : heroOf(spec, layout)],
     ["feature", spec.media.feature],
     ...spec.media.gallery.map((m, i) => [i, m] as [number, Media]),
     ["film", spec.media.film],
+    // The scroll film's own shots for its second and third scenes.
+    ...(spec.media.scenes ?? []).map((m, i) => [`scene.${i}`, m ?? undefined] as [`scene.${number}`, Media | undefined]).filter(([, m], i) => i > 0 && m),
     // A 3D layout's model travels with the site too.
     ...(three ? [["star", starMedia(starOf(spec))] as ["star", Media]] : []),
   ];
-  const media = { ...spec.media, gallery: [...spec.media.gallery] };
+  const media = { ...spec.media, gallery: [...spec.media.gallery], scenes: spec.media.scenes ? [...spec.media.scenes] : undefined };
+  const sceneOf = (slot: unknown) => (typeof slot === "string" && slot.startsWith("scene.") ? Number(slot.slice(6)) : -1);
   const credits: string[] = [];
   let lostStar = false;
   let lostLiving = false;
@@ -87,7 +90,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
       }
       if (m?.kind === "video" && m.src.startsWith("/")) {
         // A clip served by the builder (Pixabay) goes in the zip; Pexels clips stay on Pexels.
-        const path = `videos/${slot === "film" ? "film" : "hero"}.mp4`;
+        const path = `videos/${slot === "film" ? "film" : sceneOf(slot) > 0 ? `scene-${sceneOf(slot) + 1}` : "hero"}.mp4`;
         try {
           const res = await fetch(m.src);
           if (!res.ok) throw new Error(String(res.status));
@@ -95,6 +98,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
           files.set(m.src, "./" + path);
         } catch {
           if (slot === "film") media.film = undefined;
+          else if (sceneOf(slot) > 0 && media.scenes) media.scenes[sceneOf(slot)] = null;
           else media.hero = { kind: "shader", preset: "silk" };
         }
         if (m.credit) credits.push(`${path}: ${m.credit}${m.creditUrl ? " " + m.creditUrl : ""}`);
@@ -107,7 +111,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
         if (!res.ok) throw new Error(String(res.status));
         const type = res.headers.get("content-type") ?? "image/jpeg";
         const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
-        const path = `images/${typeof slot === "number" ? "photo-" + (slot + 1) : slot}.${ext}`;
+        const path = `images/${typeof slot === "number" ? "photo-" + (slot + 1) : slot.replace(".", "-")}.${ext}`;
         zip.file(path, await res.blob());
         files.set(m.src, "./" + path);
         // Found photographs carry their licence credit; it goes on the page and in the README.
@@ -115,6 +119,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
         if (credit && !m.credit) {
           const withCredit: Media = { ...m, credit, creditUrl: res.headers.get("x-credit-url") ?? undefined };
           if (typeof slot === "number") media.gallery[slot] = withCredit;
+          else if (sceneOf(slot) > 0 && media.scenes) media.scenes[sceneOf(slot)] = withCredit;
           else if (slot === "hero") media.hero = withCredit;
           else media.feature = withCredit;
           credits.push(`${path}: ${credit}${res.headers.get("x-credit-url") ? " " + res.headers.get("x-credit-url") : ""}`);
@@ -122,6 +127,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
       } catch {
         const fallback: Media = { kind: "shader", preset: "silk" };
         if (typeof slot === "number") media.gallery[slot] = fallback;
+        else if (sceneOf(slot) > 0 && media.scenes) media.scenes[sceneOf(slot)] = null;
         else if (slot === "hero") media.hero = fallback;
         else media.feature = undefined;
       }

@@ -274,6 +274,9 @@ function boot() {
     : [];
   const beats = hero ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-beat")) : [];
   const rail = hero ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-rail li")) : [];
+  // The scroll film's shots: the one on screen takes clicks (a photo of your own, while editing).
+  const shots = hero ? Array.from(hero.querySelectorAll<HTMLElement>(".fm-shot")) : [];
+  shots[0]?.classList.add("on");
   let beat = 0;
   const windowHead = hero?.querySelector<HTMLElement>(".hw-head") ?? null;
   const stickies = Array.from(document.querySelectorAll<HTMLElement>("[data-sticky]")).map((el) => ({
@@ -393,6 +396,7 @@ function boot() {
         if (b !== beat) {
           beats.forEach((el, i) => el.classList.toggle("on", i === b));
           rail.forEach((el, i) => el.classList.toggle("on", i === b));
+          shots.forEach((el, i) => el.classList.toggle("on", i === b));
           beat = b;
         }
       }

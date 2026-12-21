@@ -7,6 +7,16 @@ const F = { fill: "currentColor", opacity: 0.32 } as const;
 const L = { fill: "currentColor" } as const;
 
 const DRAW: Record<LayoutId, React.ReactNode> = {
+  film: (
+    <>
+      <rect x="0" y="0" width="48" height="30" rx="3" {...F} />
+      <rect x="5" y="7" width="18" height="3" rx="1" {...L} />
+      <rect x="5" y="12" width="12" height="2" rx="1" {...L} />
+      <rect x="5" y="25" width="8" height="1.5" rx=".75" {...L} />
+      <rect x="31" y="25" width="12" height="1" {...L} opacity={0.5} />
+      <rect x="31" y="25" width="5" height="1" {...L} />
+    </>
+  ),
   cinema: (
     <>
       <rect x="0" y="0" width="48" height="30" rx="3" {...F} />

@@ -111,8 +111,13 @@ export function readIdea(idea: string): IdeaRead {
   return { line, folder, film: filmFor(line, folder), styles, intents, accent: hexIn?.toUpperCase() ?? (word ? COLOURS[word] : undefined) };
 }
 
-/** The build prompt for an idea, written by rules. Same idea, same prompt; `turn` gives another take. */
-export function filmPrompt(idea: string, turn = 0): string {
+/** Everything the rules decide for an idea: the film, the words, the fonts, the colour tokens and
+ * the sections after the film. The written prompt (filmPrompt) and our own builder (lib/film-site.ts)
+ * both read it, so the site we build is the site the prompt describes. */
+export type FilmPlan = ReturnType<typeof filmPlan>;
+
+/** The plan for an idea. Same idea, same plan; `turn` gives another take. */
+export function filmPlan(idea: string, turn = 0) {
   const r = readIdea(idea);
   const h = hash(r.line.toLowerCase()) + turn * 104729;
   const spec = briefFromLine(r.line.slice(0, 400), turn);
@@ -150,10 +155,6 @@ export function filmPrompt(idea: string, turn = 0): string {
 
   // Copy: the film's three headlines (the accent word in *stars* is set in --accent), the engine's
   // own sentences for the business under them.
-  const accentWord = (t: string) => {
-    const m = /\*([^*]+)\*/.exec(t);
-    return m ? `; the word "${m[1].replace(/[.,]$/, "")}" in \`--accent\`` : "";
-  };
   const [headline, scene2, close] = film.say.map(plain);
   const sells = /shop|product|food|beauty|pets/.test(spec.business) || ["restaurant-food", "ecommerce-fashion"].includes(r.folder);
   const price = sells ? money(pick([12, 18, 24, 32, 45], h, 2)) : "";
@@ -172,6 +173,18 @@ export function filmPrompt(idea: string, turn = 0): string {
   const where = city ? ` in ${city}` : "";
   const faqs = spec.faq.slice(0, 4);
 
+  return { r, h, spec, film, cat, name, city, ctx, bg, ink, inkRgb, accent, top, bottom, backdropWord, fonts, gf, headline, scene2, close, price, stats, navLinks, ctaNav, after, layer, styleNotes, needs3d, where, faqs };
+}
+
+/** The accent marker for a headline's table cell. */
+const accentWord = (t: string) => {
+  const m = /\*([^*]+)\*/.exec(t);
+  return m ? `; the word "${m[1].replace(/[.,]$/, "")}" in \`--accent\`` : "";
+};
+
+/** The build prompt for an idea, written by rules. Same idea, same prompt; `turn` gives another take. */
+export function filmPrompt(idea: string, turn = 0): string {
+  const { r, h, spec, film, cat, name, city, ctx, bg, ink, inkRgb, accent, top, bottom, backdropWord, fonts, gf, headline, scene2, close, price, stats, navLinks, ctaNav, after, layer, styleNotes, needs3d, where, faqs } = filmPlan(idea, turn);
   const P: string[] = [];
   const add = (...xs: string[]) => P.push(...xs);
 

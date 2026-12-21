@@ -1,0 +1,57 @@
+import type { Scene, SiteSpec, Theme } from "@/engine/types";
+import { filmPlan, type FilmPlan } from "./prompt-film-writer";
+
+// Our own builder (no AI service, no cost): the same plan that writes the build prompt
+// (lib/prompt-film-writer.ts) becomes an editable site. It opens on the "film" layout, three held
+// scenes with the prompt's headlines, sentences, numbers and price, set in the prompt's fonts and
+// colour tokens. The footage comes from the prompt's own stock searches (the maker fetches it).
+// Every word, scene, photo, look and section stays editable in the maker, because the result is a
+// site spec, not a page of code: a change edits the design's parts and the design stays whole.
+
+const plain = (s: string) => s.replace(/\*/g, "").trim();
+const sentence = (s: string) => {
+  const t = plain(s);
+  return /[.!?]$/.test(t) ? t : t + ".";
+};
+
+/** The prompt's fonts and colours as a theme the renderer can wear (engine/directions.ts themed()). */
+export function themeOf(p: FilmPlan): Theme {
+  const f = p.fonts;
+  const set = f.set;
+  const weights = f.display[1].split(";").map(Number).filter((n) => n <= 800);
+  return {
+    bg: p.bg,
+    ink: p.ink,
+    accent: p.accent,
+    display: f.display[0],
+    body: f.text[0],
+    third: f.third?.[0],
+    google: p.gf.replace(/^.*css2\?/, "").replace(/&display=swap$/, ""),
+    weight: Math.max(...weights, 400),
+    tracking: /letter-spacing (-?\.?\d*\.?\d+em)/.exec(set)?.[1]?.replace(/^(-?)\./, "$10.") ?? "-0.02em",
+    leading: Number(/line-height ([\d.]+)/.exec(set)?.[1] ?? 1),
+    case: /^uppercase/.test(set) ? "uppercase" : "none",
+  };
+}
+
+/** The site our builder makes from an idea: the prompt's film, words and look, ready to edit. */
+export function filmSite(idea: string, turn = 0): SiteSpec {
+  const p = filmPlan(idea, turn);
+  const s = p.spec;
+  const said = p.film.say;
+  const scenes: Scene[] = [
+    { name: p.film.names[0], title: said[0], sub: sentence(s.hero.sub) },
+    { name: p.film.names[1], title: said[1], sub: sentence(s.intro.title) },
+    { name: p.film.names[2], title: said[2], sub: sentence(s.cta.sub), ...(p.price ? { price: p.price } : {}) },
+  ];
+  return {
+    ...s,
+    layout: "film",
+    scenes,
+    theme: themeOf(p),
+    // The prompt's own stock searches, tried before the business's: scene 1, scene 2, scene 3.
+    clips: [p.film.stock[0], p.film.stock[1], p.film.stock[0]],
+    nav: { links: p.navLinks, cta: p.ctaNav },
+    hero: { ...s.hero, title: said[0], sub: sentence(s.hero.sub), stats: p.stats.map(([value, label]) => ({ value, label })) },
+  };
+}
