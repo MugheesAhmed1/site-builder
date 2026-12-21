@@ -2,9 +2,9 @@ import { actions, esc, isNum, k, media, plain, rich, type Ctx } from "./kit";
 import type { BackdropId, Media, Scene, SiteSpec } from "./types";
 
 // The opening: the scroll film the build prompt describes (lib/prompt-film-writer.ts). It is pinned
-// (data-pinned): the runtime sets --hp from 0 to 1 while it holds the screen, switches the scene
-// (.ch-beat, the counter and the shot that takes clicks) and the CSS (engine/layout-styles.ts) turns
-// --hp into the cross-fades, the camera push and the progress line.
+// (data-pinned): the runtime sets --hp from 0 to 1 while it holds the screen, and runtime/reel.ts
+// plays the film from it: clips drawn frame by frame, cross-fades, words, numbers, counter and line.
+// The CSS (engine/layout-styles.ts) adds the camera push.
 
 /** The page's opening. */
 export function opening(c: Ctx): string {

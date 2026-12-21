@@ -1,5 +1,6 @@
 import Lenis from "lenis";
 import { films, type Film } from "./film";
+import { reel } from "./reel";
 import { backdrop, type Backdrop } from "./shader";
 
 // The motion runtime every generated site ships with (public/engine/runtime.js, built by
@@ -124,7 +125,8 @@ function boot() {
     },
     { threshold: 0.6 },
   );
-  document.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => counted.observe(el));
+  // The scroll film counts its own numbers when its second scene arrives.
+  document.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => el.closest(".hero-film") || counted.observe(el));
 
   // Smooth scroll. lerp keeps the wheel responsive (each frame closes a tenth of the gap) instead
   // of a fixed-length glide; touch keeps the phone's own scrolling.
@@ -255,7 +257,10 @@ function boot() {
         kids: Array.from(el.querySelectorAll<HTMLElement>("[data-split],[data-reveal],[data-clip]")),
       }))
     : [];
-  const beats = hero ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-beat")) : [];
+  // The scroll film runs itself from the opening's progress (runtime/reel.ts).
+  const film = hero && pinned && hero.classList.contains("hero-film") ? reel(hero, { reduced, phone, editing: () => html.classList.contains("editing") }) : null;
+  let hpNow = 0;
+  const beats = hero && !film ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-beat")) : [];
   const rail = hero ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-rail li")) : [];
   // The scroll film's shots: the one on screen takes clicks (a photo of your own, while editing).
   const shots = hero ? Array.from(hero.querySelectorAll<HTMLElement>(".fm-shot")) : [];
@@ -380,6 +385,8 @@ function boot() {
       // A pinned opening plays while it holds the screen; any other, as it scrolls away.
       const hp = pinned ? clamp(y / Math.max(1, heroH - vh)) : clamp(y / (heroH * 0.9));
       put(hero, "--hp", hp.toFixed(4));
+      hpNow = hp;
+      if (reduced) film?.frame(hp, 1);
       tellScenes(hp, y);
       if (pinned) put(hero, "--he", (hp < 0.5 ? 4 * hp ** 3 : 1 - (-2 * hp + 2) ** 3 / 2).toFixed(4));
       if (!html.classList.contains("editing"))
@@ -463,6 +470,7 @@ function boot() {
       dirty = false;
     }
     for (const f of reels) f.frame(y, vh, dt);
+    film?.frame(hpNow, dt);
 
     const k = damp(3, dt);
     eased[0] += (mouse[0] - eased[0]) * k;
