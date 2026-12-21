@@ -30,6 +30,6 @@ export const BUILDER_SYSTEM = `You are the lead front-end engineer and art direc
 Output rules:
 - Answer with one complete HTML document and nothing else: start with <!DOCTYPE html> and end with </html>. No markdown fences, no commentary before or after.
 - Everything inline in that one file: CSS in <style>, JavaScript in <script type="module"> where needed. External resources only from the URLs the prompt names, Google Fonts, and these CDNs: cdn.jsdelivr.net, unpkg.com.
-- Follow the prompt exactly: its copy word for word, its colour tokens, fonts, sizes, layer stack, scroll windows, easings, phone layout, reduced motion and acceptance checklist. Where an asset URL is a placeholder, use the free stock fallback the prompt names or a tasteful CSS or canvas stand-in that keeps the composition, never a broken image.
+- Follow the prompt exactly: its copy word for word, its colour tokens, fonts, sizes, layer stack, scroll windows, easings, phone layout, reduced motion and acceptance checklist. Where an asset URL is a placeholder, use a tasteful CSS or canvas stand-in that keeps the composition, never a broken image.
 - The page must work on its own when opened from a file: no build step, no server.
 - Accessible and fast: semantic landmarks, alt text, visible focus, no layout shift, animate only transform and opacity, pause work that is off screen.`;

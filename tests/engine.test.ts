@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { accentWords, briefFromLine, withDirection } from "@/engine/brief";
 import { DIRECTION_IDS } from "@/engine/directions";
-import { footageWords, searchWords, slotPrompt, withPhotos, withoutPhotos } from "@/engine/media";
 import { LAYOUTS } from "@/engine/layouts";
 import { renderSite, rich } from "@/engine/render";
 import { filmSite } from "@/lib/film-site";
@@ -46,34 +45,43 @@ describe("engine", () => {
     expect(accentWords("Gentle dentistry, clear prices")).toBe("Gentle dentistry, clear *prices*");
   });
 
-  it("asks for real photographs and can take them away", () => {
-    const s = withPhotos(briefFromLine("A boutique hotel by the sea"));
-    expect(s.media.hero.kind).toBe("image");
-    expect(s.media.hero.kind === "image" && s.media.hero.src).toMatch(/^\/api\/image\?/);
-    expect(slotPrompt(s, "hero")).toMatch(/No text, no letters, no logos, no watermark\.$/);
-    expect(withoutPhotos(s).media.hero.kind).toBe("shader");
+  it("fetches nothing: a new site wears only light backdrops, a different one in each scene", () => {
+    const s = filmSite("A cold-pressed juice brand in Lahore");
+    expect(s.media.hero.kind).toBe("shader");
+    expect(s.media.gallery).toHaveLength(0);
+    expect(s.shoot?.stills).toHaveLength(3);
+    const html = renderSite(s, { runtime: "/r.js" });
+    expect(html).not.toMatch(/\/api\/(image|video)|pexels|pixabay|openverse/i);
+    const shots = [...html.matchAll(/class="media fm-shot fm-s\d"[^>]*><canvas data-backdrop="(\w+)"/g)].map((m) => m[1]);
+    expect(shots).toHaveLength(3);
+    expect(new Set(shots).size).toBe(3);
   });
 
-  it("gives found photos short search words and credits them in the footer", () => {
-    const s = withPhotos(briefFromLine("A dentist clinic in Islamabad"));
-    expect(searchWords(s)).toBe("modern dental clinic");
-    expect(s.media.hero.kind === "image" && new URL(s.media.hero.src, "http://x").searchParams.get("q")).toBe("modern dental clinic");
-    const hero = { ...s.media.hero, credit: "Photo: Ana <b> (CC BY)", creditUrl: "https://example.org/p" } as typeof s.media.hero;
-    const html = renderSite({ ...s, media: { ...s.media, hero } }, { runtime: "/engine/runtime.js" });
-    expect(html).toContain('<span class="credits"><a href="https://example.org/p"');
-    expect(html).toContain("Photo: Ana &lt;b&gt; (CC BY)");
+  it("plays the person's own files: kept in the browser until the download names them", () => {
+    const base = filmSite("A boutique hotel by the sea in Cape Town");
+    const video = { kind: "video" as const, src: "local:v1", alt: "Sea" };
+    const scene = { kind: "scene" as const, src: "local:s1", alt: "Sea in 3D" };
+    const one = renderSite({ ...base, media: { ...base.media, hero: video } }, { runtime: "/r.js" });
+    // One clip plays through the whole film: one shot, not three copies.
+    expect(one.match(/class="media fm-shot/g)).toHaveLength(1);
+    expect(one).toMatch(/<video data-local="v1" autoplay muted loop playsinline/);
+    const three = renderSite({ ...base, media: { ...base.media, hero: video, scenes: [null, scene, null] } }, { runtime: "/r.js" });
+    expect(three).toMatch(/<iframe class="scene3d" data-local="s1"[^>]*sandbox="allow-scripts"/);
+    const shipped = renderSite({ ...base, media: { ...base.media, hero: video, scenes: [null, scene, null] } }, { runtime: "./runtime.js", mapSrc: (s) => ({ "local:v1": "./videos/scene-1.mp4", "local:s1": "./scenes/scene-2.html" })[s] ?? s });
+    expect(shipped).toContain('<video src="./videos/scene-1.mp4"');
+    expect(shipped).toContain('<iframe class="scene3d" src="./scenes/scene-2.html"');
+    expect(shipped).not.toContain("data-local");
   });
 
-  it("renders the scroll clip section when the site has a second video, with footage words per business", () => {
+  it("renders the scroll clip section only once the person adds its video", () => {
     const s = { ...briefFromLine("A restaurant in Lahore"), sections: ["intro" as const, "film" as const] };
-    expect(footageWords(s, 0)).toBe("chef cooking");
-    expect(footageWords(s, 3)).toBe("chef cooking");
     expect(renderSite(s, { runtime: "/r.js" })).not.toContain("data-vfilm");
-    s.media.film = { kind: "video", src: "/api/video?file=x", alt: "x", credit: "Video: Ana on Pixabay", creditUrl: "https://pixabay.com/v/1" };
+    s.media.film = { kind: "video", src: "/clip.mp4", alt: "x" };
     const html = renderSite(s, { runtime: "/r.js", origin: "https://site.test" });
-    expect(html).toContain('data-film="https://site.test/api/video?file=x"');
+    expect(html).toContain('data-film="https://site.test/clip.mp4"');
     expect(html.match(/class="vf-beat"/g)).toHaveLength(3);
-    expect(html).toContain("Video: Ana on Pixabay");
+    s.media.film = { kind: "video", src: "local:f1", alt: "x" };
+    expect(renderSite(s, { runtime: "/r.js" })).toContain('data-film="" data-local="f1"');
   });
 
   it("keeps every opening headline whole: no block element is left open inside it", () => {
@@ -89,11 +97,11 @@ describe("engine", () => {
   });
 
   it("renders the film opening whole with any media: one headline, every link lands, no id twice", () => {
-    const img = (src: string) => ({ kind: "image" as const, src, alt: "a", credit: "Photo: A", creditUrl: "#" });
-    const clip = { kind: "video" as const, src: "/clip.mp4", alt: "a", credit: "Video: A on Pixabay", creditUrl: "#" };
+    const img = (src: string) => ({ kind: "image" as const, src, alt: "a" });
+    const clip = { kind: "video" as const, src: "/clip.mp4", alt: "a" };
     for (const base of [briefFromLine("A boutique hotel by the sea in Cape Town"), filmSite("A cold-pressed juice brand in Lahore")])
       for (const hero of [clip, img("/a.jpg"), { kind: "shader" as const, preset: "rays" as const }]) {
-        const s = { ...base, media: { hero, feature: img("/b.jpg"), gallery: [img("/c.jpg"), img("/d.jpg"), img("/e.jpg")], film: clip, scenes: [null, clip, img("/f.jpg")] } };
+        const s = { ...base, media: { hero, feature: img("/b.jpg"), gallery: [img("/c.jpg"), img("/d.jpg"), img("/e.jpg")], film: clip, scenes: [null, { ...clip }, img("/f.jpg")] } };
         const html = renderSite(s, { runtime: "/r.js" });
         expect(html).toContain('data-layout="film"');
         expect(html.match(/<h1[\s>]/g)).toHaveLength(1);

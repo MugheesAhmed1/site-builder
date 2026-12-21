@@ -1,7 +1,7 @@
 import type { Direction } from "./directions";
 import type { BackdropId, Media, SiteSpec, Stat } from "./types";
 
-// Shared pieces of the renderer: escaping, the media slot, credits, stats. engine/openings.ts and
+// Shared pieces of the renderer: escaping, the media slot, stats. engine/openings.ts and
 // engine/sections.ts build the page from these; engine/render.ts puts it together.
 
 export interface RenderOptions {
@@ -38,33 +38,23 @@ export function srcOf(o: RenderOptions, s: string): string {
   return esc(mapped.startsWith("/") && o.origin ? o.origin + mapped : mapped);
 }
 
-/** One picture slot: a backdrop that plays while a photo or clip loads (and stays if it fails),
- * a 3D object, or the backdrop alone. */
+/** One picture slot: a backdrop that plays while the person's photo, clip or 3D scene loads (and
+ * stays if it fails), or the backdrop alone. A file kept in this browser ("local:<id>") that the
+ * render has no address for is marked data-local; the preview's runtime fills it in when the
+ * maker sends the file (engine-files). A 3D scene is its own page in a frame; it hears the scroll. */
 export function media(m: Media | undefined, c: Ctx, cls = "media", fallback: BackdropId = c.d.backdrop, slot = "", extra = ""): string {
   const { d, accent, o } = c;
   const at = (slot ? ` data-slot="${slot}"` : "") + extra;
   const preset = m?.kind === "shader" ? m.preset : fallback;
   const canvas = (standby: boolean) =>
     `<canvas data-backdrop="${preset}" data-colors="${[d.glow[0], d.glow[1], accent].join(",")}"${standby ? " data-standby" : ""} aria-hidden="true"></canvas>`;
-  if (m?.kind === "image")
-    return `<div class="${cls}"${at}>${canvas(true)}<img src="${srcOf(o, m.src)}" alt="${esc(m.alt)}" decoding="async" data-drift onload="this.classList.add('ok')" onerror="this.remove()"></div>`;
-  if (m?.kind === "video")
-    return `<div class="${cls}"${at}>${canvas(true)}<video src="${srcOf(o, m.src)}"${m.poster ? ` poster="${srcOf(o, m.poster)}"` : ""} autoplay muted loop playsinline aria-label="${esc(m.alt)}" onloadeddata="this.classList.add('ok')" onerror="this.remove()"></video></div>`;
-  return `<div class="${cls}"${at}>${canvas(false)}</div>`;
-}
-
-export function credit(m: Media | undefined): string {
-  if (!m || m.kind === "shader" || !m.credit) return "";
-  return `<a class="credit" href="${esc(m.creditUrl ?? "#")}" target="_blank" rel="noopener">${esc(m.credit)}</a>`;
-}
-
-/** Every photograph's licence credit, in one quiet line in the footer. */
-export function photoCredits(s: SiteSpec, extra: Media[] = []): string {
-  const all = [s.media.hero, s.media.feature, ...s.media.gallery, s.media.film, ...(s.media.scenes ?? []), ...extra].filter((m): m is Exclude<Media, { kind: "shader" }> => !!m && m.kind !== "shader" && !!m.credit);
-  const seen = new Set<string>();
-  const unique = all.filter((m) => !seen.has(m.credit!) && seen.add(m.credit!));
-  if (!unique.length) return "";
-  return `<span class="credits">${unique.map((m) => `<a href="${esc(m.creditUrl ?? "#")}" target="_blank" rel="noopener">${esc(m.credit!)}</a>`).join(" · ")}</span>`;
+  if (!m || m.kind === "shader") return `<div class="${cls}"${at}>${canvas(false)}</div>`;
+  const mapped = o.mapSrc ? o.mapSrc(m.src) : m.src;
+  const src = mapped.startsWith("local:") ? ` data-local="${esc(mapped.slice(6))}"` : ` src="${srcOf({ ...o, mapSrc: undefined }, mapped)}"`;
+  if (m.kind === "image") return `<div class="${cls}"${at}>${canvas(true)}<img${src} alt="${esc(m.alt)}" decoding="async" data-drift onload="this.classList.add('ok')" onerror="this.remove()"></div>`;
+  if (m.kind === "video")
+    return `<div class="${cls}"${at}>${canvas(true)}<video${src}${m.poster ? ` poster="${srcOf(o, m.poster)}"` : ""} autoplay muted loop playsinline aria-label="${esc(m.alt)}" onloadeddata="this.classList.add('ok')" onerror="this.remove()"></video></div>`;
+  return `<div class="${cls} has-scene"${at}>${canvas(true)}<iframe class="scene3d"${src} title="${esc(m.alt)}" sandbox="allow-scripts" loading="lazy" tabindex="-1" onload="this.classList.add('ok')"></iframe></div>`;
 }
 
 export const isNum = (v: string) => /^\d+(\.\d+)?$/.test(v.trim());
@@ -94,6 +84,6 @@ export function actions(s: SiteSpec, delay = 500, cls = "actions"): string {
 
 /** A picture for a slot that should not repeat the opening: gallery first, then the feature. */
 export function pictureFor(s: SiteSpec, i: number): Media | undefined {
-  const pics = [...s.media.gallery, s.media.feature].filter((m): m is Media => !!m && (m.kind === "image" || m.kind === "video"));
+  const pics = [...s.media.gallery, s.media.feature].filter((m): m is Media => !!m && m.kind !== "shader");
   return pics.length ? pics[i % pics.length] : undefined;
 }

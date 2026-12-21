@@ -3,7 +3,6 @@ import { existsSync, readdirSync } from "node:fs";
 import { briefFromLine, withDirection } from "@/engine/brief";
 import { DIRECTIONS } from "@/engine/directions";
 import { LAYOUTS } from "@/engine/layouts";
-import { footageWords } from "@/engine/media";
 import { renderSite, sectionsOf } from "@/engine/render";
 import { CATEGORIES } from "@/lib/categories";
 import { PROMPT_CATEGORIES, folderFor } from "@/lib/prompt-writer";

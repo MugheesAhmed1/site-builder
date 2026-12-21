@@ -57,8 +57,11 @@ export function films(): Film[] {
         if (!e.isIntersecting) return;
         io.disconnect();
         near = true;
-        video.src = video.dataset.film!;
-        video.load();
+        // A file kept in the builder's browser arrives later (engine-files) and sets it then.
+        if (video.dataset.film) {
+          video.src = video.dataset.film;
+          video.load();
+        }
         run();
       },
       { rootMargin: "150% 0px" },

@@ -1,71 +1,54 @@
 import JSZip from "jszip";
+import { readFile } from "@/lib/local-media";
 import { renderSite } from "./render";
 import type { Media, SiteSpec } from "./types";
 
-// The download: one index.html, the motion runtime and the photographs, ready for any static
-// host (Netlify Drop, GitHub Pages, Vercel, cPanel). Pictures that cannot be fetched fall back to
-// the light backdrop, so the zip never points at a missing file.
+// The download: one index.html, the motion runtime and the person's own files (photos, videos, 3D
+// scenes), ready for any static host (Netlify Drop, GitHub Pages, Vercel, cPanel). A file this
+// browser no longer has falls back to the light backdrop, so the zip never points at a missing file.
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "site";
 
+const EXT: Record<string, string> = { "video/webm": "webm", "video/quicktime": "mov", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+
+/** Every filled slot of the site: its file name and how to put a changed value back. */
+type Real = Exclude<Media, { kind: "shader" }>;
+
+function slotsOf(media: SiteSpec["media"]): { name: string; m: Real; set: (m: Media | undefined) => void }[] {
+  const out: { name: string; m: Media | undefined; set: (m: Media | undefined) => void }[] = [
+    { name: "scene-1", m: media.hero, set: (m) => (media.hero = m ?? { kind: "shader", preset: "silk" }) },
+    { name: "feature", m: media.feature, set: (m) => (media.feature = m) },
+    { name: "scroll-clip", m: media.film, set: (m) => (media.film = m) },
+    ...media.gallery.map((m, i) => ({ name: `photo-${i + 1}`, m, set: (x: Media | undefined) => (media.gallery[i] = x ?? { kind: "shader", preset: "silk" }) })),
+    ...(media.scenes ?? []).map((m, i) => ({ name: `scene-${i + 1}`, m: i ? (m ?? undefined) : undefined, set: (x: Media | undefined) => (media.scenes![i] = x ?? null) })),
+  ];
+  return out.filter((x): x is { name: string; m: Real; set: (m: Media | undefined) => void } => !!x.m && x.m.kind !== "shader");
+}
+
 export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: string }> {
   const zip = new JSZip();
+  const media: SiteSpec["media"] = { ...spec.media, gallery: [...spec.media.gallery], scenes: spec.media.scenes ? [...spec.media.scenes] : undefined };
   const files = new Map<string, string>();
-  const slots: [keyof SiteSpec["media"] | number | `scene.${number}`, Media | undefined][] = [
-    ["hero", spec.media.hero],
-    ["feature", spec.media.feature],
-    ...spec.media.gallery.map((m, i) => [i, m] as [number, Media]),
-    ["film", spec.media.film],
-    // The scroll film's own shots for its second and third scenes.
-    ...(spec.media.scenes ?? []).map((m, i) => [`scene.${i}`, m ?? undefined] as [`scene.${number}`, Media | undefined]).filter(([, m], i) => i > 0 && m),
-  ];
-  const media = { ...spec.media, gallery: [...spec.media.gallery], scenes: spec.media.scenes ? [...spec.media.scenes] : undefined };
-  const sceneOf = (slot: unknown) => (typeof slot === "string" && slot.startsWith("scene.") ? Number(slot.slice(6)) : -1);
-  const credits: string[] = [];
   await Promise.all(
-    slots.map(async ([slot, m]) => {
-      if (m?.kind === "video" && m.src.startsWith("/")) {
-        // A clip served by the builder (Pixabay) goes in the zip; Pexels clips stay on Pexels.
-        const path = `videos/${slot === "film" ? "film" : sceneOf(slot) > 0 ? `scene-${sceneOf(slot) + 1}` : "hero"}.mp4`;
-        try {
-          const res = await fetch(m.src);
-          if (!res.ok) throw new Error(String(res.status));
-          zip.file(path, await res.blob());
-          files.set(m.src, "./" + path);
-        } catch {
-          if (slot === "film") media.film = undefined;
-          else if (sceneOf(slot) > 0 && media.scenes) media.scenes[sceneOf(slot)] = null;
-          else media.hero = { kind: "shader", preset: "silk" };
-        }
-        if (m.credit) credits.push(`${path}: ${m.credit}${m.creditUrl ? " " + m.creditUrl : ""}`);
-        return;
-      }
-      if (m?.kind === "video" && m.credit) credits.push(`${slot} video: ${m.credit}${m.creditUrl ? " " + m.creditUrl : ""}`);
-      if (!m || m.kind !== "image") return;
+    slotsOf(media).map(async ({ name, m, set }) => {
+      if (files.has(m.src)) return;
       try {
-        const res = await fetch(m.src);
-        if (!res.ok) throw new Error(String(res.status));
-        const type = res.headers.get("content-type") ?? "image/jpeg";
-        const ext = type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg";
-        const path = `images/${typeof slot === "number" ? "photo-" + (slot + 1) : slot.replace(".", "-")}.${ext}`;
-        zip.file(path, await res.blob());
-        files.set(m.src, "./" + path);
-        // Found photographs carry their licence credit; it goes on the page and in the README.
-        const credit = res.headers.get("x-credit");
-        if (credit && !m.credit) {
-          const withCredit: Media = { ...m, credit, creditUrl: res.headers.get("x-credit-url") ?? undefined };
-          if (typeof slot === "number") media.gallery[slot] = withCredit;
-          else if (sceneOf(slot) > 0 && media.scenes) media.scenes[sceneOf(slot)] = withCredit;
-          else if (slot === "hero") media.hero = withCredit;
-          else media.feature = withCredit;
-          credits.push(`${path}: ${credit}${res.headers.get("x-credit-url") ? " " + res.headers.get("x-credit-url") : ""}`);
+        const data = m.src.startsWith("local:") ? await readFile(m.src) : m.src.startsWith("data:") ? await (await fetch(m.src)).blob() : null;
+        if (data === null) return; // an address on the web stays as it is
+        if (data === undefined) throw new Error("gone");
+        if (m.kind === "scene") {
+          const path = `scenes/${name}.html`;
+          zip.file(path, typeof data === "string" ? data : await data.text());
+          files.set(m.src, "./" + path);
+          return;
         }
+        const blob = typeof data === "string" ? new Blob([data]) : data;
+        const ext = EXT[blob.type] ?? (m.kind === "video" ? "mp4" : "jpg");
+        const path = `${m.kind === "video" ? "videos" : "images"}/${name}.${ext}`;
+        zip.file(path, blob);
+        files.set(m.src, "./" + path);
       } catch {
-        const fallback: Media = { kind: "shader", preset: "silk" };
-        if (typeof slot === "number") media.gallery[slot] = fallback;
-        else if (sceneOf(slot) > 0 && media.scenes) media.scenes[sceneOf(slot)] = null;
-        else if (slot === "hero") media.hero = fallback;
-        else media.feature = undefined;
+        set(undefined);
       }
     }),
   );
@@ -74,8 +57,8 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   zip.file("index.html", renderSite({ ...spec, media }, { runtime: "./runtime.js", mapSrc: (s) => files.get(s) ?? s }));
   zip.file(
     "README.txt",
-    `${spec.brand.name}\n\nThis folder is your whole website. To put it online for free, drag the folder onto https://app.netlify.com/drop, or upload it to any web host.\nTo change a word, open index.html in a text editor. The motion lives in runtime.js.\n${credits.length ? "\nPhoto credits (keep these with the site; the licences ask for it):\n" + credits.sort().join("\n") + "\n" : ""}`,
+    `${spec.brand.name}\n\nThis folder is your whole website. To put it online for free, drag the folder onto https://app.netlify.com/drop, or upload it to any web host.\nTo change a word, open index.html in a text editor. The motion lives in runtime.js; your videos, photos and 3D scenes are in their own folders.\n`,
   );
-  zip.file("site.json", JSON.stringify(spec, null, 2));
+  zip.file("site.json", JSON.stringify({ ...spec, media }, (k, v) => (k === "src" && typeof v === "string" ? (files.get(v) ?? v) : v), 2));
   return { blob: await zip.generateAsync({ type: "blob", compression: "DEFLATE" }), name: slug(spec.brand.name) + ".zip" };
 }

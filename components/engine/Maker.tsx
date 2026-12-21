@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DIRECTIONS } from "@/engine/directions";
 import { buildZip } from "@/engine/export";
-import { footageWords, withPhotos } from "@/engine/media";
 import { SECTION_NAMES, type SectionId } from "@/engine/layouts";
 import { filmSite } from "@/lib/film-site";
 import { renderSite, sectionsOf } from "@/engine/render";
 import { scenesOf } from "@/engine/openings";
+import { isLocal, keepFile, keepOnly, readFile } from "@/lib/local-media";
 import { backdrop } from "@/engine/runtime/shader";
 import type { Media, SiteSpec } from "@/engine/types";
 import "./maker.css";
@@ -16,44 +16,56 @@ import "./maker.css";
 // /create: the editor for the site our own builder made from a build prompt (lib/film-site.ts).
 // It arrives as ?film=<idea>&turn=<n> from the home page's prompt writer; the site is kept in this
 // browser. Every edit changes the site spec, so the design stays whole: words in place, each film
-// scene, sections added, removed and reordered, your own photos, the opening's footage. The engine
-// renders the same page for the preview and the download.
+// scene, sections added, removed and reordered, and your own media for each scene. Nothing is
+// fetched for you: each scene has a video prompt to copy (for Open Higgsfield AI or any
+// image-to-video tool) and the film a 3D prompt for Claude chat; what you make comes back in here
+// as a video, a photo or a 3D scene (one HTML page). The engine renders the same page for the
+// preview and the download.
 
-const STEPS = ["Reading your prompt", "Setting its fonts and colours", "Finding the footage", "Setting the motion"];
+const STEPS = ["Reading your prompt", "Setting its fonts and colours", "Laying out the three scenes", "Setting the motion"];
 const KEY = "engine:site:v1";
 
 type Phase = "idle" | "working" | "ready";
 
-/** A real stock clip (/api/video: Pexels or Pixabay) for the business, or null when none is found or video is off. */
-async function findClip(spec: SiteSpec, pick: number, turn = 0): Promise<Media | null> {
-  try {
-    const res = await fetch(`/api/video?json=1&q=${encodeURIComponent(footageWords(spec, pick))}&s=${spec.seed + Math.floor(pick / 3) + turn}`);
-    if (!res.ok) return null;
-    const v = (await res.json()) as { src?: string; poster?: string; credit?: string; creditUrl?: string };
-    if (!v.src) return null;
-    return { kind: "video", src: v.src, poster: v.poster, alt: spec.brand.name, credit: v.credit, creditUrl: v.creditUrl };
-  } catch {
-    return null;
-  }
+/** Every address the site's media uses. */
+const srcsOf = (m: SiteSpec["media"]) => [m.hero, m.feature, m.film, ...m.gallery, ...(m.scenes ?? [])].flatMap((x) => (x && x.kind !== "shader" ? [x.src] : []));
+
+/** Media a site saved before this version fetched for itself (stock clips, found photos) is
+ * dropped: only the person's own files and the light backdrops stay. */
+function ownMedia(m: SiteSpec["media"]): SiteSpec["media"] {
+  const own = (x: Media | null | undefined) => (x && (x.kind === "shader" || isLocal(x.src) || x.src.startsWith("data:")) ? x : undefined);
+  return {
+    hero: own(m.hero) ?? { kind: "shader", preset: m.hero.kind === "shader" ? m.hero.preset : "silk" },
+    feature: own(m.feature),
+    film: own(m.film),
+    gallery: m.gallery.map(own).filter((x): x is Media => !!x),
+    scenes: m.scenes?.map((x) => own(x) ?? null),
+  };
 }
 
-/** Footage for the opening. */
-async function withVideo(spec: SiteSpec, pick = 0): Promise<SiteSpec | null> {
-  const hero = await findClip(spec, pick);
-  return hero ? { ...spec, media: { ...spec.media, hero } } : null;
+const KINDS: Record<Media["kind"], string> = { shader: "Light backdrop", image: "Your photo", video: "Your video", scene: "Your 3D scene" };
+
+/** A prompt for one scene's clip, for Open Higgsfield AI or any image-to-video model. */
+function videoPrompt(s: SiteSpec, i: number): string {
+  const sh = s.shoot;
+  if (!sh) return `A slow, cinematic shot for ${s.brand.name}: ${s.look.video || s.look.photo}. Locked-off camera, slow motion, no text, no logos.`;
+  const move = i < 2 ? `Then ${sh.moves[i]}.` : "The subject barely moves: a slow, gentle drift and a soft shift of light.";
+  return `${sh.stills[i]}. ${move} Slow motion, locked-off camera, 5 to 8 seconds, 16:9 (make a 9:16 one too for phones), no sound. ${sh.look}.`;
 }
 
-/** A second clip for the scroll film section (its playhead follows the scroll). */
-async function withFilm(spec: SiteSpec, pick = 1): Promise<SiteSpec> {
-  const film = await findClip(spec, pick);
-  return film ? { ...spec, media: { ...spec.media, film } } : spec;
-}
-
-/** Footage for the scroll film's second and third scenes (the first is the opening's): the build
- * prompt's own searches, the third a second take of the first so it differs from the opening. */
-async function withScenes(spec: SiteSpec): Promise<SiteSpec> {
-  const [two, three] = await Promise.all([findClip(spec, 1), findClip(spec, 2, 1)]);
-  return two || three ? { ...spec, media: { ...spec.media, scenes: [null, two, three] } } : spec;
+/** A prompt for Claude chat: one HTML page with the whole film as a 3D scene that plays with the scroll. */
+function scenePrompt(s: SiteSpec): string {
+  const sh = s.shoot;
+  const t = s.theme;
+  const story = sh ? `At progress 0: ${sh.stills[0]}. From 0 to 0.5: ${sh.moves[0]}, arriving at: ${sh.stills[1]}. From 0.5 to 1: ${sh.moves[1]}, arriving at: ${sh.stills[2]}.` : `A slow 3D scene for ${s.brand.name} (${s.look.photo}) that changes in three steps as progress runs from 0 to 1.`;
+  return [
+    `Make me one self-contained HTML file: a realistic 3D scene with three.js (load it from https://unpkg.com/three@0.170.0 with an import map; no other files) that fills the whole window. It is the moving background behind a website's headline for ${s.brand.name}, so draw no text, buttons or UI, keep the upper-left third calm for the words, and keep it light enough to run at 60 fps on a laptop.`,
+    t ? `Colours: background ${t.bg}, highlights ${t.accent}, soft studio light, gentle shadows. The page around it is ${t.bg} with ${t.ink} text.` : "",
+    `The page tells the scene how far the visitor has scrolled with window "message" events: { type: "scroll", progress, page }, where progress runs 0 to 1 through the opening film and page 0 to 1 through the whole page. Drive the animation from progress, easing toward it every frame so it stays smooth, and render a still first frame before any message arrives. ${story}`,
+    "Respect prefers-reduced-motion (hold the progress-0 frame), resize with the window, use devicePixelRatio up to 2, and give me only the HTML file.",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 export function Stage() {
@@ -137,32 +149,12 @@ export default function Maker() {
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [editing, setEditing] = useState(false);
   const [details, setDetails] = useState(false);
+  const [mediaPanel, setMediaPanel] = useState(false);
   const [busy, setBusy] = useState("");
   const [origin, setOrigin] = useState("");
-  // Whether stock video is switched on (a PEXELS_API_KEY on the server), and which clip is showing.
-  const [videoOn, setVideoOn] = useState(false);
-  const videoPick = useRef(0);
-  const videoOnRef = useRef(false);
-  // Asked once; make() waits for the answer, so a line sent from the home page still gets footage.
-  const videoStatus = useRef<Promise<boolean> | null>(null);
-  const footageOn = () =>
-    (videoStatus.current ??= fetch("/api/video?status=1")
-      .then((r) => r.json())
-      .then((d) => {
-        setVideoOn(!!d?.on);
-        videoOnRef.current = !!d?.on;
-        return !!d?.on;
-      })
-      .catch(() => false));
-  useEffect(() => {
-    footageOn();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const [note, setNote] = useState("");
-  // Long jobs (a living photo from the owner's picture) keep their progress on screen until they finish.
-  const holdNote = useRef(false);
   useEffect(() => {
-    if (!note || holdNote.current) return;
+    if (!note) return;
     const t = setTimeout(() => setNote(""), 6000);
     return () => clearTimeout(t);
   }, [note]);
@@ -191,21 +183,15 @@ export default function Maker() {
       if (saved) {
         const s = JSON.parse(saved) as SiteSpec;
         if (s && s.v === 2) {
-          // Sites saved before the scroll film was the only opening keep their words and open on it.
+          // Sites saved before the scroll film was the only opening keep their words and open on it;
+          // sites saved before media became the person's own keep only what they added.
           if (s.layout !== "film") Object.assign(s, { layout: "film", sections: undefined });
+          s.media = ownMedia(s.media);
+          delete (s as { footage?: boolean }).footage;
+          delete (s as { clips?: string[] }).clips;
           setSpec(s);
           setLine(s.query);
           setPhase("ready");
-          // A site saved before footage was switched on gets its clips now (once).
-          if (!s.footage)
-            footageOn().then(async (on) => {
-              if (!on) return;
-              let n: SiteSpec = { ...s, footage: true };
-              if (n.media.hero.kind !== "video") n = (await withVideo(n)) ?? n;
-              n = await withScenes(n);
-              setSpec(n);
-              save(n);
-            });
         }
       } else location.replace("/");
     } catch {
@@ -215,8 +201,9 @@ export default function Maker() {
   }, []);
 
   /** Our own builder: the build prompt's plan for an idea (lib/film-site.ts) as an editable site,
-   * opening on the scroll film with the prompt's words, fonts and colours and its own footage. */
-  const makeFilm = useCallback(async (text: string, turn = 0) => {
+   * opening on the scroll film with the prompt's words, fonts and colours. A rewrite keeps the
+   * person's own media. */
+  const makeFilm = useCallback(async (text: string, turn = 0, keep?: SiteSpec["media"]) => {
     const q = text.trim();
     if (q.length < 3) return;
     setPhase("working");
@@ -224,13 +211,9 @@ export default function Maker() {
     setEditing(false);
     scrollY.current = 0;
     const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 1100);
-    let next = withPhotos(filmSite(q, turn));
-    const on = await footageOn();
-    if (on) {
-      next = (await withVideo(next)) ?? next;
-      next = { ...(await withScenes(next)), footage: true };
-    }
-    await new Promise((r) => setTimeout(r, 600));
+    const made = filmSite(q, turn);
+    const next = keep ? { ...made, media: keep } : made;
+    await new Promise((r) => setTimeout(r, 1500));
     clearInterval(timer);
     setStep(STEPS.length);
     setSpec(next);
@@ -301,6 +284,7 @@ export default function Maker() {
         const newLook = lookOf.current.get(id) !== lookOf.current.get(liveRef.current);
         win.postMessage({ type: "engine-scroll", y: scrollY.current, instant: !first && !(newLook && scrollY.current < 40) }, "*");
         if (editingRef.current) win.postMessage({ type: "engine-edit", on: true }, "*");
+        if (specRef.current) sendFiles(win, specRef.current);
         // In case the page never says it has painted.
         setTimeout(() => promote.current(id), 1400);
       }
@@ -311,10 +295,7 @@ export default function Maker() {
         silent.current = true;
         update(setPath(specRef.current, m.key, m.value));
       }
-      if (m.type === "engine-photo" && m.slot) {
-        photoSlot.current = m.slot;
-        fileInput.current?.click();
-      }
+      if (m.type === "engine-photo" && m.slot) pick(m.slot);
     };
     addEventListener("message", on);
     return () => removeEventListener("message", on);
@@ -324,18 +305,80 @@ export default function Maker() {
     liveWin()?.postMessage({ type: "engine-edit", on: editing }, "*");
   }, [editing]);
 
-  const putPhoto = async (file: File) => {
+  /** Opens the file picker for a slot ("scene.1", "film", ...), for one kind of file or any. */
+  const pick = (slot: string, accept = "video/*,image/*,.html,.htm") => {
+    photoSlot.current = slot;
+    if (fileInput.current) {
+      fileInput.current.accept = accept;
+      fileInput.current.click();
+    }
+  };
+
+  /** Puts media in a slot and forgets the files nothing uses any more. */
+  const putMedia = (slot: string, m: Media | null) => {
     const s = specRef.current;
-    if (!s || !file.type.startsWith("image/")) return;
-    const src = await shrink(file);
-    const m = { kind: "image" as const, src, alt: s.brand.name };
-    const slot = photoSlot.current;
+    if (!s) return;
     const media = { ...s.media, gallery: [...s.media.gallery], scenes: [...(s.media.scenes ?? [null, null, null])] };
-    if (slot === "hero" || slot === "scene.0") media.hero = m;
+    const backdrop: Media = { kind: "shader", preset: DIRECTIONS[s.direction].backdrop };
+    if (slot === "hero" || slot === "scene.0") media.hero = m ?? backdrop;
     else if (slot.startsWith("scene.")) media.scenes[Number(slot.split(".")[1])] = m;
-    else if (slot === "feature") media.feature = m;
-    else if (slot.startsWith("gallery.")) media.gallery[Number(slot.split(".")[1])] = m;
+    else if (slot === "film") media.film = m ?? undefined;
+    else if (slot === "feature") media.feature = m ?? undefined;
+    else if (slot.startsWith("gallery.")) media.gallery[Number(slot.split(".")[1])] = m ?? backdrop;
     update({ ...s, media });
+    keepOnly(srcsOf(media));
+  };
+
+  /** A file from the person's device: a photo (made small and kept in the site), a video or a 3D
+   * scene's HTML page (kept in this browser until the download). */
+  const putFile = async (file: File) => {
+    const s = specRef.current;
+    if (!s) return;
+    const slot = photoSlot.current;
+    const alt = s.brand.name;
+    try {
+      if (file.type.startsWith("image/")) return putMedia(slot, { kind: "image", src: await shrink(file), alt });
+      if (file.type.startsWith("video/")) {
+        if (file.size > 200 * 1024 * 1024) return setNote("That video is over 200 MB. Export it shorter or smaller (8 seconds of 1080p is plenty) and add it again.");
+        setNote("Adding your video");
+        const src = await keepFile(file);
+        cache.current.set(src, file);
+        setNote("");
+        return putMedia(slot, { kind: "video", src, alt });
+      }
+      if (/\.html?$/i.test(file.name) || file.type === "text/html") {
+        const html = await file.text();
+        if (!/<(canvas|script|html|body|svg)/i.test(html)) return setNote("That file has no page in it. Add the HTML file Claude made for the 3D scene.");
+        const src = await keepFile(html);
+        cache.current.set(src, html);
+        return putMedia(slot, { kind: "scene", src, alt: `${alt} in 3D` });
+      }
+      setNote("Add a video (MP4 or WebM), a photo, or a 3D scene's HTML file.");
+    } catch {
+      setNote("This browser could not keep that file. Try a smaller one, or another browser.");
+    }
+  };
+
+  // The person's own files, read once from this browser and handed to each new preview frame.
+  const cache = useRef(new Map<string, Blob | string>());
+  const sendFiles = async (win: Window, s: SiteSpec) => {
+    const files: Record<string, Blob | string> = {};
+    for (const src of srcsOf(s.media).filter(isLocal)) {
+      const f = cache.current.get(src) ?? (await readFile(src));
+      if (f === undefined) continue;
+      cache.current.set(src, f);
+      files[src.slice(6)] = f;
+    }
+    if (Object.keys(files).length) win.postMessage({ type: "engine-files", files }, "*");
+  };
+
+  const copy = async (text: string, what: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNote(`${what} copied`);
+    } catch {
+      setNote("Your browser blocked copying. Select the prompt in the panel instead.");
+    }
   };
 
   const download = async () => {
@@ -399,25 +442,7 @@ export default function Maker() {
           <span className="mk-hide-sm">New site</span>
         </button>
         <div className="mk-tools">
-          {videoOn && (
-            <button
-              className={spec.media.hero.kind === "video" ? "on" : ""}
-              disabled={busy === "video"}
-              title="Another clip for the film's first scene"
-              onClick={async () => {
-                if (spec.media.hero.kind === "video") {
-                  videoPick.current += 1;
-                } else videoPick.current = 0;
-                setBusy("video");
-                const n = await withVideo(spec, videoPick.current);
-                setBusy("");
-                if (n) set(() => n);
-              }}
-            >
-              {spec.media.hero.kind === "video" ? "Next video" : "Video"}
-            </button>
-          )}
-          <button onClick={() => makeFilm(spec.query, spec.seed + 1)} title="Another take on the same prompt: other words, fonts and footage">
+          <button onClick={() => makeFilm(spec.query, spec.seed + 1, spec.media)} title="Another take on the same prompt: other words, fonts and colours. Your own media stays.">
             Rewrite
           </button>
           <span className="mk-sep" />
@@ -427,7 +452,10 @@ export default function Maker() {
           <button className={editing ? "on" : ""} onClick={() => setEditing(!editing)} aria-pressed={editing}>
             {editing ? "Done editing" : "Edit text"}
           </button>
-          <button className={details ? "on" : ""} onClick={() => setDetails(!details)} title="Sections, scenes, words, contact details and colour">
+          <button className={mediaPanel ? "on" : ""} onClick={() => { setMediaPanel(!mediaPanel); setDetails(false); }} title="Your own video, photo or 3D scene for each scene, and the prompts to make them">
+            Your media
+          </button>
+          <button className={details ? "on" : ""} onClick={() => { setDetails(!details); setMediaPanel(false); }} title="Sections, scenes, words, contact details and colour">
             Sections &amp; words
           </button>
           <button className="mk-primary" onClick={download} disabled={!!busy}>
@@ -459,9 +487,58 @@ export default function Maker() {
               />
             ))}
           </div>
-          <input ref={fileInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putPhoto(f); e.target.value = ""; }} />
-          {editing && <p className="mk-hint">Click any words to type over them. Click a photo to use your own.</p>}
+          <input ref={fileInput} type="file" accept="video/*,image/*,.html,.htm" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putFile(f); e.target.value = ""; }} />
+          {editing && <p className="mk-hint">Click any words to type over them. Click a scene&apos;s background to add your own video, photo or 3D scene.</p>}
         </div>
+        {mediaPanel && (
+          <aside className="mk-edit" aria-label="Your media">
+            <p className="mk-note">
+              Nothing is fetched for you: every shot is yours. Copy a scene&apos;s video prompt into Open Higgsfield AI (open source, on GitHub) or any image-to-video tool, or copy the 3D prompt into Claude chat, which gives you one HTML file. Then add what you made here.
+            </p>
+            {scenesOf(spec).map((sc, i) => {
+              const slot = `scene.${i}`;
+              const m = i ? spec.media.scenes?.[i] : spec.media.hero;
+              const own = m && m.kind !== "shader" ? m : null;
+              return (
+                <div key={i} className="mk-group mk-media">
+                  <span className="mk-label">
+                    Scene {i + 1}: {sc.name} <em>{own ? KINDS[own.kind] : i && spec.media.hero.kind !== "shader" ? "Holds the shot before" : KINDS.shader}</em>
+                  </span>
+                  <div className="mk-row">
+                    <button onClick={() => pick(slot, "video/*")}>Add video</button>
+                    <button onClick={() => pick(slot, "image/*")}>Add photo</button>
+                    <button onClick={() => pick(slot, ".html,.htm,text/html")}>Add 3D scene</button>
+                    {own && <button onClick={() => putMedia(slot, null)} aria-label={`Remove scene ${i + 1} media`}>Remove</button>}
+                  </div>
+                  <details>
+                    <summary>Video prompt for this scene</summary>
+                    <p className="mk-prompt">{videoPrompt(spec, i)}</p>
+                    <button onClick={() => copy(videoPrompt(spec, i), `Scene ${i + 1} video prompt`)}>Copy video prompt</button>
+                  </details>
+                </div>
+              );
+            })}
+            <div className="mk-group mk-media">
+              <span className="mk-label">The whole film in 3D</span>
+              <p className="mk-note">One 3D scene that plays all three scenes as you scroll. Make it in Claude chat, then add the HTML file to scene 1.</p>
+              <div className="mk-row">
+                <button onClick={() => copy(scenePrompt(spec), "3D prompt")}>Copy 3D prompt</button>
+                <a className="mk-btn" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude ↗</a>
+              </div>
+            </div>
+            {sectionsOf(spec).includes("film") && (
+              <div className="mk-group mk-media">
+                <span className="mk-label">
+                  Scroll clip <em>{spec.media.film && spec.media.film.kind === "video" ? KINDS.video : "Hidden until you add a video"}</em>
+                </span>
+                <div className="mk-row">
+                  <button onClick={() => pick("film", "video/*")}>Add video</button>
+                  {spec.media.film && <button onClick={() => putMedia("film", null)}>Remove</button>}
+                </div>
+              </div>
+            )}
+          </aside>
+        )}
         {details && (
           <aside className="mk-edit" aria-label="Edit your site">
             <div className="mk-sections" role="group" aria-label="Sections">
@@ -491,9 +568,7 @@ export default function Maker() {
                   const id = e.target.value as SectionId;
                   if (!id) return;
                   const sections = [...sectionsOf(spec), id];
-                  // The scroll clip needs a second video: find one when it is first added.
-                  if (id === "film" && spec.media.film?.kind !== "video" && videoOn) withFilm(spec).then((n) => update({ ...n, sections }));
-                  else update({ ...spec, sections });
+                  update({ ...spec, sections });
                 }}
               >
                 <option value="">+ Add a section</option>
@@ -505,7 +580,7 @@ export default function Maker() {
                     </option>
                   ))}
               </select>
-              {sectionsOf(spec).includes("film") && spec.media.film?.kind !== "video" && <p className="mk-note">The scroll clip shows once the site has a second video.</p>}
+              {sectionsOf(spec).includes("film") && spec.media.film?.kind !== "video" && <p className="mk-note">The scroll clip shows once you add its video under Your media.</p>}
             </div>
             <p className="mk-note">Put *stars* around words to set them in the accent face.</p>
             {field("Name", spec.brand.name, (v) => ({ ...spec, brand: { ...spec.brand, name: v }, quote: { ...spec.quote, name: v } }))}

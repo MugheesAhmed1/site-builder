@@ -25,13 +25,13 @@ Distilled from the two reference prompts Mughees shared on 2026-12-21 (a coconut
 - Scene 2 is the spectacle (the burst); scene 3 is the sale (product at two thirds, copy and price in the empty left).
 - Shared elements never swap: when 3D takes over from video (the jar example), the model is placed exactly over the last video frame, then moves.
 - Transitions between sections can be designed moments too (square-pixel dissolves spreading from the subject).
-- Free path for assets (Mughees wants free only): generate stills and clips with any free tier, or cut free stock (Pexels, Pixabay) to the same three scenes. The prompt names the stock searches for each film.
+- Free path for assets (Mughees wants free only): generate stills and clips with Open Higgsfield AI (open source) or any free image-to-video tier. No stock footage: every shot is made for the film.
 
 ## How our writer applies them
 
 `filmPrompt(idea, turn)` reads the idea (`readIdea`: library folder, a named subject or fruit, style words, colour words, what the site must do: booking, menu, shop, pricing, gallery, team, map, blog, events), then:
 
-- picks a film from `lib/prompt-films.ts` (29 subjects, each with backdrop, accent, three scenes, two moves, scene names, scene headlines and stock searches),
+- picks a film from `lib/prompt-films.ts` (29 subjects, each with backdrop, accent, three scenes, two moves, scene names and scene headlines),
 - picks fonts by style overlap, derives the colour tokens from the backdrop (ink by contrast, the owner's colour as accent when named),
 - writes the copy with the engine's copywriter (`engine/brief.ts`) for brand, sentences, stats, buttons, FAQ and contact,
 - adds the sections after the film from `lib/prompt-kits.ts` (a signature moment for the business, its standard sections, and the sections the idea asked for),

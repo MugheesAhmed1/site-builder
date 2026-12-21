@@ -24,6 +24,10 @@ const sentence = (s: string) => {
   return /[.!?]$/.test(t) ? t : t + ".";
 };
 
+/** The words every still and clip of the film ends with, so all its shots match. */
+export const stillLook = (backdropWord: string, bg: string) =>
+  `studio product photograph, seamless ${backdropWord} backdrop (${bg}), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark`;
+
 /** Font pairs: a display face, a text face and, for some, a script or mono third. */
 interface Fonts {
   display: [string, string, string];
@@ -128,7 +132,7 @@ export function filmPlan(idea: string, turn = 0) {
   const kit = KITS[r.folder] ?? DEFAULT_KIT;
   const services = spec.features.items.map((i) => plain(i.title));
   const steps = spec.process.steps.map((s) => plain(s.title));
-  const ctx: KitCtx = { name, city, clip: film.stock[0], services, steps, cta: plain(spec.hero.cta), money };
+  const ctx: KitCtx = { name, city, services, steps, cta: plain(spec.hero.cta), money };
 
   // Colours: the backdrop is the page; ink is whichever of white or near-black reads on it.
   const lightWanted = r.styles.includes("light") ? true : r.styles.includes("dark") || r.styles.includes("neon") ? false : undefined;
@@ -196,7 +200,7 @@ export function filmPrompt(idea: string, turn = 0): string {
     "",
     "The film is made from three stills and two clips. Make the stills in an image model and the clips in an image-to-video model that takes a start frame and an end frame (each clip starts on one still and ends on the next). The camera never moves; only the subject does. Same backdrop, same light and the same lens in every shot, so the joins are invisible.",
     "",
-    "**Every still prompt ends with:** `studio product photograph, seamless " + backdropWord + " backdrop (" + bg + "), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark`.",
+    "**Every still prompt ends with:** `" + stillLook(backdropWord, bg) + "`.",
     "",
     "### 1.1 Landscape set (16:9, 1920 × 1080), used on windows wider than 820px that are not portrait",
     "",
@@ -220,7 +224,7 @@ export function filmPrompt(idea: string, turn = 0): string {
     "- Encode each clip as H.264 MP4 with `+faststart`, a keyframe every 10 frames (`-g 10`), CRF 20, no audio.",
     "- Drop **frame 0** from each clip's frame list (its tint usually differs from the rest, which shows as a colour jump) and any **repeated frames** (generated clips repeat about one frame a second, which makes the scrub hitch). List the frames to leave out next to each clip URL.",
     "- Serve stills as WebP (1920 wide, 1280 for the portrait set) through any image resizer, and clips from a host that sends open CORS headers.",
-    `- **No generated footage yet?** Use free stock instead (Pexels or Pixabay searches: "${film.stock[0]}" and "${film.stock[1]}"), cut to the same three scenes, and keep the rest of this prompt exactly as written.`,
+    "- **Free ways to make them:** Open Higgsfield AI (open source, on GitHub) or any image-to-video model that takes a start and an end frame. No stock footage: every shot is made for this film.",
     "- Put every URL in one `ASSETS` object at the top of the script: `still1..3`, `clip1..2` for each set, with each clip's frames to leave out.",
     "",
     "## 2. Fonts",

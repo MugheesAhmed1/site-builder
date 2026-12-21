@@ -12,11 +12,14 @@ export type DirectionId =
 /** A WebGL backdrop drawn by engine/runtime/shader.ts. No files, no licences, instant. */
 export type BackdropId = "silk" | "aurora" | "mesh" | "rays" | "grid" | "liquid" | "dunes" | "topo";
 
-/** What fills a picture slot. `shader` is always available; photos and video come from a provider. */
+/** What fills a picture slot. `shader` is always there; the rest is the person's own: a photo, a
+ * clip, or a 3D scene (one HTML page, made in Claude chat or anywhere) that plays behind the words.
+ * A `src` of "local:<id>" is a file kept in this browser (lib/local-media.ts) until the download. */
 export type Media =
   | { kind: "shader"; preset: BackdropId }
-  | { kind: "image"; src: string; alt: string; credit?: string; creditUrl?: string }
-  | { kind: "video"; src: string; poster?: string; alt: string; credit?: string; creditUrl?: string };
+  | { kind: "image"; src: string; alt: string }
+  | { kind: "video"; src: string; poster?: string; alt: string }
+  | { kind: "scene"; src: string; alt: string };
 
 export interface Stat {
   value: string; // "12", "4.9", "98%": numbers count up, anything else shows as written
@@ -57,8 +60,6 @@ export interface Theme {
 
 export interface SiteSpec {
   v: 2;
-  /** Set once the maker has tried footage for this site (hero clip and scroll film). */
-  footage?: boolean;
   /** The one line the person typed. */
   query: string;
   kind: "website" | "portfolio";
@@ -70,8 +71,9 @@ export interface SiteSpec {
   layout?: LayoutId;
   /** The sections after the opening, in order, when the person has changed them; the layout's own when unset. */
   sections?: SectionId[];
-  /** Footage searches the build prompt chose for its three scenes, tried before the business's own. */
-  clips?: string[];
+  /** What to film for each scene (the build prompt's shot list): three stills, the two moves
+   * between them and the words every shot ends with. The maker turns it into prompts to copy. */
+  shoot?: { stills: [string, string, string]; moves: [string, string]; look: string };
   /** The scroll film's three scenes (layout "film"); made from the opening's own words when unset. */
   scenes?: Scene[];
   /** The build prompt's own fonts and colours (lib/film-site.ts), over the direction's. */
@@ -104,6 +106,6 @@ export interface SiteSpec {
   contact: { email: string; phone: string; address: string; hours: string };
   /** `film`: a clip that plays in a pinned section while the scroll moves its story on (engine/runtime: data-vfilm). */
   media: { hero: Media; feature?: Media; gallery: Media[]; film?: Media; /** The scroll film's shot for scenes 2 and 3 (layout "film"); null keeps the default. Scene 1 is the hero. */ scenes?: (Media | null)[] };
-  /** What the media provider looks for, written by the director. */
+  /** The subject and mood, written by the director. */
   look: { photo: string; video: string; mood: string };
 }
