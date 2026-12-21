@@ -25,8 +25,6 @@ import {
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { normalizeSpec } from "../sculpt";
-import { buildSculpt } from "./sculpt";
 
 // The 3D stage: one model the whole page is built around (layouts "stage" and "orbit"). A fixed,
 // full-screen canvas sits between the page's background and its words. Each section says where
@@ -282,19 +280,7 @@ export function stage(canvas: HTMLCanvasElement) {
     canvas.classList.add("ok");
     lastPose = "";
   };
-  // An AI-sculpted mascot is built here from its part tree; any other model is a GLB file.
-  // (Placed after this function has set everything up, like a file that arrives later.)
-  if (canvas.dataset.sculpt)
-    queueMicrotask(() => {
-      try {
-        const spec = normalizeSpec(JSON.parse(canvas.dataset.sculpt!));
-        if (!spec) throw new Error("no parts");
-        place(buildSculpt(spec));
-      } catch {
-        canvas.remove();
-      }
-    });
-  else if (canvas.dataset.model!.startsWith("made:")) {
+  if (canvas.dataset.model!.startsWith("made:")) {
     // A model made from the owner's photo lives in the builder's browser storage: the builder
     // sends its bytes over (the preview is sandboxed, so it cannot read that storage itself).
     const id = canvas.dataset.model!.slice(5);

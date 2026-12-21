@@ -5,8 +5,7 @@ import { namesLiving } from "./living";
 import { layoutFor } from "./layouts";
 import type { DirectionId, Item, SiteSpec, Stat } from "./types";
 
-// The rules director: one line in, a whole site spec out, with no AI and no network. The AI
-// director (app/api/brief) starts from this and rewrites it; when the AI is away, this is the site.
+// The rules copywriter: one line in, a whole site spec out, with no AI and no network.
 // It never invents facts about the business: no ratings, no reviews, no client counts.
 
 /** What a photo or video search should look for, per kind of business. */

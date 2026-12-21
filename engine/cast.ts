@@ -1,5 +1,4 @@
 import { OBJECTS } from "./objects";
-import type { SculptSpec } from "./sculpt";
 import type { Media, SiteSpec } from "./types";
 
 // The cast: the 3D models a whole page can be built around (layouts "stage" and "orbit"). Animated
@@ -17,8 +16,6 @@ export interface Star {
   anims?: { idle: string; hello?: string; yes?: string };
   credit?: string;
   creditUrl?: string;
-  /** An AI-sculpted mascot, built from its part tree instead of a file. */
-  sculpt?: SculptSpec;
   /** A long animal (a whale, a tiger): the stage turns it to a three-quarter view instead of head-on. */
   side?: boolean;
 }
@@ -32,16 +29,9 @@ interface Real extends Star {
   film: string;
 }
 
-/** The id of the site's own AI-sculpted mascot. */
-export const MASCOT = "sculpt";
-const mascotOf = (spec: SculptSpec): Star => ({ id: MASCOT, name: spec.subject, src: "", sculpt: spec, anims: { idle: "idle", hello: "hello", yes: "yes" } });
-
-/** The id of the model made from the owner's photo (Photo to 3D). */
-export const PHOTO = "photo";
-/** Where a model made in this browser is found: the preview asks the builder for its bytes, the
- * download packs it as a file (engine/export.ts). */
+/** Where a file made in this browser is found (a living photo from the owner's own picture): the
+ * preview asks the builder for its bytes, the download packs it as a file (engine/export.ts). */
 export const MADE = "made:";
-const photoOf = (p: NonNullable<SiteSpec["photo3d"]>): Star => ({ id: PHOTO, name: p.name, src: MADE + p.id, credit: p.credit });
 
 const c = (id: string, name: string, anims?: Star["anims"], credit?: string, creditUrl?: string): Star => ({
   id,
@@ -187,29 +177,27 @@ const FOR: Record<string, string[]> = {
 };
 const ANYONE = ["real-astronaut", "real-whale-humpback", "real-tiger", "real-macaw", "character-robot-001"];
 
-/** The models offered for a site: the owner's own model, the realistic ones its line names, the
- * ones that suit the business, then the most striking. */
-export function castFor(spec: Pick<SiteSpec, "business" | "kind" | "sculpt" | "photo3d"> & { query?: string }): Star[] {
+/** The models offered for a site: the realistic ones its line names, the ones that suit the
+ * business, then the most striking. */
+export function castFor(spec: Pick<SiteSpec, "business" | "kind"> & { query?: string }): Star[] {
   const ids = [...realFor(spec.query).map((x) => x.id), ...(FOR[spec.kind === "portfolio" ? "portfolio" : spec.business] ?? []), ...ANYONE];
   const lib = [...new Set(ids)].map(asStar).filter((x): x is Star => !!x);
-  return [...(spec.photo3d ? [photoOf(spec.photo3d)] : []), ...(spec.sculpt ? [mascotOf(spec.sculpt)] : []), ...lib];
+  return lib;
 }
 
 /** The model a 3D layout is built around: the one chosen, or the first that suits the business. */
 export function starOf(spec: SiteSpec): Star {
-  if (spec.star === MASCOT && spec.sculpt) return mascotOf(spec.sculpt);
-  if (spec.star === PHOTO && spec.photo3d) return photoOf(spec.photo3d);
   const chosen = spec.star && asStar(spec.star);
   if (chosen) return chosen;
   // A line that names an animal gets that animal; otherwise one of the two that suit it best.
   const named = REAL.find((x) => x.named.test(spec.query ?? ""));
   if (named) return named;
-  const lib = castFor({ ...spec, sculpt: undefined, photo3d: undefined });
+  const lib = castFor(spec);
   return lib[Math.abs(spec.seed) % Math.min(2, lib.length)];
 }
 
 /** True for the characters (they wave and cheer), false for objects (they turn). */
-export const isCharacter = (star: Star) => !!star.sculpt || CHARACTERS.some((x) => x.id === star.id) || REAL.some((x) => x.id === star.id);
+export const isCharacter = (star: Star) => CHARACTERS.some((x) => x.id === star.id) || REAL.some((x) => x.id === star.id);
 
 /** The model as page media (for credits and downloads). */
 export function starMedia(star: Star): Media {

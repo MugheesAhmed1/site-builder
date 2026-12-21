@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { accentWords, briefFromLine, withDirection } from "@/engine/brief";
-import { mergeDirector } from "@/engine/director";
 import { DIRECTION_IDS } from "@/engine/directions";
 import { footageWords, searchWords, slotPrompt, withPhotos, withoutPhotos } from "@/engine/media";
 import { LAYOUTS, LAYOUT_IDS, flatLayoutFor, layoutFor, layoutsFor } from "@/engine/layouts";
-import { CHARACTERS, MASCOT, castFor, nextStar, starOf } from "@/engine/cast";
-import { SAMPLE_SPEC, mascotPrompt, normalizeSpec } from "@/engine/sculpt";
-import { buildSculpt } from "@/engine/runtime/sculpt";
-import { Box3, Vector3 } from "three";
+import { CHARACTERS, castFor, nextStar, starOf } from "@/engine/cast";
 import type { SiteSpec } from "@/engine/types";
 import { layoutOf, renderSite, rich } from "@/engine/render";
 import { OBJECTS, nextObject, objectsFor, withObject } from "@/engine/objects";
@@ -51,25 +47,6 @@ describe("engine", () => {
     expect(rich("Smile *with care*")).toBe('Smile <em class="acc">with care</em>');
     expect(rich("<b>*x*</b>")).toBe('&lt;b&gt;<em class="acc">x</em>&lt;/b&gt;');
     expect(accentWords("Gentle dentistry, clear prices")).toBe("Gentle dentistry, clear *prices*");
-  });
-
-  it("keeps the rules where the AI answer is missing or wrong", () => {
-    const base = briefFromLine("A dentist clinic in Islamabad");
-    const merged = mergeDirector(base, {
-      direction: "nope",
-      business: "spaceship",
-      name: "Pearl Dental — Studio",
-      hero: { title: "Smiles, *without the fear*", sub: "<img src=x onerror=alert(1)>Calm care." },
-      stats: [{ value: "4.9★", label: "Rating" }, { value: "12", label: "Treatments" }],
-      features: { items: [{ title: "One" }] },
-    });
-    expect(merged.direction).toBe(base.direction);
-    expect(merged.business).toBe("dentist");
-    expect(merged.brand.name).toBe("Pearl Dental , Studio");
-    expect(merged.hero.title).toBe("Smiles, *without the fear*");
-    expect(merged.hero.sub).toBe("Calm care.");
-    expect(merged.stats).toEqual(base.stats); // invented or partial stats are refused
-    expect(merged.features.items).toEqual(base.features.items);
   });
 
   it("asks for real photographs and can take them away", () => {
@@ -161,9 +138,6 @@ describe("engine", () => {
     const { layout: _gone, ...old } = s;
     void _gone;
     expect(LAYOUT_IDS).toContain(layoutOf(old));
-    // The AI moving the site to another business moves it to a layout that suits that business.
-    const merged = mergeDirector(briefFromLine("A dentist clinic in Islamabad"), { business: "fitness" });
-    expect(layoutsFor("fitness", "website")).toContain(merged.layout);
   });
 
   it("builds a 3D layout around one model that moves section by section", () => {
@@ -208,62 +182,4 @@ describe("engine", () => {
     for (const b of ["shop", "agency", "fitness", "nope"]) expect(LAYOUTS[flatLayoutFor(b, "website", 3)].three).toBeUndefined();
   });
 
-  it("puts an AI-sculpted mascot on stage, built and animated from its part tree", () => {
-    // Whatever the AI answers is made safe: known shapes, colours, parents that exist, no loops.
-    const raw = { subject: "x", parts: [{ id: "a", parent: "b", shape: "blob", size: [9, -1, "x"], material: "nope", color: "red" }, { id: "b", parent: "a", shape: "torus", arc: 180 }], materials: [{ id: "m", color: "#ABC" }] };
-    const n = normalizeSpec(raw)!;
-    expect(n.parts.map((p) => p.shape)).toEqual(["sphere", "torus"]);
-    expect(n.parts[0].size.every((v) => v >= 0.01 && v <= 4)).toBe(true);
-    expect(n.parts.filter((p) => p.parent).length).toBeLessThan(2);
-    expect(n.parts[1].arc).toBe(180);
-    expect(n.materials[0].color).toBe("#aabbcc");
-    expect(normalizeSpec({ parts: [] })).toBeNull();
-    // The slips a quick model makes are put right: a part left below the ground joins the body,
-    // arms lean out and touch the body, and a mirrored arm whose twin was written out stops mirroring.
-    const slips = normalizeSpec({
-      materials: [{ id: "m", color: "#ffffff" }],
-      parts: [
-        { id: "body", shape: "capsule", size: [1, 1, 0.8], position: [0, 0.7, 0], role: "body" },
-        { id: "belly", shape: "sphere", size: [0.6, 0.5, 0.5], position: [0, -0.1, 0.35] },
-        { id: "arm", parent: "body", shape: "capsule", size: [0.2, 0.6, 0.2], position: [0.9, 0, 0], rotation: [0, 0, -25], role: "arm", mirror: true },
-        { id: "arm2", parent: "body", shape: "capsule", size: [0.2, 0.6, 0.2], position: [-0.9, 0, 0], rotation: [0, 0, 20], role: "arm" },
-      ],
-    })!;
-    const at = (id: string) => slips.parts.find((p) => p.id === id)!;
-    expect(at("belly").parent).toBe("body");
-    expect(at("arm").mirror).toBeUndefined();
-    expect(at("arm").rotation![2]).toBe(25);
-    expect(at("arm2").rotation![2]).toBe(-20);
-    expect(at("arm").position[0]).toBeLessThan(0.6);
-    expect(at("arm2").position[0]).toBeGreaterThan(-0.6);
-    expect(mascotPrompt({ line: "A bakery", business: "food", name: "Bun", colors: { accent: "#ff0000", bg: "#000000", ink: "#ffffff" }, dark: true, turn: 1 })).toContain("animal");
-
-    // Built in three.js: standing on the ground, about 2 tall, with idle, hello and yes, and every
-    // track finds its part (arms turn at the shoulder, twins are named _m).
-    const { scene, animations } = buildSculpt(SAMPLE_SPEC);
-    scene.updateMatrixWorld(true);
-    const box = new Box3().setFromObject(scene);
-    expect(box.min.y).toBeCloseTo(0, 3);
-    expect(box.getSize(new Vector3()).y).toBeGreaterThan(1.5);
-    expect(animations.map((a) => a.name)).toEqual(["idle", "hello", "yes"]);
-    for (const clip of animations) for (const t of clip.tracks) expect(scene.getObjectByName(t.name.split(".")[0]), t.name).toBeTruthy();
-    expect(scene.getObjectByName("arm_m")).toBeTruthy();
-    // A prop in one hand is not copied into the other.
-    const held = buildSculpt({ ...SAMPLE_SPEC, parts: [...SAMPLE_SPEC.parts, { id: "cup", parent: "arm", shape: "cylinder", size: [0.1, 0.12, 0.1], position: [0, -0.3, 0.05], material: "accent", only: true }] }).scene;
-    expect(held.getObjectByName("cup")).toBeTruthy();
-    expect(held.getObjectByName("cup_m")).toBeUndefined();
-
-    // On the page: the mascot leads the cast, its tree rides on the stage canvas, and a download
-    // needs no model file for it.
-    const s: SiteSpec = { ...briefFromLine("A robotics startup in Lahore"), layout: "stage", sculpt: SAMPLE_SPEC, star: MASCOT };
-    expect(starOf(s).sculpt).toBe(SAMPLE_SPEC);
-    expect(castFor(s)[0].id).toBe(MASCOT);
-    expect(starOf(nextStar(s)).id).not.toBe(MASCOT);
-    const html = renderSite(s, { runtime: "/r.js" });
-    const attr = html.match(/data-sculpt="([^"]+)"/)![1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-    expect(JSON.parse(attr)).toEqual(SAMPLE_SPEC);
-    expect(html).toContain('data-anims="{&quot;idle&quot;:&quot;idle&quot;');
-    // Without the mascot chosen, the library model stays.
-    expect(starOf({ ...s, star: undefined }).id).not.toBe(MASCOT);
-  });
 });

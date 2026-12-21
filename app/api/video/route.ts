@@ -1,4 +1,4 @@
-import { limited } from "@/lib/gemini";
+import { limited } from "@/lib/limit";
 
 // GET /api/video?q=<search words>&s=<seed>[&json=1]   or   /api/video?status=1   or   /api/video?file=<clip>
 // A looping hero video for a generated site: real stock footage found from the site's search

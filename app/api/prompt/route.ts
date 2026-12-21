@@ -1,18 +1,17 @@
 import { NextResponse } from "next/server";
-import { callGemini, geminiKey, limited } from "@/lib/gemini";
-import { MAX_IDEA, PROMPT_SYSTEM, cleanPrompt, looksComplete, nearestPrompts, rulesPrompt, writerUser } from "@/lib/prompt-writer";
+import { limited } from "@/lib/limit";
+import { MAX_IDEA, nearestPrompts } from "@/lib/prompt-writer";
+import { filmPrompt } from "@/lib/prompt-film-writer";
 
-// POST { idea } -> { ok, prompt, source, model?, like: [{ id, title }] }
-// The prompt writer: Gemini expands a few lines into a complete build prompt in the shape of the
-// library (prompts/), shown the nearest library prompt as the example of the detail expected.
-// Without a key, over the rate limit, or when no model answers, the rules prompt is the answer.
+// POST { idea, turn? } -> { ok, prompt, source: "rules", like: [{ id, title }] }
+// The prompt writer: our own rules (lib/prompt-film-writer.ts) expand a few lines into a complete
+// scroll-film build prompt. No AI service is called. `turn` gives another take on the same idea.
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
 
 export async function POST(req: Request) {
-  let body: { idea?: unknown };
+  let body: { idea?: unknown; turn?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -20,18 +19,9 @@ export async function POST(req: Request) {
   }
   const idea = typeof body.idea === "string" ? body.idea.trim().slice(0, MAX_IDEA) : "";
   if (idea.length < 8) return NextResponse.json({ ok: false, error: "Tell us in a few words what the website is for" }, { status: 400 });
-  const near = nearestPrompts(idea, 3);
-  const like = near.map((p) => ({ id: p.id, title: p.title }));
-
-  const key = geminiKey();
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
-  if (!key || limited("prompt:" + ip)) return NextResponse.json({ ok: true, prompt: rulesPrompt(idea), source: "rules", like });
-  try {
-    const { text, model } = await callGemini(PROMPT_SYSTEM, writerUser(idea, near), key, { json: false, temperature: 0.9, maxTokens: 6000, timeout: 40_000, deadline: Date.now() + 55_000 });
-    const prompt = cleanPrompt(text);
-    if (!looksComplete(prompt)) throw new Error("incomplete answer");
-    return NextResponse.json({ ok: true, prompt, source: "gemini", model, like });
-  } catch (e) {
-    return NextResponse.json({ ok: true, prompt: rulesPrompt(idea), source: "rules", like, note: (e as Error).message.slice(0, 120) });
-  }
+  if (limited("prompt:" + ip)) return NextResponse.json({ ok: false, error: "Too many at once. Try again in a minute." }, { status: 429 });
+  const turn = Math.max(0, Math.min(99, Math.floor(Number(body.turn) || 0)));
+  const like = nearestPrompts(idea, 3).map((p) => ({ id: p.id, title: p.title }));
+  return NextResponse.json({ ok: true, prompt: filmPrompt(idea, turn), source: "rules", like });
 }

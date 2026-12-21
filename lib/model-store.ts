@@ -1,5 +1,6 @@
-// Models made in this browser (Photo to 3D) are kept in IndexedDB, not in the saved site: a GLB is
-// a few megabytes, far over what localStorage holds. The site keeps only the model's id; the
+// Files made in this browser (a living photo from the owner's picture and its depth map) are kept
+// in IndexedDB, not in the saved site: they are megabytes, far over what localStorage holds. The
+// site keeps only the file's id; the
 // preview gets the bytes by message, and the download packs them as a file.
 
 const DB = "site-builder-models";
