@@ -1,0 +1,54 @@
+Title: Salt & Cedar — Coastal Boutique Hotel
+Category: Travel & Hospitality
+Type: Boutique hotel website
+Tags: ocean video, room booking, editorial, sand tones
+Mood: Salt air, linen, barefoot luxury
+
+Build a website for Salt & Cedar, a 24-room boutique hotel on the cliffs of Big Sur, California, with a cedar sauna, ocean-view rooms and a farm-to-table restaurant. Use React + Vite, Tailwind CSS, Framer Motion and Lenis.
+
+DESIGN TOKENS
+- Background #F5F1EA (sand). Surface #FFFFFF. Ink #23282A. Muted #7D817E. Accent #3E6A73 (Pacific teal). Secondary #A8754A (cedar).
+- Fonts: "Playfair Display" 400 (with italics) for headings and "Work Sans" 300/400/500 for body.
+
+HERO
+- A full-bleed video: waves crashing against cliffs at golden hour, filmed from above. Use free stock (Pexels: "big sur cliffs waves aerial").
+- On load, the video starts slightly zoomed (1.12) and eases to 1 over 4s.
+- The centred title "Salt & Cedar" in Playfair italic at clamp(64px, 11vw, 180px), with the letters fading in one at a time. Above it, "BIG SUR · CALIFORNIA"; below it, "Twenty-four rooms at the edge of the Pacific."
+- Signature booking bar: a frosted bar along the bottom of the hero with Check-in, Check-out, Guests and a "Check availability" button.
+  - Clicking a date field opens a two-month calendar popover with prices per night under each date.
+  - Selecting a range animates the highlight between the dates.
+
+ROOMS (signature)
+- A sticky split section. Left: the room list (Ocean King, Cliff Suite, Garden Cabin, Cedar Loft). Right: a large image for the active room.
+- As you scroll, each room becomes active in turn. The image wipes to the next one with a vertical clip-path reveal and slight scale.
+- Each room shows its size, view, bed, nightly price from $480, and a "Book this room" button.
+
+THE DAY
+- A horizontal timeline of hotel experiences: Sunrise yoga 7am, Farm breakfast 8am, Coastal hike 10am, Sauna and cold plunge 4pm, Dinner by the fire 7pm, Stargazing 10pm.
+- Each item is a card with an image. The cards drift sideways with scroll at different speeds (multi-layer parallax).
+
+DINING
+- A two-column section with a photo of a plate (seasonal fish, local greens) and a short menu teaser. A "Reserve dinner" link.
+- On scroll, the photo rotates very slightly (2deg) and settles.
+
+WELLNESS
+- A full-width image of the cedar sauna with steam. Steam wisps (SVG, blurred) rise slowly over the image. The text overlays: "Heat, cold, ocean. Repeat."
+
+GETTING HERE
+- A minimalist map SVG of the California coast with a dotted route drawing from San Francisco (2h 45m) and LA (5h).
+
+REVIEWS
+- 3 quotes from travel publications in italic serif, rotating every 6s.
+
+FOOTER
+- A cedar-brown panel: "Come for the view. Stay for the quiet." Newsletter sign-up, contact, and the coordinates "36.2704° N, 121.8081° W".
+
+MOTION RULES
+- Relaxed: 1–1.4s, ease [0.25, 0.46, 0.45, 0.94]. Clip-path reveals for images and fades for text.
+- prefers-reduced-motion: a poster image instead of the video, and simple crossfades.
+
+RESPONSIVE
+- On mobile, the booking bar becomes a sticky bottom button opening a full-screen booking sheet, and the room section stacks with images above the text.
+
+DELIVERABLE
+- A calendar with keyboard navigation and accessible date labels, prices in USD, and a booking summary with the total nights.

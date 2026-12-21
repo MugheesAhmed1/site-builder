@@ -1,0 +1,60 @@
+Title: Halden Residences — Luxury Tower
+Category: Real Estate
+Type: Property launch website
+Tags: aerial video, floor selector, scroll-scrubbed, gold on black
+Mood: Exclusive, vertical, skyline at dusk
+
+Build a launch website for Halden Residences, a 52-storey residential tower on the waterfront in Dubai Creek Harbour with 180 apartments and 6 sky penthouses. Use React + Vite, Tailwind CSS, Framer Motion, GSAP ScrollTrigger and Lenis.
+
+DESIGN TOKENS
+- Background #08090B. Surface #111317. Ink #F1EEE8. Muted #8F8B84. Accent #C9A86A (champagne gold). Lines rgba(201,168,106,0.25).
+- Fonts: "Bodoni Moda" 400/500 (with italics) for headings and "Montserrat" 300/400/500 for UI, with small caps tracked 0.25em.
+- Thin gold hairlines frame the sections. Buttons are rectangular with 0 radius: luxury, not playful.
+
+HERO: SKYLINE AT DUSK
+- A full-bleed aerial video slowly orbiting a glass tower at blue hour with city lights coming on. Use free stock (Pexels: "dubai skyline aerial dusk").
+- A gradient overlay darkens the bottom.
+- Centred: a small "DUBAI CREEK HARBOUR · COMPLETION Q4 2028" label, then "HALDEN" in Bodoni at clamp(72px, 14vw, 240px) with letter-spacing 0.12em. Each letter rises from a mask with a 0.07s stagger.
+- Beneath: "Residences above the water" in italic.
+- Buttons: "Register interest" (gold fill) and "Explore the tower" (gold outline).
+- Stats sit along the bottom edge, separated by gold hairlines: 52 floors · 180 residences · 6 sky penthouses · 270° views.
+
+THE TOWER (signature)
+- A sticky section with a tall SVG elevation of the tower (simple architectural line drawing in gold strokes) on the left. As you scroll, a highlight band moves up the building floor by floor.
+- The right panel updates for each zone:
+  - Floors 1–5: Lobby, spa, 25m pool
+  - Floors 6–30: 1–2 bedroom residences
+  - Floors 31–48: 3 bedroom residences with creek views
+  - Floors 49–52: sky penthouses with private pools
+- Each zone shows a photo (crossfade), a size range, a starting price in AED and a "View floor plans" link.
+- Clicking any floor on the SVG jumps scroll to that zone.
+
+FLOOR PLANS
+- Tabs for 1 BR, 2 BR, 3 BR and Penthouse.
+- Each plan is an SVG drawing whose lines draw in when it appears. Rooms highlight on hover with a label and area (m² and ft², with a toggle).
+- A "Download PDF brochure" button.
+
+VIEWS SLIDER
+- An interactive before/after view slider: "Floor 12 view" against "Floor 48 view". Drag the gold handle to reveal the higher view over the lower one.
+
+AMENITIES
+- A grid of 8 amenities with thin-line gold icons that draw in when visible: Infinity pool, Residents' club, Cinema, Spa, Kids' studio, Concierge, Valet, Marina berth.
+
+LOCATION
+- A stylised map (SVG) with the tower as a gold pin. Animated dashed lines run out to points with drive times: Downtown 12 min, DXB airport 10 min, Dubai Mall 14 min.
+
+REGISTER INTEREST
+- An elegant form: name, email, phone with a country code select, residence type and budget range, plus a consent checkbox. Success shows "Thank you. A private advisor will call you within 24 hours."
+
+FOOTER
+- The developer name, RERA number placeholder, a disclaimer in small text, and a gold monogram.
+
+MOTION RULES
+- Slow and expensive: durations 1.2–1.6s, ease "power3.inOut" for scroll and [0.22, 1, 0.36, 1] for UI.
+- prefers-reduced-motion: static hero image and immediate panel changes.
+
+RESPONSIVE
+- On mobile, the tower SVG sits horizontally above the panel as a mini map, and the floor plans become pinch-zoomable.
+
+DELIVERABLE
+- Prices formatted in AED, an accessible tabs and range slider, and an unobtrusive WhatsApp floating button.

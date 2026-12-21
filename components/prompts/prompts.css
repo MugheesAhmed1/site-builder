@@ -1,0 +1,108 @@
+/* /prompts: the prompt writer and the library. Same dark stage as the home page and the maker. */
+.pp{--mk-bg:#060608;--mk-ink:#f4f3ef;--mk-muted:#a3a2ab;--mk-line:rgba(255,255,255,.1);--mk-acc:#e9c27b;--mk-ease:cubic-bezier(.22,1,.36,1);
+  background:var(--mk-bg);color:var(--mk-ink);font-family:Geist,ui-sans-serif,system-ui,sans-serif;min-height:100vh}
+.pp button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.pp a{color:inherit}
+
+.pp-hero{position:relative;min-height:100svh;overflow:hidden;padding-bottom:80px}
+.pp-intro{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;padding:130px 20px 0}
+.pp-intro h1{margin:0;font:600 clamp(40px,6.6vw,96px)/.96 Geist,sans-serif;letter-spacing:-.05em;animation:mk-up 1.2s var(--mk-ease) .1s both}
+.pp-intro h1 em{font:italic 400 1em/1 "Instrument Serif",Georgia,serif;letter-spacing:-.02em;color:#f1dcb1}
+.pp-form{margin-top:36px;width:min(760px,100%);border-radius:24px;border:1px solid rgba(255,255,255,.16);background:rgba(10,10,14,.62);backdrop-filter:blur(18px);box-shadow:0 30px 80px -30px rgba(233,194,123,.35);text-align:left;animation:mk-up 1.2s var(--mk-ease) .3s both;transition:border-color .3s}
+.pp-form:focus-within{border-color:rgba(255,255,255,.32)}
+.pp-form textarea{display:block;width:100%;min-height:118px;resize:vertical;background:none;border:0;outline:0;color:var(--mk-ink);font:inherit;font-size:17px;line-height:1.55;padding:20px 22px 8px}
+.pp-form textarea::placeholder{color:#7d7c86}
+.pp-form textarea:focus-visible{outline:none}
+.pp-formbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 22px}
+.pp-formbar>span{font-size:13px;color:#8a8992}
+.pp-formbar button{height:50px;padding:0 24px;border-radius:999px;background:var(--mk-ink)!important;color:var(--mk-bg)!important;font-weight:600;white-space:nowrap;transition:opacity .3s,scale .16s var(--mk-ease)}
+.pp-formbar button:disabled{opacity:.45;cursor:default}
+.pp-formbar button:active:not(:disabled){scale:.97}
+.pp .mk-examples{max-width:860px}
+.pp .mk-examples button{border:1px solid var(--mk-line);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-steps{margin-top:28px}
+.pp-error{margin:20px 0 0;color:#ffb4a6;font-size:14px}
+
+.pp-result{position:relative;z-index:2;width:min(980px,calc(100% - 32px));margin:56px auto 0;border-radius:24px;border:1px solid var(--mk-line);background:rgba(14,14,19,.92);backdrop-filter:blur(14px);overflow:hidden;animation:mk-up .8s var(--mk-ease) both;scroll-margin-top:24px}
+.pp-resbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:16px 18px;border-bottom:1px solid var(--mk-line)}
+.pp-resbar b{font-weight:600}
+.pp-src{font-size:13px;color:var(--mk-muted)}
+.pp-actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.pp .pp-actions>*{display:inline-flex;align-items:center;height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--mk-line);font-size:13px;text-decoration:none;color:#dcdbe2;transition:background-color .2s,border-color .2s,scale .16s var(--mk-ease)}
+.pp .pp-actions>*:active{scale:.97}
+.pp-actions button:disabled{opacity:.5}
+.pp .pp-actions .pp-primary,.pp .pp-primary{background:var(--mk-ink);color:var(--mk-bg);border-color:transparent;font-weight:600}
+.pp-text{margin:0;max-height:62vh;overflow:auto;padding:22px 24px 28px;font:13.5px/1.7 "Geist Mono",ui-monospace,monospace;color:#d7d6dd;white-space:pre-wrap;word-break:break-word}
+.pp-like{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 18px;border-top:1px solid var(--mk-line);font-size:13px;color:var(--mk-muted)}
+.pp-like button{padding:6px 12px;border-radius:999px;border:1px solid var(--mk-line);color:#dcdbe2}
+
+.pp-lib{width:min(1280px,calc(100% - 40px));margin:0 auto;padding:110px 0 120px}
+.pp-libhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px}
+.pp-libhead h2{margin:8px 0 0;font:600 clamp(36px,5.2vw,72px)/.98 Geist,sans-serif;letter-spacing:-.05em}
+.pp-libhead h2 em{font:italic 400 1em/1 "Instrument Serif",Georgia,serif;letter-spacing:-.02em;color:#f1dcb1}
+.pp-libhead p{max-width:56ch;color:#b7b6be;line-height:1.6;margin:16px 0 0}
+.pp-kicker{margin:0;font:500 12px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mk-acc)}
+.pp-zip{display:inline-flex;align-items:center;height:46px;padding:0 20px;border-radius:999px;border:1px solid rgba(255,255,255,.2);text-decoration:none;font-weight:500;font-size:14px;transition:border-color .2s,background-color .2s}
+.pp-filters{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin:40px 0 28px}
+.pp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pp-chips button{height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--mk-line);font-size:13px;color:#bdbcc4;transition:background-color .2s,color .2s,border-color .2s}
+.pp-chips button span{margin-left:4px;color:#75747d;font-size:12px}
+.pp-chips button.on{background:var(--mk-ink);color:var(--mk-bg);border-color:transparent}
+.pp-chips button.on span{color:#55545c}
+.pp-filters input{height:40px;width:min(280px,100%);padding:0 14px;border-radius:12px;border:1px solid var(--mk-line);background:rgba(255,255,255,.04);color:var(--mk-ink);font:inherit;font-size:14px;outline:none}
+.pp-filters input:focus{border-color:rgba(255,255,255,.3)}
+
+.pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px}
+.pp-card{display:flex;flex-direction:column;border-radius:20px;border:1px solid var(--mk-line);background:#0d0d12;overflow:hidden;transition:border-color .3s,translate .4s var(--mk-ease)}
+.pp-open{display:block;padding:0;text-align:left}
+.pp-poster{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;aspect-ratio:16/10;padding:22px;overflow:hidden}
+.pp-poster small{font:500 10.5px/1.3 "Geist Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+.pp-poster strong{font:600 clamp(22px,2.1vw,28px)/1.02 Geist,sans-serif;letter-spacing:-.04em;max-width:16ch;transition:translate .5s var(--mk-ease)}
+.pp-poster strong em{font:italic 400 1.05em/1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em;color:var(--acc)}
+.pp-dot{position:absolute;top:20px;right:20px;width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 18px var(--acc)}
+.pp-cardbody{display:flex;flex-direction:column;gap:8px;padding:18px 18px 16px;flex:1}
+.pp-cardbody h3{margin:4px 0 0;font-size:17px;font-weight:600;letter-spacing:-.02em}
+.pp-mood{margin:0;color:#a9a8b0;font-size:14px;line-height:1.5}
+.pp-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.pp-tags span{padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.05);font-size:12px;color:#9d9ca5}
+.pp-cardactions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:12px}
+.pp-cardactions button{font-size:13px;color:#cfced6}
+.pp-cardactions a{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:999px;background:var(--mk-ink);color:var(--mk-bg)!important;font-size:13px;font-weight:600;text-decoration:none;transition:scale .16s var(--mk-ease)}
+.pp-cardactions a:active{scale:.97}
+.pp-none{grid-column:1/-1;color:var(--mk-muted)}
+
+.pp-modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;background:rgba(3,3,5,.72);backdrop-filter:blur(8px);animation:pp-fade .25s ease both}
+.pp-sheet{position:relative;width:min(1040px,100%);max-height:calc(100svh - 48px);display:flex;flex-direction:column;border-radius:24px;border:1px solid var(--mk-line);background:#0d0d12;overflow:hidden;animation:mk-up .45s var(--mk-ease) both}
+.pp-sheethead{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:24px;padding:20px;border-bottom:1px solid var(--mk-line)}
+.pp-sheethead .pp-poster{border-radius:14px}
+.pp-sheethead h2{margin:8px 0 6px;font-size:clamp(22px,2.6vw,32px);letter-spacing:-.03em}
+.pp-meta{margin:8px 0 14px;font-size:13px;color:var(--mk-muted)}
+.pp-sheethead .pp-actions{margin-left:0}
+.pp-sheet .pp-text{max-height:none;flex:1}
+.pp-close{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.08)!important;font-size:22px!important;line-height:1}
+@keyframes pp-fade{from{opacity:0}}
+
+@media (hover:hover){
+  .pp-card:hover{border-color:rgba(255,255,255,.22);translate:0 -3px}
+  .pp-card:hover .pp-poster strong{translate:0 -4px}
+  .pp .pp-actions>*:hover{background:rgba(255,255,255,.08)}
+  .pp .pp-primary:hover{background:#fff}
+  .pp-chips button:not(.on):hover{color:var(--mk-ink);border-color:rgba(255,255,255,.25)}
+  .pp-zip:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.4)}
+  .pp-like button:hover{border-color:rgba(255,255,255,.3)}
+}
+@media (max-width:700px){
+  .pp-intro{padding-top:110px}
+  .pp-formbar{flex-direction:column;align-items:stretch;padding:8px}
+  .pp-formbar>span{padding:0 12px}
+  .pp-sheethead{grid-template-columns:1fr}
+  .pp-sheethead .pp-poster{display:none}
+  .pp-modal{padding:10px}
+  .pp-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+  .pp-chips button{flex:none}
+  .pp-filters input{width:100%}
+  .pp-actions{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .pp *{animation:none!important;transition:none!important}
+}

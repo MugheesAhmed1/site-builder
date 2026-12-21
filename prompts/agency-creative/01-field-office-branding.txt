@@ -1,0 +1,56 @@
+Title: Field Office — Branding Studio
+Category: Agency & Creative
+Type: Agency website
+Tags: giant marquee type, custom cursor, case grid, bold
+Mood: Confident, witty, graphic design nerds
+
+Build a website for Field Office, an independent branding studio in London that makes identities for restaurants, festivals and climate startups. Use React + Vite, Tailwind CSS, Framer Motion and Lenis.
+
+DESIGN TOKENS
+- Background #F1EFE9. Ink #0E0E0E. Accent #2D4BFF (ultramarine). Secondary #FF5A36 (tomato), used for small stickers only.
+- Fonts: "Syne" 800 for the huge headings and "Inter" 400/500 for body.
+- Everything sits on a strict 12-column grid with 1px ink lines visible between sections.
+
+CURSOR
+- A custom cursor: a 14px ink circle with lerp 0.2. Over links it grows to 80px with mix-blend-mode difference. Over case studies it becomes an ultramarine 96px circle with "View" in white. Hide it on touch devices.
+
+HERO
+- The studio name fills the viewport width as a single line: "FIELD OFFICE" at 17vw, letters tightly tracked.
+- Each letter reacts to the cursor: letters near the pointer get heavier (variable font weight 400→800) and lift 10px, with a gaussian falloff and spring.
+- Below it, a 3-column row of small text: "Brand identity / Packaging / Motion"; "Est. 2016, London"; "Currently booking for Spring 2027 →".
+- A looping showreel video in a rounded rectangle (16:9, radius 20px) sits under that. It grows from 60% to 100% width as the user scrolls through the hero, with border-radius going from 20px to 0.
+
+SERVICES MARQUEE
+- Two stacked marquees in giant type: "IDENTITY ✳ PACKAGING ✳ MOTION ✳ WEB ✳" in ink, and the same in ultramarine outline below, moving the other way.
+- Hovering a marquee slows it to 20% speed.
+
+SELECTED WORK (signature)
+- A 2-column grid of 8 case studies with mixed aspect ratios. Each tile holds an image or muted video loop, the client name, sector and year.
+- Cases: "Salt & Smoke — BBQ restaurant group", "Lowtide Festival", "Carbonfield — carbon removal", "Nonna's Pantry — pasta packaging", "Bright Cycle — bike share", "Halftone Records", "Greywater — water tech", "Ferment Club".
+- On hover, the image scales 1.05 inside its frame and a tomato sticker spins in at a corner ("Award winner", "New").
+- Clicking a tile triggers a page transition: the tile expands to full screen, then the case page loads.
+
+CASE STUDY PAGE TEMPLATE
+- A full-bleed hero, the brief and solution in two columns, a gallery of brand assets (logos, packaging mockups, posters) in a bento grid, a results row, and "Next case" at the bottom with a giant title that fills with colour as you scroll into it.
+
+APPROACH
+- 3 principles in large statements with small numbers: "01 Make it useful", "02 Make it brave", "03 Make it last". Each statement's words reveal one by one with a mask.
+
+CLIENT LIST AND AWARDS
+- A two-column text list of client names that highlights on hover. An awards row shows D&AD, Brand New and Type Directors Club as text.
+
+CONTACT
+- "Got a brand that needs *backbone*?" with the email in giant type. Hovering the email magnetises it and shows a tomato underline. A small form sits alongside: name, company, budget chips and message.
+
+FOOTER
+- Ink background, giant "FO" monogram, office address and socials.
+
+MOTION RULES
+- Expressive but tight: ease [0.76, 0, 0.24, 1] for page transitions (0.8s) and [0.22, 1, 0.36, 1] for UI.
+- prefers-reduced-motion: no cursor effects, static letters and fade transitions.
+
+RESPONSIVE
+- The hero letters stack into 2 lines on mobile and react to scroll instead of the cursor. The work grid goes to 1 column.
+
+DELIVERABLE
+- Route-based case pages with shared transitions (React Router + AnimatePresence) and accessible focus management after transitions.

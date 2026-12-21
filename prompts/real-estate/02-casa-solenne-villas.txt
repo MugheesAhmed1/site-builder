@@ -1,0 +1,50 @@
+Title: Casa Solenne — Mediterranean Villa Rentals
+Category: Real Estate
+Type: Luxury rental website
+Tags: light, arches, image masks, sun-bleached, booking
+Mood: Whitewash, terracotta, slow summer
+
+Build a website for Casa Solenne, a collection of five restored villas for rent on the hills above Positano. Use React + Vite, Tailwind CSS, Framer Motion and Lenis.
+
+DESIGN TOKENS
+- Background #FAF6EF (lime-washed white). Surface #FFFFFF. Ink #2E2620. Muted #8A7D70. Accent #C8673E (terracotta). Secondary #2F6F8F (Tyrrhenian blue). Tertiary #E9D8B4 (sand).
+- Fonts: "Gloock" or "DM Serif Display" for headings, "Karla" 400/500 for body.
+- Signature shape: the arch. Every main image sits in an arch mask (border-radius: 999px 999px 0 0) or a window mask.
+
+HERO
+- The left 55% holds a large arch-masked image: a terrace with a lemon tree, a blue sea below and a white table set for lunch. The image slowly pans (object-position shift over 20s).
+- Right: a small label "AMALFI COAST · FIVE VILLAS", the headline at clamp(48px, 6.4vw, 96px) "Long lunches. *Longer* afternoons.", and a short paragraph.
+- Below: a mini booking bar with check-in, check-out, guests and a terracotta "Check availability" button.
+- A slow sun glare (a radial yellow-white gradient) drifts across the top-right corner and a few dappled leaf shadows (a blurred SVG of leaves) sway over the page at 6% opacity.
+
+THE VILLAS (signature)
+- A horizontal arch gallery: 5 villa cards in tall arches (Villa Limone, Villa Azzurra, Villa Fico, Villa Corallo, Villa Ulivo). Each card holds a photo, the name in serif, "sleeps 6 · 3 bedrooms · pool" and the price "from €1,150 / night".
+- Dragging the gallery uses momentum. The active card scales to 1, while neighbours sit at 0.9 with 60% opacity.
+- Clicking a card expands the arch into a full-screen villa page (a shared layout animation from the arch to a full rectangle) with a gallery, amenities, a floor-plan sketch and a calendar.
+
+A DAY AT THE VILLA
+- A scroll story with 5 moments: 8:00 espresso on the terrace, 11:00 the boat to the cove, 14:00 lunch under the pergola, 18:00 the pool at golden hour, 21:00 dinner by lantern.
+- The page background tone shifts gently through the day: warm white, bright, sand, gold, then deep blue for night.
+- Each moment pairs an image in a window mask with a time in big serif numerals.
+
+SERVICES
+- An icon grid with hand-drawn terracotta icons: private chef, boat hire, Vespa rental, cooking class, daily housekeeping and airport transfer.
+
+GUEST NOTES
+- Handwritten-style review cards (use the "Caveat" font for the signature line) in a masonry layout, each with a small tilt.
+
+BOOKING
+- An availability calendar showing two months side by side, with booked dates struck through. Selecting a range highlights it in sand, and a summary computes nights × rate plus cleaning (€180) to give the total.
+
+FOOTER
+- Terracotta background: "A presto." Contact, WhatsApp and the address.
+
+MOTION RULES
+- Lazy summer pace: ease [0.25, 0.46, 0.45, 0.94], durations 1–1.3s. Image reveals expand the arch mask from a narrow sliver.
+- prefers-reduced-motion: no glare or leaf sway, and static arches.
+
+RESPONSIVE
+- The hero stacks with the arch image on top. The gallery becomes swipe with snap, and the calendar shows one month.
+
+DELIVERABLE
+- Working date-range selection with price calculation and accessible calendar keyboard navigation.

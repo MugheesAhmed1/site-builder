@@ -73,6 +73,7 @@ export default function Home() {
           <nav className="hm-nav">
             <a href="#looks">Looks</a>
             <a href="#how">How it works</a>
+            <Link href="/prompts">Prompts</Link>
             <Link href="/create" className="hm-navcta">
               Make a site
             </Link>

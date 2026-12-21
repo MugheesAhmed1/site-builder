@@ -1,0 +1,51 @@
+Title: Meridian — Private Wealth
+Category: Finance & Crypto
+Type: Wealth management website
+Tags: ivory and navy, serif, slow, trust, line charts
+Mood: Old-money calm, modern clarity
+
+Build a website for Meridian Private Wealth, a family-office style wealth manager for founders and families with $5M+ in assets, with offices in London and Dubai. Use React + Vite, Tailwind CSS, Framer Motion and Lenis.
+
+DESIGN TOKENS
+- Background #F7F4EC (ivory). Surface #FFFFFF. Ink #0E1B2C (deep navy). Muted #6C7480. Accent #A88A4B (antique gold). Lines #0E1B2C at 10%.
+- Fonts: "Libre Caslon Display" or "Cormorant Garamond" 500 for headings, and "Inter" 400/500 for UI. Numbers use tabular figures.
+
+HERO
+- A two-column layout. Left: a small "PRIVATE WEALTH · SINCE 1998" label, then the headline at clamp(48px, 6vw, 92px): "Wealth that *outlives* its makers." Sub: "We manage, protect and pass on the wealth of founders and families, across generations and borders."
+- Buttons: "Arrange a private conversation" (navy) and "Our approach" (text link with a gold underline).
+- Right: a tall photo of an elegant library interior with warm light, in an arched frame with a thin gold border offset 12px.
+- Behind the text: a meridian line motif, a thin gold vertical line running the full page height that the content aligns to. It draws from top to bottom on load.
+
+GENERATIONS CHART (signature)
+- A sticky section with a large, elegant line chart (SVG) showing a family's portfolio over 50 years (1975–2025), with soft area fill.
+- As you scroll, the line draws from left to right (stroke-dashoffset tied to scroll), and milestone markers pop in with a short note each: "1988 — Founder sells first company", "2004 — Trust established for children", "2020 — Second generation joins the board", "2025 — Philanthropic foundation launched".
+- A counter in the corner shows the year and the portfolio value in real time as the line draws.
+- Caption: "Illustrative example, not a real client."
+
+SERVICES
+- 6 services in a 3×2 grid with fine gold line icons: Investment management, Estate & succession, Tax structuring, Philanthropy, Family governance, Concierge banking. Hovering a card reveals a gold rule growing under its title.
+
+PRINCIPLES
+- 3 large serif statements on navy, revealed word by word: "Patience compounds." "Discretion is a service." "Every family is a different firm."
+
+TEAM
+- Partner portraits in black and white with name, role and office. Click to open a short bio in a side drawer.
+
+INSIGHTS
+- 3 article cards ("Succession planning in the UAE", "The case for patience in 2026 markets", "Talking to your children about money"), each with read time and date.
+
+CONTACT
+- An elegant form: name, email, phone, preferred office (London or Dubai) and approximate assets (ranges). A note: "All conversations are confidential." Success: "Thank you. A partner will write to you personally within one business day."
+
+FOOTER
+- Regulatory text, both office addresses, a gold meridian line, and a monogram.
+
+MOTION RULES
+- Unhurried: 1.1–1.4s, ease [0.25, 0.1, 0.25, 1]. No bouncing or flashy colour.
+- prefers-reduced-motion: the chart shows complete with all milestones.
+
+RESPONSIVE
+- On mobile, the chart becomes a smaller sticky header with milestones listed below it.
+
+DELIVERABLE
+- An accessible SVG chart (role="img", aria-label with a summary), formatted currency and AA contrast.

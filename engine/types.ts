@@ -56,6 +56,10 @@ export interface SiteSpec {
   photo3d?: { id: string; name: string; credit: string };
   /** The living photo the Living layout opens on (engine/living.ts); one that suits the line when unset. */
   living?: string;
+  /** The prompt-library template the site was started from (lib/prompt-templates.ts). */
+  template?: string;
+  /** Footage searches a template chose for its opening, tried before the business's own. */
+  clips?: string[];
   /** Picks the remix: alternate accent, wording and layout details. */
   seed: number;
   /** Overrides the direction's accent colour. */

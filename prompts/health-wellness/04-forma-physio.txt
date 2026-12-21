@@ -1,0 +1,53 @@
+Title: Forma — Physiotherapy & Strength
+Category: Health & Wellness
+Type: Physio and fitness clinic website
+Tags: anatomy body map, athletic, bold, booking
+Mood: Strong, clinical precision with athletic energy
+
+Build a website for Forma, a physiotherapy and strength clinic in Melbourne treating runners, lifters and desk workers, combining hands-on treatment with gym-based rehab. Use React + Vite, Tailwind CSS, Framer Motion and lucide-react.
+
+DESIGN TOKENS
+- Background #F3F4F1. Surface #FFFFFF. Ink #101412. Muted #5E655F. Primary #1E5B47 (deep green). Accent #E4FF5A (lime, for highlights). Anatomy red #E45745 (pain points only).
+- Fonts: "Archivo" 600/800 for headings (tight, athletic) and "Inter" for body. Radius 16px.
+
+HERO
+- A split layout. Left text: the headline at clamp(48px, 6.6vw, 100px): "Move without *pain*. Train without fear." The word "pain" has a lime highlighter stroke that draws behind it.
+- Sub: "Physio, rehab and strength coaching under one roof. Most clients are back to training in 6 weeks."
+- Buttons: "Book an assessment" and "What hurts?" (scrolls to the body map).
+- Right: a video of a physio guiding a client through a single-leg squat in a bright gym. Use free stock (Pexels: "physiotherapy exercise gym").
+- The video sits in a rounded frame with lime corner brackets.
+
+BODY MAP (signature)
+- A front and back human figure as SVG (a simple, tasteful outline) with clickable regions: neck, shoulder, lower back, hip, knee, ankle, and more.
+- Hovering a region fills it with pulsing anatomy red. Clicking opens a side panel: common causes, how Forma treats it, typical recovery time, and "Book for knee pain".
+- A front/back toggle flips the figure (rotateY 180deg).
+
+TREATMENTS
+- Cards for Sports physio, Dry needling, Strength rehab, Running analysis, Pilates and Massage, each with duration and price (AUD).
+- Hovering slides a lime bar along the bottom of the card.
+
+THE METHOD
+- A 3-phase horizontal track: Calm it down → Build it up → Load it up.
+- A progress bar fills along the track as you scroll. Each phase has a short sentence and a small animated stat (pain score dropping from 7/10 to 2/10, strength rising from 60% to 110%).
+
+RESULTS
+- Testimonial cards with a before/after metric each: "Back to marathon training in 8 weeks — Priya, runner".
+
+TEAM
+- Physios with portraits, specialities and "Ex-AFL club physio"-style credentials.
+
+BOOKING
+- Choose a service, practitioner and time. Shows "Health fund rebates available on the spot (HICAPS)".
+
+FOOTER
+- Deep green background, with the address in Richmond, hours, and an "Open now" indicator.
+
+MOTION RULES
+- Snappy and athletic: 0.4–0.6s, ease [0.22, 1, 0.36, 1], springs at stiffness 320, damping 28.
+- prefers-reduced-motion: no pulsing regions, and the figure flips instantly.
+
+RESPONSIVE
+- On mobile, the body map is full width with a bottom-sheet panel, and treatments become a swipe row.
+
+DELIVERABLE
+- An accessible body map: each region is a <button> with an aria-label, and keyboard-navigable. Booking validation and AUD prices.

@@ -1,0 +1,50 @@
+Title: Axial — Industrial Robotics
+Category: Automotive & Industry
+Type: Industrial tech company website
+Tags: robot arm 3D, precision grid, dark technical, data
+Mood: Precise, engineered, calm power
+
+Build a website for Axial Robotics, which makes collaborative robot arms for small factories: easy to program, safe next to people, and paid for in under a year. Use React + Vite, Tailwind CSS, three.js with @react-three/fiber, Framer Motion and Lenis.
+
+DESIGN TOKENS
+- Background #0C0E10. Surface #15181B. Ink #E9ECEF. Muted #7F868D. Accent #FF7A1A (industrial orange). Secondary #9AA4AD (machined steel). Grid lines rgba(255,255,255,0.05).
+- Fonts: "Rajdhani" 600/700 or "Chakra Petch" for headings, "Inter" for body and "JetBrains Mono" for specs.
+- A technical layout with corner marks, measurement ticks along section edges and small spec labels in mono.
+
+HERO: THE ARM
+- A procedural 6-axis robot arm in R3F: a base cylinder, shoulder, upper arm, elbow, forearm, wrist and gripper, made with simple geometry and a brushed metal material with orange accents.
+- It performs a looping pick-and-place: it picks a small box from a conveyor (an animated texture moving) and places it on a pallet.
+- Animate it with inverse kinematics or keyframed joint angles eased with smoothstep.
+- The cursor rotates the camera within limits. When the cursor approaches the arm, it slows to 30% speed and an orange safety ring appears on the floor ("Collaborative mode: slows near people").
+- Text left at clamp(44px, 6vw, 92px): "A robot your team can *teach* in an afternoon." Sub: "Axial cobots handle the repetitive work, so your people can do the skilled work."
+- Buttons: "Book a demo on your line" and "See ROI".
+
+TEACH BY HAND (signature)
+- A pinned section showing how the arm learns. A hand icon drags the arm through a path, which records as an orange dotted trail. The arm then replays the path smoothly.
+- Three steps: "Guide it by hand" → "Fine-tune on the tablet" → "Press play".
+- A tablet UI mockup on the side shows the waypoints list appearing.
+
+APPLICATIONS
+- A grid of 6: Machine tending, Packing, Palletising, Screw driving, Quality inspection, Welding. Each card shows a mini looping animation of the arm silhouette doing the task (CSS/SVG keyframes).
+
+SPECS
+- A spec table in mono: payload 10 kg, reach 1,300 mm, repeatability ±0.03 mm, 6 axes, IP54, weight 33 kg. Values count up.
+
+ROI CALCULATOR
+- Inputs: shifts per day, workers on the task, hourly cost. Output: payback months (animated number) and a bar chart of yearly savings.
+
+CUSTOMERS
+- 3 case studies from small factories with photo, quote and metric.
+
+FOOTER
+- Dark, with an orange line, a contact address, and "Made in Stuttgart".
+
+MOTION RULES
+- Mechanical precision: ease [0.65, 0, 0.35, 1]. Joint motion uses smoothstep for realism. The canvas runs only in view.
+- prefers-reduced-motion: the arm holds a static pose, and the paths are shown complete.
+
+RESPONSIVE
+- On mobile, a simplified arm at lower polygon count, the teach section as a 3-step carousel, and the ROI inputs stacked.
+
+DELIVERABLE
+- The arm as a reusable component with joint angle props, a working ROI calculator and an accessible spec table.

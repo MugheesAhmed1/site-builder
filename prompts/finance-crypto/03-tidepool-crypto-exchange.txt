@@ -1,0 +1,53 @@
+Title: Tidepool — Crypto Exchange
+Category: Finance & Crypto
+Type: Crypto exchange landing page
+Tags: dark neon, live ticker, candlestick chart, glow
+Mood: Electric, real-time, trading floor at night
+
+Build a landing page for Tidepool, a crypto exchange focused on low fees and proof-of-reserves transparency. Use React + Vite, Tailwind CSS, Framer Motion and lightweight-charts or a custom canvas for the chart.
+
+DESIGN TOKENS
+- Background #04070D. Surface #0A1020. Ink #E8F0FF. Muted #7889A8. Lines rgba(120,160,255,0.1).
+- Accents: up #19F5AA (mint), down #FF4D6D, brand #2F80FF (electric blue), glow #00E0FF.
+- Fonts: "Space Grotesk" 500/700 for headings and "JetBrains Mono" for prices and numbers.
+
+TICKER BAR
+- A thin bar at the very top: an infinite marquee of pairs (BTC/USDT 97,412.10 ▲1.24%, ETH 3,812.55 ▼0.42%, SOL, XRP and more).
+- Prices update every 1.5s with small random walks. Each change flashes the number mint or red for 400ms.
+
+HERO
+- Left: the headline at clamp(46px, 6vw, 88px): "Trade the tide. *Keep* the change." Sub: "0.05% fees, proof of reserves every 24 hours, and withdrawals in minutes."
+- An email field plus a "Create account" button, and a "Bonus: zero fees for 30 days" pill.
+- Right: a glass card holding a live candlestick chart of BTC/USDT, generated client-side with a new candle every 2s and animated wicks. Timeframe chips (1m, 5m, 1h, 1D) sit on top.
+- Behind the card: a large blue-cyan radial glow, and a wave-shaped SVG grid (perspective lines receding like a synthwave floor) that slowly scrolls toward the viewer.
+
+MARKETS TABLE
+- A table of 8 assets with columns: pair, last price, 24h change, 24h volume and a 7-day sparkline (SVG).
+- Rows update live. Hovering a row highlights it with a left glow bar.
+- Tabs: Hot, Gainers, Losers, New. The underline slides with layout animation.
+
+PROOF OF RESERVES (signature)
+- A big visual of stacked coin "pools" (circles of different sizes for BTC, ETH and USDT) with liquid fill levels animating up to 100%+, ripple surfaces and labels like "BTC reserves 104% · verified 4h ago".
+- A Merkle-tree style SVG diagram draws in line by line, with nodes lighting up in sequence, explaining the verification.
+
+FEATURES
+- 4 cards: Spot trading, Earn up to 8% APY, Recurring buys, Security vault. Each has a neon icon that glows on hover.
+
+APP PROMO
+- Two phone mockups angled in 3D with trading screens. They parallax on scroll.
+
+TRUST
+- Stats: "$2.1B daily volume", "4.2M users" and "0 hacks". Badges: licences placeholder and cold-storage percentage.
+
+FOOTER
+- A risk warning in a bordered box (crypto assets are volatile, may lose value), plus links.
+
+MOTION RULES
+- Quick and crisp: 0.3–0.5s. Number flashes last 400ms. All live updates use requestAnimationFrame batching.
+- prefers-reduced-motion: no live price changes (static snapshot) and a static chart.
+
+RESPONSIVE
+- The markets table becomes cards on mobile, and the chart sits below the headline.
+
+DELIVERABLE
+- A simulated data layer (a pure function generating prices) clearly separated so it can be swapped for a real WebSocket. Include a visible risk disclaimer.

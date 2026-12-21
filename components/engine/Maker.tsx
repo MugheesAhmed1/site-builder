@@ -11,6 +11,7 @@ import { LAYOUTS, LAYOUT_IDS, flatLayoutFor, type LayoutId } from "@/engine/layo
 import { MADE, MASCOT, PHOTO, castFor, isCharacter, nextStar, starOf } from "@/engine/cast";
 import { livingFor, livingOf, nextLiving } from "@/engine/living";
 import { getModel, putModel } from "@/lib/model-store";
+import { applyTemplate, promptOf, templateOf } from "@/lib/prompt-templates";
 import { photoTo3D } from "@/lib/photo3d";
 import { makeLiving } from "@/lib/living-maker";
 import { layoutOf, renderSite } from "@/engine/render";
@@ -182,6 +183,15 @@ export default function Maker() {
 
   useEffect(() => {
     setOrigin(location.origin);
+    // A template picked in the prompt library (/prompts) arrives as ?template=
+    const tid = new URLSearchParams(location.search).get("template");
+    const tpl = tid ? templateOf(tid) : undefined;
+    if (tid && tpl) {
+      history.replaceState(null, "", "/create");
+      setLine(promptOf(tid)?.brand ?? tpl.line);
+      make(tpl.line, 0, undefined, tid);
+      return;
+    }
     // A line typed on the home page arrives as ?q=
     const q = new URLSearchParams(location.search).get("q");
     if (q && q.trim().length >= 3) {
@@ -216,7 +226,7 @@ export default function Maker() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const make = useCallback(async (text: string, seed = 0, keepLayout?: LayoutId) => {
+  const make = useCallback(async (text: string, seed = 0, keepLayout?: LayoutId, template?: string) => {
     const q = text.trim();
     if (q.length < 3) return;
     setPhase("working");
@@ -236,6 +246,8 @@ export default function Maker() {
     } catch {
       /* offline: the rules site stands */
     }
+    // A prompt-library template keeps its brand, opening words, look, layout and footage.
+    if (template) next = applyTemplate(next, template);
     if (keepLayout) next = { ...next, layout: keepLayout };
     next = withPhotos(next);
     // Video first: every site opens on real footage when video is switched on. Without a clip,
@@ -450,6 +462,9 @@ export default function Maker() {
           <Link href="/" className="mk-logo">
             <span className="mk-mark">S</span>Site Builder
           </Link>
+          <Link href="/prompts" className="mk-link">
+            Prompts and templates
+          </Link>
         </header>
         {phase === "idle" ? (
           <main className="mk-hero">
@@ -654,7 +669,7 @@ export default function Maker() {
               Next object
             </button>
           )}
-          <button onClick={() => make(spec.query, spec.seed + 7, spec.layout)} title="Ask the AI to write it again">
+          <button onClick={() => make(spec.query, spec.seed + 7, spec.layout, spec.template)} title="Ask the AI to write it again">
             Rewrite
           </button>
           <span className="mk-sep" />

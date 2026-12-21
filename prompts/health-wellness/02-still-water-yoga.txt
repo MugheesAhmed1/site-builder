@@ -1,0 +1,52 @@
+Title: Still Water — Yoga & Breathwork Studio
+Category: Health & Wellness
+Type: Wellness studio website
+Tags: soft video, breathing animation, schedule, earthy
+Mood: Slow breath, morning light, grounded
+
+Build a website for Still Water, a yoga and breathwork studio in Bali (Canggu) with daily classes, teacher trainings and sunset sound baths. Use React + Vite, Tailwind CSS, Framer Motion and Lenis.
+
+DESIGN TOKENS
+- Background #F4EFE6 (linen). Surface #FBF8F2. Ink #2F2A24. Muted #857B6E. Accent #7A8B6F (moss). Secondary #D7A67C (clay). Deep #2E3B33 for dark sections.
+- Fonts: "Cormorant Garamond" 400/500 (with italics) for headings and "Jost" 300/400 for body. Letter-spacing on small caps is 0.2em.
+
+HERO
+- A full-bleed slow video: morning light through palm leaves into an open-air wooden shala, with someone in child's pose. Use free stock (Pexels: "yoga studio morning light").
+- A warm overlay.
+- Centred: "STILL WATER" in small caps, the headline at clamp(48px, 7vw, 112px): "Come back to your *breath*." Sub: "Yoga, breathwork and sound in a garden shala in Canggu."
+- A "See today's classes" button.
+- Breathing guide (signature): a 72px circle at the bottom centre that expands over 4s (inhale), holds for 4s, contracts over 6s (exhale) and loops, with the labels "Breathe in · Hold · Breathe out" fading in sync. Clicking it opens a full-screen 1-minute breathing exercise.
+
+FULL-SCREEN BREATH EXERCISE
+- A deep moss background, with a large circle at 60vw max pulsing in the same rhythm, soft ripples radiating on exhale, and a countdown of breaths (6 breaths).
+- At the end: "Welcome back." and a close button.
+
+CLASSES
+- A weekly schedule with day tabs (Mon–Sun). Each class row has time, class name (Vinyasa Flow, Yin & Restore, Breathwork Journey, Sunset Sound Bath), teacher, level dots and a "Book" button.
+- Switching days slides the list horizontally with a direction-aware animation.
+
+THE SPACE
+- A horizontal drag gallery of photos (the shala, garden, tea corner, ice bath).
+- Each photo sits in a rounded-top frame and gently sways (rotate ±0.5deg, slow) as if in a breeze.
+
+TEACHER TRAINING
+- A dark moss section: "200-hour Yoga Teacher Training — 4 weeks, March 2027". It holds the curriculum as accordions, the price in USD, and an "Apply" button. A slow parallax image of a group class sits behind it.
+
+TEACHERS
+- Round portraits with names and styles. Hovering a portrait shows the teacher's favourite pose name.
+
+PRICING
+- Drop-in $15, 10-class pass $120 and Unlimited month $190. Cards are in linen and clay tones.
+
+FOOTER
+- "Breathe in. You're already here." with the address on Jl. Batu Bolong, an Instagram feed row and hours.
+
+MOTION RULES
+- Breath-paced: durations 1.2–2s, ease [0.45, 0, 0.55, 1] (sine-like). Nothing faster than 0.6s.
+- prefers-reduced-motion: the breathing circle shows text instructions only, and the video is replaced by a still.
+
+RESPONSIVE
+- On mobile, the schedule day tabs become a scrollable chip row and the breathing circle stays at the bottom.
+
+DELIVERABLE
+- The breathing exercise as an accessible dialog (focus trap, Esc to close, aria-live text updates). Schedule data in JSON.

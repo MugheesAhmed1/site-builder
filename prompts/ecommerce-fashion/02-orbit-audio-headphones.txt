@@ -1,0 +1,57 @@
+Title: Orbit Audio — Wireless Headphones
+Category: Ecommerce & Fashion
+Type: Single product launch page
+Tags: 3D product, scroll rotation, exploded view, dark studio
+Mood: Precise, premium tech, Apple-like drama
+
+Build a product launch page for the Orbit One, wireless over-ear headphones with adaptive noise cancelling and 60-hour battery. Use React + Vite, Tailwind CSS, three.js with @react-three/fiber and drei, Framer Motion and Lenis.
+
+DESIGN TOKENS
+- Background #050505. Ink #F5F5F7. Muted #86868B. Accent #FF6A3D (signal orange, used only on the "Buy" button and highlights).
+- Colourway swatches: Graphite #2B2B2E, Chalk #E9E6E0, Sage #9DAA94.
+- Fonts: "Inter" 500/600/700 (display sizes with tracking -0.05em) and "Inter" 400 for body.
+
+HERO
+- A black stage. The headphones model (a free CC0 GLB, or procedural: torus headband, cylinder ear cups, cushions) sits centred, lit by a soft top light and two rim lights.
+- On load, the model rotates in from a back view to a 3/4 front view over 2.2s with a damped spring, while a horizontal light sweep runs across it.
+- The headline above at clamp(56px, 10vw, 160px): "Orbit One." The sub fades in after: "Silence, tuned to you."
+- The price "From $349" and a "Buy" button sit in a sticky mini bar that appears after the hero.
+
+SCROLL STORY (signature)
+- A 600vh section. The model stays pinned while scroll drives these camera and model keyframes:
+  1) Turn to the side profile. Text: "Adaptive ANC that listens 50,000 times a second."
+  2) Zoom into the ear cup. The cushion fades to show the driver (exploded view: the parts separate along their axes with labels on thin leader lines: 40mm driver, 8 mics, memory foam).
+  3) Back out to a top view. A battery ring animates around the model, counting from 0h to 60h.
+  4) Fold animation: the cups rotate flat. Text: "Folds flat. Fits everywhere."
+  5) Final hero angle with the colour picker.
+- Text panels slide in from alternating sides and fade between steps.
+- Keyframes are interpolated with eased progress segments. Use damp for smoothness.
+
+COLOUR PICKER
+- 3 swatches. Clicking one smoothly lerps the material colour over 600ms, and the background glow changes to match.
+
+SPECS
+- A clean 2-column spec table with count-up numbers: 60h battery, 5 min = 4h charge, 250g, Bluetooth 5.4, multipoint, spatial audio.
+
+COMPARE
+- Orbit One against Orbit Lite in two columns, with ticks and differences highlighted.
+
+REVIEWS
+- 3 press quotes in large type, each with a publication name in small caps, rotating every 5s with a crossfade.
+
+BUY
+- Product images on the left. On the right: the colour selection, the price, "Add to bag", and delivery estimates ("Delivers by Thu, Dec 24"). A free-engraving input shows a live preview of the engraving text on an ear cup image.
+
+FOOTER
+- Minimal links and legal text.
+
+MOTION RULES
+- Cinematic: camera moves are eased with damp (lambda 4), and UI uses ease [0.25, 0.1, 0.25, 1].
+- The canvas runs only while visible, with dpr capped at 2.
+- prefers-reduced-motion: replace the scroll story with 5 still renders and captions.
+
+RESPONSIVE
+- On mobile, the model is centred with text below it. Simplify to 3 story steps and reduce the shadow quality.
+
+DELIVERABLE
+- Model loading with a progress percentage, a static image fallback without WebGL, working colour switching and an engraving preview limited to 12 characters.

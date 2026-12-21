@@ -1,0 +1,55 @@
+Title: Kumo — Mountain Onsen Retreat
+Category: Travel & Hospitality
+Type: Ryokan / retreat website
+Tags: mist, minimal, seasonal switch, slow scroll
+Mood: Mist, cedar, hot water, silence
+
+Build a website for Kumo (meaning "cloud"), a 12-room hot-spring retreat in the mountains of Nagano, Japan, with private outdoor baths and kaiseki dinners. Use React + Vite, Tailwind CSS, Framer Motion, a WebGL mist shader (or a layered CSS fallback) and Lenis.
+
+DESIGN TOKENS
+- Background #EEF0EC (mist). Ink #1F2422. Muted #7A817C. Accent #3D5A4C (cedar green). Seasonal accents: spring #E8B4C0, summer #6E9E73, autumn #C8693A, winter #9BB0C1.
+- Fonts: "Zen Old Mincho" for headings (supports Japanese) and "Inter" 300/400 for body.
+
+HERO: MIST
+- A full-bleed photo of a stone outdoor bath steaming among snowy cedars.
+- Over it, a fragment-shader mist layer: slow fbm noise in white at 50% max opacity, drifting horizontally. The cursor gently clears the mist (a soft circular hole with a slow refill).
+- The title "雲 Kumo" fades up through the mist. Sub: "Twelve rooms. Twelve private baths. One mountain."
+- A small seasonal switcher at the top-right with 4 kanji buttons: 春 夏 秋 冬.
+
+SEASONS (signature)
+- Clicking a season (or scrolling the seasons section) crossfades the hero photo, the accent colour and a particle layer:
+  - Spring: sakura petals falling and spinning
+  - Summer: fireflies glowing and wandering
+  - Autumn: maple leaves tumbling
+  - Winter: snow drifting
+- The particles run on a canvas: 40–80 particles with simple wind and sway.
+- The accent colour change animates CSS variables over 1.2s.
+
+ROOMS
+- 4 room types in a vertical scroll. Each is a large photo with a minimal caption: tatami size, bath type (cypress, stone), view, and price per night in JPY including dinner.
+- Photos reveal with a slow horizontal mist wipe (a gradient mask moving).
+
+KAISEKI
+- A dinner section with 8 small dish photos in a strict grid. Each dish is labelled in Japanese and English and fades in sequence like courses being served, at 300ms intervals.
+
+THE ONSEN
+- Text on bathing etiquette in a calm list ("Wash before entering", "Towels stay out of the water"), with small line icons and a steam animation.
+
+ACCESS
+- The train route from Tokyo, as a simple line diagram: Tokyo → Nagano (Shinkansen 80 min) → Kumo shuttle (40 min). Dots light up in sequence.
+
+BOOKING
+- Date selection, room type and guests. A note on the cancellation policy.
+
+FOOTER
+- "Leave your phone in the room." The address and the seasonal kanji.
+
+MOTION RULES
+- Very slow: 1.4–2s, ease [0.37, 0, 0.63, 1]. The mist shader runs at half resolution.
+- prefers-reduced-motion: no mist shader and no particles, with instant season changes.
+
+RESPONSIVE
+- On mobile, the mist runs at lower resolution, the season switcher becomes a bottom bar, and rooms stack.
+
+DELIVERABLE
+- A shader with a CSS gradient fallback, a season state in context, and prices formatted in JPY.

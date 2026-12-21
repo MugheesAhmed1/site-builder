@@ -3,12 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/build-engine.mjs",
+    "predev": "node scripts/build-engine.mjs && node scripts/build-prompts.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/build-engine.mjs",
+    "prebuild": "node scripts/build-engine.mjs && node scripts/build-prompts.mjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "pretest": "node scripts/build-prompts.mjs",
     "test": "vitest run"
   },
   "dependencies": {
