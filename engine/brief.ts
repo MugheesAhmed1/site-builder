@@ -153,6 +153,45 @@ const ITEM_BODY: Record<string, string> = {
   "careful work": "Done once, done properly, and checked before we call it finished.",
   "fair prices": "One clear price, agreed before we start.",
   "support afterwards": "We are still here when you have a question later.",
+  serums: "Light, quick to sink in and made with a short list of ingredients.",
+  cleansers: "Gentle on the skin, firm on the day's dirt.",
+  moisturisers: "Soft, lasting moisture without the shine.",
+  "gift sets": "Ready-wrapped sets for someone who deserves a slow evening.",
+  facials: "An hour of quiet, careful hands and skin that feels new.",
+  "skin consultations": "A close look at your skin and an honest plan for it.",
+  "peels and treatments": "Targeted care, explained first and done gently.",
+  "aftercare plans": "What to use at home so the results last.",
+  "weekly bouquets": "Fresh stems each week, arranged by hand.",
+  "wedding flowers": "From the bouquet to the last table, planned with you.",
+  "event styling": "Flowers that make a room feel like the occasion.",
+  delivery: "Wrapped with care and brought to the door.",
+  "new cars": "The latest models, ready to see and drive.",
+  "approved used": "Checked, prepared and backed by a written warranty.",
+  "test drives": "Book a drive at a time that suits you.",
+  "finance and part exchange": "Clear monthly figures and a fair price for your car.",
+  "raw honey": "Straight from the hive, never heated or blended.",
+  honeycomb: "Cut from the frame, just as the bees left it.",
+  "gift boxes": "Wrapped and ready to give, with a note in your words.",
+  wholesale: "For cafes, shops and kitchens that want the real thing.",
+  "loose leaf tea": "Whole leaves from small gardens, packed fresh.",
+  "tea sets": "Pots, cups and strainers chosen to last.",
+  subscriptions: "A fresh delivery on your schedule, easy to pause.",
+  "cold-pressed juices": "Pressed each morning from whole fruit and vegetables.",
+  smoothies: "Blended to order, thick and cold.",
+  cleanses: "A few calm days of juices, planned for you.",
+  bowls: "Fruit, grains and seeds, made fresh while you wait.",
+  candles: "Hand-poured in small batches with a clean, slow burn.",
+  diffusers: "Quiet scent for the whole room, all day long.",
+  "custom scents": "A fragrance made for your home, your shop or your day.",
+  "new releases": "The latest records, out now on every platform.",
+  "live shows": "Dates, venues and tickets in one place.",
+  merch: "Shirts, prints and records, made in small runs.",
+  "studio sessions": "Book the room, the gear and someone who knows both.",
+  "signature spirits": "Distilled in small batches with nothing to hide.",
+  "tasting sessions": "Taste the range with the people who make it.",
+  "private events": "Your own room, a menu and a team that looks after it.",
+  "single-origin beans": "Traceable coffee from named farms, roasted every week.",
+  "brewing kit": "Grinders, kettles and filters we use ourselves.",
   strategy: "Finding the one idea that makes everything else easier.",
   design: "Clear, considered visuals with a point of view.",
   motion: "Movement that explains the idea, not just decorates it.",
@@ -201,11 +240,14 @@ function sentence(s: string): string {
 /** Marks the strongest word or two of a headline for the accent face. */
 export function accentWords(title: string): string {
   if (title.includes("*")) return title;
-  const words = title.split(" ");
-  if (words.length < 3) return `*${title}*`;
+  // The closing stop stays outside the accent: "you can *understand*."
+  const stop = /[.!?]+$/.exec(title)?.[0] ?? "";
+  const body = title.slice(0, title.length - stop.length);
+  const words = body.split(" ");
+  if (words.length < 3) return `*${body}*${stop}`;
   // The last two words land the line: "Smile with *confidence in Lahore*" reads well in most heads.
   const n = words.length > 5 ? 2 : 1;
-  return words.slice(0, -n).join(" ") + " *" + words.slice(-n).join(" ") + "*";
+  return words.slice(0, -n).join(" ") + " *" + words.slice(-n).join(" ") + "*" + stop;
 }
 
 function fill(t: string, v: { name: string; city: string; what: string }): string {
@@ -215,7 +257,7 @@ function fill(t: string, v: { name: string; city: string; what: string }): strin
 /** What the business is, in the owner's own words where they gave them: the noun that says what it
  * is ("bar", "clinic", "store") and the word before it when that word says more ("coffee bar",
  * "dental clinic", "online store"), so a rooftop coffee bar is never called "a kitchen". */
-const OWN_NOUN = /\b(bar|cafe|café|coffee shop|shop|store|boutique|studio|clinic|practice|bakery|brand|label|salon|spa|gym|restaurant|kitchen|bistro|diner|joint|truck|stand|stall|market|hotel|resort|retreat|lodge|hostel|agency|firm|school|academy|nursery|garage|dealership|brewery|distillery|winery|roastery|parlour|parlor|farm|club|app|platform|startup|company|service|charity|florist|pizzeria|taproom|lounge|house)\b/i;
+const OWN_NOUN = /\b(bar|cafe|café|coffee shop|tea room|tearoom|shop|store|boutique|studio|clinic|practice|bakery|brand|label|salon|spa|gym|restaurant|kitchen|bistro|diner|joint|truck|stand|stall|market|hotel|resort|retreat|lodge|hostel|agency|firm|school|academy|nursery|garage|dealership|brewery|distillery|winery|roastery|parlour|parlor|farm|club|app|platform|startup|company|service|charity|florist|pizzeria|taproom|lounge|house)\b/i;
 const NOT_BEFORE = /^(a|an|the|my|our|your|for|of|in|at|on|and|with|new|small|little|local|best|good|great|nice|cool|modern|simple|one|this|that|is|to|from|by|website|site|page|care|online-only)$/i;
 export function ownNoun(line: string): string | undefined {
   const m = OWN_NOUN.exec(line);
@@ -293,10 +335,14 @@ export interface BriefHints {
   kinds?: string[];
   /** Names that suit the subject, for when the idea names no business. */
   names?: string[];
+  /** Services that suit the subject better than the kind of business's own list. */
+  services?: string[];
 }
 
 export function briefFromLine(query: string, seed = 0, direction?: DirectionId, hints0: BriefHints = {}): SiteSpec {
-  const line = query.trim().replace(/\s+/g, " ");
+  // Tags are never part of an idea; a line in capitals reads as ordinary words.
+  const raw = query.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ").replace(/<[^>]*>/g, " ").trim().replace(/\s+/g, " ");
+  const line = /[a-z]/.test(raw) ? raw : raw.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
   const guess = classify(line);
   // "boutique hotel" is a hotel, whatever the longer keyword says.
   const fixed = guess.kind === "website" && /\b(hotel|resort|guest ?house|inn)\b/i.test(line) ? { ...guess, category: "hotel" } : guess;
@@ -324,8 +370,9 @@ export function briefFromLine(query: string, seed = 0, direction?: DirectionId, 
   // Lines that need a city only when there is one; lines that open with the name only when nothing better fits.
   const own = HEADLINES[kind === "portfolio" ? "portfolio" : category];
   const fits = own ?? cat.headlines.filter((x) => (city || !x.includes("{city}")) && !x.includes("{name}"));
-  const headline = sentenceStart(fill(pick(fits.length ? fits : cat.headlines, h), v));
-  const services = (SERVICES[kind === "portfolio" ? "portfolio" : category] ?? cat.services).slice(0, 4);
+  // Every headline ends like a sentence, the accent stars kept outside the stop ("*right*.").
+  const headline = sentenceStart(fill(pick(fits.length ? fits : cat.headlines, h), v)).replace(/([^.!?*])(\**)$/, "$1$2.");
+  const services = ((kind === "portfolio" ? undefined : hints0.services) ?? SERVICES[kind === "portfolio" ? "portfolio" : category] ?? cat.services).slice(0, 4);
   const items: Item[] = services.map((s, i) => ({ title: s, body: itemBody(s, h, i) }));
   const steps: Item[] = cat.process.map((p) => ({ title: p.title, body: p.description }));
   // Numbers that only count what the page itself says: its services, its steps, and the days in

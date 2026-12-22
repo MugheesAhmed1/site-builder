@@ -1,6 +1,6 @@
 import { briefFromLine } from "@/engine/brief";
 import { COLOURS, DEFAULT_KIT, INTENTS, KITS, STYLES, moneyFor, type KitCtx, type Section } from "./prompt-kits";
-import { FILM_HOME, filmFor, matchFilm, type Film } from "./prompt-films";
+import { FILM_HOME, FILM_SERVICES, SELLS, filmFor, matchFilm, type Film } from "./prompt-films";
 import { MAX_IDEA, PROMPT_CATEGORIES, folderFor } from "./prompt-writer";
 
 // Our own prompt writer (no AI service): a few lines about a website in, a complete build prompt
@@ -131,7 +131,9 @@ export function filmPlan(idea: string, turn = 0) {
   const r = readIdea(idea);
   const h = hash(r.line.toLowerCase()) + turn * 104729;
   // The copywriter is told the kinds of business the subject belongs to and the names that suit it.
-  const spec = briefFromLine(r.line.slice(0, 400), turn, undefined, r.named ? { kinds: FILM_HOME[r.film.id]?.kinds, names: r.film.brands } : {});
+  const offer = FILM_SERVICES[r.film.id];
+  const offers = r.named && offer ? (SELLS.test(r.line) ? offer.sell : offer.serve) : undefined;
+  const spec = briefFromLine(r.line.slice(0, 1200), turn, undefined, r.named ? { kinds: FILM_HOME[r.film.id]?.kinds, names: r.film.brands, services: offers } : {});
   // An idea that names no subject opens on the copywriter's own headline for its kind of business.
   const film: Film = r.named ? r.film : { ...r.film, say: [spec.hero.title, r.film.say[1], r.film.say[2]] };
   const cat = PROMPT_CATEGORIES.find((c) => c.id === r.folder)?.name ?? "Website";
@@ -206,7 +208,7 @@ export function filmPrompt(idea: string, turn = 0): string {
   add(
     `# ${name}: scroll-film ${cat.toLowerCase()} site (build prompt)`,
     "",
-    `Build a one-page website for **${name}**${where}. The owner's brief, to follow exactly: "${r.line.replace(/"/g, "'")}". The page opens on a single pinned, full-screen film that is scrubbed by scrolling, on one ${backdropWord} studio backdrop. It holds on three scenes joined by two continuous slow-motion moves: (1) ${film.scenes[0]}; (2) ${film.scenes[1]}; (3) ${film.scenes[2]}. Over the film sits a simple interface: a logo, three nav links, an outlined "${ctaNav}" button, one big headline and one sentence per scene, three statistics on the second scene, ${price ? `a price and a filled button` : "a filled button"} on the third, a scene counter and a thin progress line. The film always covers the entire window, so no edge of the media is ever visible, and there are two sets of footage: 16:9 for landscape windows and 9:16 for phones. After the film, the page continues with ${after.length} sections (section 7) and a footer. ${needs3d ? "Use React + Vite with three.js (React Three Fiber and drei) where section 7 asks for 3D, " : "Build it as one HTML file with inline CSS and JS (or React + Vite if preferred), "}with Lenis for smooth scrolling and no other runtime libraries except mp4box.js 0.5.2 inside a worker. Write real copy everywhere, no lorem ipsum. Recreate it exactly as specified below.`,
+    `Build a one-page website for **${name}**${where}. The owner's brief, to follow exactly: "${r.line.replace(/"/g, "'")}"${/[.!?]$/.test(r.line.trim()) ? "" : "."} The page opens on a single pinned, full-screen film that is scrubbed by scrolling, on one ${backdropWord} studio backdrop. It holds on three scenes joined by two continuous slow-motion moves: (1) ${film.scenes[0]}; (2) ${film.scenes[1]}; (3) ${film.scenes[2]}. Over the film sits a simple interface: a logo, three nav links, an outlined "${ctaNav}" button, one big headline and one sentence per scene, three statistics on the second scene, ${price ? `a price and a filled button` : "a filled button"} on the third, a scene counter and a thin progress line. The film always covers the entire window, so no edge of the media is ever visible, and there are two sets of footage: 16:9 for landscape windows and 9:16 for phones. After the film, the page continues with ${after.length} sections (section 7) and a footer. ${needs3d ? "Use React + Vite with three.js (React Three Fiber and drei) where section 7 asks for 3D, " : "Build it as one HTML file with inline CSS and JS (or React + Vite if preferred), "}with Lenis for smooth scrolling and no other runtime libraries except mp4box.js 0.5.2 inside a worker. Write real copy everywhere, no lorem ipsum. Recreate it exactly as specified below.`,
     "",
     "## 1. Assets (make these first)",
     "",

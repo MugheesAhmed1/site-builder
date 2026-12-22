@@ -132,7 +132,7 @@ function Writer() {
   };
 
   // Our own builder makes the site this prompt describes (lib/film-site.ts): the same idea and take.
-  const filmHref = out ? `/create?film=${encodeURIComponent(out.idea.slice(0, 400))}&turn=${out.turn}` : "/create";
+  const filmHref = out ? `/create?film=${encodeURIComponent(out.idea.slice(0, 1200))}&turn=${out.turn}` : "/create";
 
   return (
     <section className="pp-hero">
@@ -269,5 +269,10 @@ function Writer() {
 }
 
 export default function Prompts() {
-  return <Writer />;
+  // .pp carries the page's colours, font and button reset (components/prompts/prompts.css).
+  return (
+    <div className="pp">
+      <Writer />
+    </div>
+  );
 }

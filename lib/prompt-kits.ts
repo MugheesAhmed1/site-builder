@@ -428,16 +428,27 @@ export function moneyFor(idea: string): (n: number) => string {
   const s = idea.toLowerCase();
   const fmt = (sym: string, rate: number, after = false) => (n: number) => {
     if (n === 0) return "Free";
-    const v = Math.round((n * rate) / (rate >= 50 ? 50 : 1)) * (rate >= 50 ? 50 : 1);
+    // A price a shop would print: whole units, then 5s, 10s, 50s and 100s as it grows.
+    const raw = n * rate;
+    const step = raw < 20 ? 1 : raw < 100 ? 5 : raw < 1000 ? 10 : raw < 10000 ? 50 : 100;
+    const v = Math.max(step, Math.round(raw / step) * step);
     const t = v.toLocaleString("en-US");
     return after ? `${t} ${sym}` : `${sym}${t}`;
   };
   if (/\b(lahore|karachi|islamabad|pakistan|rawalpindi|faisalabad|multan|peshawar)\b/.test(s)) return fmt("Rs ", 280);
   if (/\b(dubai|abu dhabi|sharjah|uae)\b/.test(s)) return fmt("AED", 3.7, true);
   if (/\b(riyadh|jeddah|saudi)\b/.test(s)) return fmt("SAR", 3.75, true);
-  if (/\b(mumbai|delhi|bangalore|bengaluru|india|chennai|hyderabad)\b/.test(s)) return fmt("₹", 84);
-  if (/\b(london|manchester|uk|england|scotland|edinburgh|bristol|leeds)\b/.test(s)) return fmt("£", 0.8);
-  if (/\b(paris|berlin|madrid|rome|milan|lisbon|amsterdam|vienna|barcelona|munich|dublin|europe)\b/.test(s)) return fmt("€", 0.92);
+  if (/\b(doha|qatar)\b/.test(s)) return fmt("QAR", 3.64, true);
+  if (/\b(mumbai|delhi|bangalore|bengaluru|india|chennai|hyderabad|kolkata|pune|goa)\b/.test(s)) return fmt("₹", 84);
+  if (/\b(london|manchester|uk|england|scotland|wales|britain|edinburgh|glasgow|bristol|leeds|(?<!new )york|brighton|liverpool|birmingham|oxford|cambridge|cardiff|belfast|newcastle|nottingham|sheffield)\b/.test(s)) return fmt("£", 0.8);
+  if (/\b(paris|lyon|marseille|berlin|hamburg|munich|frankfurt|cologne|madrid|barcelona|seville|valencia|rome|milan|florence|venice|naples|lisbon|porto|amsterdam|rotterdam|brussels|vienna|dublin|athens|helsinki|europe|france|germany|italy|spain|portugal|netherlands|belgium|austria|ireland|greece|finland)\b/.test(s)) return fmt("€", 0.92);
+  if (/\b(toronto|vancouver|montreal|calgary|ottawa|canada)\b/.test(s)) return fmt("C$", 1.37);
+  if (/\b(sydney|melbourne|brisbane|perth|adelaide|australia)\b/.test(s)) return fmt("A$", 1.5);
+  if (/\b(singapore)\b/.test(s)) return fmt("S$", 1.35);
+  if (/\b(istanbul|ankara|izmir|turkey|türkiye)\b/.test(s)) return fmt("₺", 34);
+  if (/\b(lagos|abuja|nigeria)\b/.test(s)) return fmt("₦", 1500);
+  if (/\b(nairobi|kenya)\b/.test(s)) return fmt("KSh ", 130);
+  if (/\b(cape town|johannesburg|durban|south africa)\b/.test(s)) return fmt("R", 18);
   if (/\b(tokyo|osaka|kyoto|japan)\b/.test(s)) return fmt("¥", 150);
   return fmt("$", 1);
 }

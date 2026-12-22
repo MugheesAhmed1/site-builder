@@ -350,6 +350,25 @@ export const FILM_HOME: Record<string, { folders: string[]; kinds: string[] }> =
   craft: { folders: ["agency-creative", "portfolio"], kinds: [] },
 };
 
+/** Services that suit a subject better than its kind of business's own list: `sell` when the idea
+ * sells things (a brand, a shop, a dealership), `serve` when it is a place people visit. A film
+ * with neither keeps its kind's list (lib/categories.ts). */
+export const FILM_SERVICES: Record<string, { sell?: string[]; serve?: string[] }> = {
+  skincare: { sell: ["Serums", "Cleansers", "Moisturisers", "Gift sets"], serve: ["Facials", "Skin consultations", "Peels and treatments", "Aftercare plans"] },
+  flowers: { sell: ["Weekly bouquets", "Wedding flowers", "Event styling", "Delivery"], serve: ["Weekly bouquets", "Wedding flowers", "Event styling", "Delivery"] },
+  car: { sell: ["New cars", "Approved used", "Test drives", "Finance and part exchange"] },
+  honey: { sell: ["Raw honey", "Honeycomb", "Gift boxes", "Wholesale"] },
+  tea: { sell: ["Loose leaf tea", "Tea sets", "Gift boxes", "Subscriptions"] },
+  juice: { sell: ["Cold-pressed juices", "Smoothies", "Cleanses", "Subscriptions"], serve: ["Cold-pressed juices", "Smoothies", "Bowls", "Takeaway"] },
+  candle: { sell: ["Candles", "Diffusers", "Gift sets", "Custom scents"] },
+  music: { sell: ["New releases", "Live shows", "Merch", "Studio sessions"], serve: ["New releases", "Live shows", "Merch", "Studio sessions"] },
+  cocktail: { sell: ["Signature spirits", "Gift sets", "Tasting sessions", "Private events"] },
+  coffee: { sell: ["Single-origin beans", "Subscriptions", "Brewing kit", "Gift boxes"] },
+};
+
+/** Whether an idea sells things rather than receiving visitors. */
+export const SELLS = /\b(brand|brands|products?|online|e-?commerce|webshop|sell|selling|sells|dealer|dealers|dealership|showroom|range|subscriptions?|delivery|delivers|roastery|roasters?|apiary|beekeepers?)\b/i;
+
 /** Words that often describe some other subject ("sports cars", "coffee bar", "pet care", "kids
  * football"): they count for half as much as a word that names the subject itself. A phrase of two
  * words or more ("coconut water", "record label") counts for more than either. */
