@@ -92,7 +92,7 @@ function filmOpening(c: Ctx): string {
   return `<section class="hero hero-film" data-hero data-pinned data-frames="${L.frames}" id="top">
   <div class="pin-hero">
     <i class="fm-box" aria-hidden="true"></i>
-    <div class="fm-shots">${studio ? `<div class="fm-studio" data-studio="${esc(studio)}" data-place="${L.place.join(",")}"${L.lift ? ` data-lift="${L.lift.join(",")}"` : ""} aria-hidden="true"></div>` : ""}${shots.map((m, i) => (i && m && m === c.s.media.hero ? "" : media(m, c, `media fm-shot fm-s${i}`, drops[i], `scene.${i}`))).join("")}</div>
+    <div class="fm-shots">${studio ? `<div class="fm-studio" data-studio="${esc(studio)}" data-place="${L.place.join(",")}"${L.lift ? ` data-lift="${L.lift.join(",")}"` : ""}${L.size ? ` data-size="${L.size.join(",")}"` : ""} aria-hidden="true"></div>` : ""}${shots.map((m, i) => (i && m && m === c.s.media.hero ? "" : media(m, c, `media fm-shot fm-s${i}`, drops[i], `scene.${i}`))).join("")}</div>
     <div class="fm-wash" aria-hidden="true"></div>
     ${chrome(c, layout, sc)}
     <div class="ch-beats fm-beats wrap">

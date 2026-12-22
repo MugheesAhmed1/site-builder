@@ -115,11 +115,72 @@ function fill(t: string, v: { name: string; city: string; what: string }): strin
   return t.replace(/\{name\}/g, v.name).replace(/\{city\}/g, v.city || "your city").replace(/\{what\}/g, v.what).replace(/\{audience\}/g, "people");
 }
 
-export function briefFromLine(query: string, seed = 0, direction?: DirectionId): SiteSpec {
+/** What the business is, in the owner's own words where they gave them: the noun that says what it
+ * is ("bar", "clinic", "store") and the word before it when that word says more ("coffee bar",
+ * "dental clinic", "online store"), so a rooftop coffee bar is never called "a kitchen". */
+const OWN_NOUN = /\b(bar|cafe|café|coffee shop|shop|store|boutique|studio|clinic|practice|bakery|brand|label|salon|spa|gym|restaurant|kitchen|bistro|diner|joint|truck|stand|stall|market|hotel|resort|retreat|lodge|hostel|agency|firm|school|academy|nursery|garage|dealership|brewery|distillery|winery|roastery|parlour|parlor|farm|club|app|platform|startup|company|service|charity|florist|pizzeria|taproom|lounge|house)\b/i;
+const NOT_BEFORE = /^(a|an|the|my|our|your|for|of|in|at|on|and|with|new|small|little|local|best|good|great|nice|cool|modern|simple|one|this|that|is|to|from|by|website|site|page|care|online-only)$/i;
+export function ownNoun(line: string): string | undefined {
+  const m = OWN_NOUN.exec(line);
+  if (!m) return undefined;
+  const before = line.slice(0, m.index).trim().split(/\s+/).pop() ?? "";
+  const word = before.replace(/[^\p{L}-]/gu, "");
+  const noun = m[0].toLowerCase();
+  // A lower-case word or a short acronym ("AI app"); a capitalised word is likely a name, and a
+  // plural ("shoes brand", "kids nursery") reads badly in front of the noun.
+  const fits = word && !NOT_BEFORE.test(word) && (/^\p{Ll}/u.test(word) || /^[A-Z]{2,4}$/.test(word)) && !/[^s]s$/i.test(word);
+  return fits ? `${/^[A-Z]{2,4}$/.test(word) ? word : word.toLowerCase()} ${noun}` : noun;
+}
+
+/** The closing line of the film's last scene, per kind of business: what happens when you get in touch. */
+const CLOSE: Record<string, string> = {
+  food: "Come hungry. We will keep a seat for you.",
+  beauty: "Pick a time that suits you and leave the rest to us.",
+  fitness: "The first session is the hardest. We make it easy.",
+  health: "Book a visit. We listen first.",
+  agency: "Tell us what you are making. We reply within a day.",
+  consulting: "A short call is the best place to start.",
+  photo: "Send the date and the idea. We reply within a day.",
+  property: "Tell us what you are looking for. We will find it with you.",
+  product: "Try it on your own work today.",
+  shop: "Order today. We pack every one with care.",
+  nonprofit: "Give an hour or give a little. Both help.",
+  events: "Tell us the date. We will handle the rest.",
+  dentist: "Book a check-up. We make it easy.",
+  hospital: "Book an appointment. We will see you soon.",
+  creator: "Say hello. I read every message.",
+  law: "Tell us what happened. We will explain your options.",
+  school: "Visit us and see the classes for yourself.",
+  hotel: "Pick your dates. We will have the room ready.",
+  trades: "Tell us about the job. We send a clear quote.",
+  auto: "Book a slot. We will have you back on the road.",
+  pets: "Book a visit. They will be in gentle hands.",
+};
+
+/** What the services count as, per kind of business, for the numbers in the film. */
+const COUNTS: Record<string, string> = {
+  food: "Ways to eat with us", beauty: "Treatments", fitness: "Ways to train", health: "Kinds of care", agency: "Things we make",
+  consulting: "Ways to work together", photo: "Kinds of shoot", property: "Ways we help you move", product: "Jobs it does for you",
+  shop: "Ways to shop", nonprofit: "Ways to help", events: "Kinds of event", dentist: "Treatments", hospital: "Kinds of care",
+  creator: "Ways to work together", law: "Areas of law", school: "Ways to learn", hotel: "Ways to stay", trades: "Trades, one team",
+  auto: "Services", pets: "Ways we care",
+};
+
+export interface BriefHints {
+  /** The kinds of business the idea's subject belongs to, best first (lib/prompt-films.ts FILM_HOME). */
+  kinds?: string[];
+  /** Names that suit the subject, for when the idea names no business. */
+  names?: string[];
+}
+
+export function briefFromLine(query: string, seed = 0, direction?: DirectionId, hints0: BriefHints = {}): SiteSpec {
   const line = query.trim().replace(/\s+/g, " ");
   const guess = classify(line);
   // "boutique hotel" is a hotel, whatever the longer keyword says.
-  const { kind, category } = guess.kind === "website" && /\b(hotel|resort|guest ?house|inn)\b/i.test(line) ? { ...guess, category: "hotel" } : guess;
+  const fixed = guess.kind === "website" && /\b(hotel|resort|guest ?house|inn)\b/i.test(line) ? { ...guess, category: "hotel" } : guess;
+  // The subject the idea names wins over a stray word: a "yoga studio" is a gym, not a design studio.
+  const kinds = hints0.kinds ?? [];
+  const { kind, category } = fixed.kind === "website" && kinds.length && !kinds.includes(fixed.category) ? { ...fixed, category: kinds[0] } : fixed;
   const cat = categoryById(category);
   const hints = extractHints(line);
   const h = hash(line.toLowerCase()) + seed;
@@ -128,12 +189,14 @@ export function briefFromLine(query: string, seed = 0, direction?: DirectionId):
   const lower = " " + line.toLowerCase() + " ";
   const said = kind === "portfolio" ? undefined : [...cat.keywords].sort((a, b) => b.length - a.length).find((k) => lower.includes(" " + k + " ") || lower.includes(" " + k + ","));
   const NOUNS = /^(bakery|cafe|café|restaurant|bistro|pizzeria|dentist|salon|spa|barber|gym|studio|clinic|hotel|school|academy|agency|garage|bookshop|boutique|florist|law firm|charity|startup|app)$/;
-  const what = said && NOUNS.test(said) ? said : WHAT[category] ?? (kind === "portfolio" ? "studio" : "business");
+  const what = (kind === "portfolio" ? undefined : ownNoun(line)) ?? (said && NOUNS.test(said) ? said : WHAT[category] ?? (kind === "portfolio" ? "studio" : "business"));
   const name =
     hints.name ||
     (kind === "portfolio"
       ? "Your Name"
-      : `${pick(NAME_WORDS[category] ?? ["Northfield", "Brightwater", "Harbor"], h)}${SUFFIX[category] ? " " + SUFFIX[category] : ""}`);
+      : hints0.names?.length
+        ? pick(hints0.names, h)
+        : `${pick(NAME_WORDS[category] ?? ["Northfield", "Brightwater", "Harbor"], h)}${SUFFIX[category] ? " " + SUFFIX[category] : ""}`);
   const v = { name, city, what };
   const dir = direction ?? directionFor(category, kind, seed);
   // Lines that need a city only when there is one; lines that open with the name only when nothing better fits.
@@ -143,10 +206,12 @@ export function briefFromLine(query: string, seed = 0, direction?: DirectionId):
   const services = (SERVICES[kind === "portfolio" ? "portfolio" : category] ?? cat.services).slice(0, 4);
   const items: Item[] = services.map((s, i) => ({ title: s, body: pick(ITEM_LINES, h, i) }));
   const steps: Item[] = cat.process.map((p) => ({ title: p.title, body: p.description }));
+  // Numbers that only count what the page itself says: its services, its steps, and the days in
+  // its opening hours (or the day it takes to answer, for a business with no door).
   const stats: Stat[] = [
-    { value: String(services.length), label: kind === "portfolio" ? "Things I do well" : "Ways we can help" },
+    { value: String(services.length), label: kind === "portfolio" ? "Things I do well" : (COUNTS[category] ?? "Ways we can help") },
     { value: String(steps.length), label: "Steps from hello to done" },
-    { value: city ? "1" : "7", label: city ? `Home, in ${city}` : "Days a week to reach us" },
+    cat.physical && kind !== "portfolio" ? { value: "6", label: "Days a week, open" } : { value: "1", label: "Day to hear back" },
   ];
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "") || "studio";
   const portfolio = kind === "portfolio";
@@ -167,7 +232,7 @@ export function briefFromLine(query: string, seed = 0, direction?: DirectionId):
       title: accentWords(headline),
       sub: portfolio
         ? "I make careful, useful work for people who care about the details. Here is what I do and how to reach me."
-        : `${name} is ${an(what)} ${city ? "in " + city + " " : ""}for people who want it done properly. ${sentence(services[0] ?? "Good work")}, ${(services[1] ?? "honest advice").toLowerCase()} and more, explained plainly.`,
+        : `${name} is ${an(what)} ${city ? "in " + city + " " : ""}for people who care how it is done. ${sentence(services[0] ?? "Good work")}, ${(services[1] ?? "honest advice").toLowerCase()} and more.`,
       cta: cat.primaryCta,
       cta2: "How it works",
       stats,
@@ -185,7 +250,7 @@ export function briefFromLine(query: string, seed = 0, direction?: DirectionId):
     stats,
     quote: { text: `${cat.kicker}. That is the promise behind everything we do, and the reason people come back.`, name, role: "Our promise" },
     faq: cat.faq.map((f) => ({ q: f.question, a: f.answer })),
-    cta: { title: portfolio ? "Let's make *something good*." : `Ready when *you are*.`, sub: portfolio ? "Tell me about your project and I will reply within a day." : `${cat.primaryCta} today. It takes a minute.`, button: cat.primaryCta },
+    cta: { title: portfolio ? "Let's make *something good*." : `Ready when *you are*.`, sub: portfolio ? "Tell me about your project and I will reply within a day." : (CLOSE[category] ?? "Get in touch. We reply within a day."), button: cat.primaryCta },
     contact: {
       email: `hello@${slug}.com`,
       phone: cat.physical ? "+00 000 000 0000" : "",

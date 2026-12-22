@@ -53,6 +53,9 @@ export interface Layout {
   place: [number, number, number];
   /** How far below the middle it stands in each open scene, as a share of the screen height. */
   lift?: [number, number, number];
+  /** How big it stands in each open scene (1 fills about half the screen's height): smaller where
+   * the words share the middle of the screen with it. */
+  size?: [number, number, number];
 }
 
 const FOOD = ["coffee", "juice", "bakery", "pizza", "burger", "sushi", "dessert", "cocktail", "tea", "honey"];
@@ -64,7 +67,7 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     note: "The film fills the screen; words on the left, numbers in the middle",
     sections: ["marquee", "intro", "bento", "gallery", "process", "quote", "faq", "cta"],
     frames: "OOO",
-    subjects: [...FOOD, "car", "fitness", "ai"],
+    subjects: [...FOOD, "car", "fitness", "ai", "craft"],
     shapes: ["none", "landscape", "wide", "scene"],
     place: [0.22, 0, 0.2],
   },
@@ -97,7 +100,8 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     subjects: ["car", "photo", "music", "cocktail", "sushi", "fitness", "hotel", "burger"],
     shapes: ["wide", "landscape", "scene", "none"],
     place: [0, 0, 0],
-    lift: [-0.08, 0.02, -0.08],
+    lift: [-0.15, 0.02, -0.15],
+    size: [0.74, 1, 0.74],
   },
   portal: {
     id: "portal",
@@ -105,7 +109,7 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     note: "The film in a round portal between the words, opening to the whole screen",
     sections: ["intro", "process", "bento", "quote", "faq", "cta"],
     frames: "FOF",
-    subjects: ["skincare", "health", "tea", "dental", "candle", "flowers", "ai", "dessert", "coffee", "honey", "photo"],
+    subjects: ["skincare", "health", "tea", "dental", "candle", "flowers", "ai", "dessert", "coffee", "honey", "photo", "craft"],
     shapes: ["none", "square", "landscape"],
     place: [0, 0, 0],
   },
@@ -125,7 +129,7 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     note: "A magazine spread: masthead, a tall picture beside the column, captions and rules",
     sections: ["intro", "rows", "quote", "gallery", "faq", "cta"],
     frames: "FOF",
-    subjects: ["fashion", "bakery", "photo", "education", "property", "flowers", "coffee", "dessert", "tea", "sushi", "skincare"],
+    subjects: ["fashion", "bakery", "photo", "education", "property", "flowers", "coffee", "dessert", "tea", "sushi", "skincare", "craft"],
     shapes: ["none", "tall", "square"],
     place: [0, 0, 0],
   },

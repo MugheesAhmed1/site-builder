@@ -1,6 +1,6 @@
 import { briefFromLine } from "@/engine/brief";
 import { COLOURS, DEFAULT_KIT, INTENTS, KITS, STYLES, moneyFor, type KitCtx, type Section } from "./prompt-kits";
-import { filmFor, type Film } from "./prompt-films";
+import { FILM_HOME, filmFor, matchFilm, type Film } from "./prompt-films";
 import { MAX_IDEA, PROMPT_CATEGORIES, folderFor } from "./prompt-writer";
 
 // Our own prompt writer (no AI service): a few lines about a website in, a complete build prompt
@@ -99,6 +99,8 @@ export interface IdeaRead {
   line: string;
   folder: string;
   film: Film;
+  /** The idea named the film's subject itself (not only its kind of business). */
+  named: boolean;
   styles: string[];
   intents: string[];
   accent?: string;
@@ -106,12 +108,17 @@ export interface IdeaRead {
 
 export function readIdea(idea: string): IdeaRead {
   const line = idea.trim().replace(/\s+/g, " ").slice(0, MAX_IDEA);
-  const folder = folderFor(line);
+  // The folder by its own words, set right by the subject the idea names: a "yoga studio" is
+  // health and wellness, not a design studio; a "lemonade stand" is food, not software.
+  const named = matchFilm(line);
+  const said = folderFor(line);
+  const home = named ? FILM_HOME[named.id]?.folders : undefined;
+  const folder = home && said !== "portfolio" && !home.includes(said) ? home[0] : said;
   const styles = STYLES.filter((s) => s.test.test(line)).map((s) => s.tag);
   const intents = INTENTS.filter((s) => s.test.test(line)).map((s) => s.id);
   const hexIn = /#([0-9a-f]{6})\b/i.exec(line)?.[0];
   const word = Object.keys(COLOURS).find((c) => new RegExp(`\\b${c}\\b`, "i").test(line));
-  return { line, folder, film: filmFor(line, folder), styles, intents, accent: hexIn?.toUpperCase() ?? (word ? COLOURS[word] : undefined) };
+  return { line, folder, film: filmFor(line, folder), named: !!named, styles, intents, accent: hexIn?.toUpperCase() ?? (word ? COLOURS[word] : undefined) };
 }
 
 /** Everything the rules decide for an idea: the film, the words, the fonts, the colour tokens and
@@ -123,8 +130,10 @@ export type FilmPlan = ReturnType<typeof filmPlan>;
 export function filmPlan(idea: string, turn = 0) {
   const r = readIdea(idea);
   const h = hash(r.line.toLowerCase()) + turn * 104729;
-  const spec = briefFromLine(r.line.slice(0, 400), turn);
-  const film = r.film;
+  // The copywriter is told the kinds of business the subject belongs to and the names that suit it.
+  const spec = briefFromLine(r.line.slice(0, 400), turn, undefined, r.named ? { kinds: FILM_HOME[r.film.id]?.kinds, names: r.film.brands } : {});
+  // An idea that names no subject opens on the copywriter's own headline for its kind of business.
+  const film: Film = r.named ? r.film : { ...r.film, say: [spec.hero.title, r.film.say[1], r.film.say[2]] };
   const cat = PROMPT_CATEGORIES.find((c) => c.id === r.folder)?.name ?? "Website";
   const name = plain(spec.brand.name);
   const city = spec.city;
@@ -159,8 +168,11 @@ export function filmPlan(idea: string, turn = 0) {
   // Copy: the film's three headlines (the accent word in *stars* is set in --accent), the engine's
   // own sentences for the business under them.
   const [headline, scene2, close] = film.say.map(plain);
-  const sells = /shop|product|food|beauty|pets/.test(spec.business) || ["restaurant-food", "ecommerce-fashion"].includes(r.folder);
-  const price = sells ? money(pick([12, 18, 24, 32, 45], h, 2)) : "";
+  // A starting price only where the business sells one thing at a typical price (a coffee, a pair
+  // of shoes, a night's stay, a monthly plan), in the local money; the owner edits it in the maker.
+  const sells = /shop|product|food|beauty|pets|hotel|fitness|school/.test(spec.business) || ["restaurant-food", "ecommerce-fashion"].includes(r.folder);
+  const price = sells && r.named && film.price ? `From ${money(film.price[0])}${film.price[1] ? ` a ${film.price[1]}` : ""}` : "";
+  const scene2Sub = r.named ? film.how : sentence(spec.intro.title);
   const stats = spec.stats.slice(0, 3).map((s) => [plain(s.value), plain(s.label)]);
   while (stats.length < 3) stats.push([String(services.length), "Ways we can help"]);
   const navLinks = spec.nav.links.slice(0, 3).map(plain);
@@ -176,7 +188,7 @@ export function filmPlan(idea: string, turn = 0) {
   const where = city ? ` in ${city}` : "";
   const faqs = spec.faq.slice(0, 4);
 
-  return { r, h, spec, film, cat, name, city, ctx, bg, ink, inkRgb, accent, top, bottom, backdropWord, fonts, gf, headline, scene2, close, price, stats, navLinks, ctaNav, after, layer, styleNotes, needs3d, where, faqs };
+  return { r, h, spec, film, cat, name, city, ctx, bg, ink, inkRgb, accent, top, bottom, backdropWord, fonts, gf, headline, scene2, scene2Sub, close, price, stats, navLinks, ctaNav, after, layer, styleNotes, needs3d, where, faqs };
 }
 
 /** The accent marker for a headline's table cell. */
@@ -187,7 +199,7 @@ const accentWord = (t: string) => {
 
 /** The build prompt for an idea, written by rules. Same idea, same prompt; `turn` gives another take. */
 export function filmPrompt(idea: string, turn = 0): string {
-  const { r, h, spec, film, cat, name, city, ctx, bg, ink, inkRgb, accent, top, bottom, backdropWord, fonts, gf, headline, scene2, close, price, stats, navLinks, ctaNav, after, layer, styleNotes, needs3d, where, faqs } = filmPlan(idea, turn);
+  const { r, h, spec, film, cat, name, city, ctx, bg, ink, inkRgb, accent, top, bottom, backdropWord, fonts, gf, headline, scene2, scene2Sub, close, price, stats, navLinks, ctaNav, after, layer, styleNotes, needs3d, where, faqs } = filmPlan(idea, turn);
   const P: string[] = [];
   const add = (...xs: string[]) => P.push(...xs);
 
@@ -288,7 +300,7 @@ export function filmPrompt(idea: string, turn = 0): string {
     "| Scene | Headline (display face) | Sentence (`--soft`, max 34ch) | Extras |",
     "|---|---|---|---|",
     `| 1 · ${film.names[0]} | "${headline}" at clamp(56px, 9vw, 150px), left-aligned at \`--pad\`, top 22vh${accentWord(film.say[0])} | "${sentence(spec.hero.sub)}" | Eyebrow above the headline: "${plain(spec.hero.eyebrow)}" (12px, uppercase, letter-spacing .2em) |`,
-    `| 2 · ${film.names[1]} | "${scene2}" at clamp(44px, 6.5vw, 110px), centred, top 12vh${accentWord(film.say[1])} | "${sentence(spec.intro.title)}" | Three statistics in a row at the bottom third: ${stats.map(([v, l]) => `"${v}" / "${l}"`).join(", ")}; numbers at 64u in the display face, labels 13px uppercase |`,
+    `| 2 · ${film.names[1]} | "${scene2}" at clamp(44px, 6.5vw, 110px), centred, top 12vh${accentWord(film.say[1])} | "${scene2Sub}" | Three statistics in a row at the bottom third: ${stats.map(([v, l]) => `"${v}" / "${l}"`).join(", ")}; numbers at 64u in the display face, labels 13px uppercase |`,
     `| 3 · ${film.names[2]} | "${close}" at clamp(48px, 7vw, 120px), left-aligned in the empty left 45%, vertically centred${accentWord(film.say[2])} | "${sentence(spec.cta.sub)}" | ${price ? `The price "${price}" at 40u in \`--accent\`, then ` : ""}a filled button "${plain(spec.cta.button)}" and an outlined "${plain(spec.hero.cta) === plain(spec.cta.button) ? "Learn more" : plain(spec.hero.cta)}" |`,
     "",
     `**Scene counter** (bottom left, \`--pad\` in): "01 / 03" in ${fonts.third && /mono/i.test(fonts.third[0]) ? fonts.third[0] : fonts.text[0]} 500, 13px, letter-spacing .2em, with the scene's name after it ("${film.names[0].toUpperCase()}", "${film.names[1].toUpperCase()}", "${film.names[2].toUpperCase()}"). The number rolls to the next one (translateY 100% → 0, .5s \`--ease\`) when the scene changes.`,

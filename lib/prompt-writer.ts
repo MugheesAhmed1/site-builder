@@ -21,7 +21,8 @@ export const PROMPT_CATEGORIES: { id: string; name: string }[] = [
   { id: "3d-interactive", name: "3D & Interactive" },
 ];
 
-/** The kind of business an idea belongs to, from its words, then from the business it describes. */
+/** The kind of business an idea belongs to, from its words, then from the business it describes
+ * ("general" when its words say nothing about it). */
 export function folderFor(idea: string): string {
   const s = " " + idea.toLowerCase() + " ";
   if (/\b(portfolio|my work|freelance|i am a|i'm a|personal site|resume|cv)\b/.test(s)) return "portfolio";
@@ -36,5 +37,6 @@ export function folderFor(idea: string): string {
   if (/\b(shop|store|fashion|clothing|apparel|shoes|sneakers|jewelry|jewellery|candle|candles|ecommerce|e-commerce|brand|product|headphones|skincare|cosmetics)\b/.test(s)) return "ecommerce-fashion";
   if (/\b(agency|studio|branding|design studio|production|film|films|creative|marketing)\b/.test(s)) return "agency-creative";
   if (/\b(dentist|dental|clinic|doctor|health|yoga|gym|fitness|therapy|therapist|physio|spa|wellness|hospital|medical)\b/.test(s)) return "health-wellness";
-  return "saas-tech";
+  // Nothing to go on: no library folder; the writer uses its general sections and an abstract film.
+  return "general";
 }

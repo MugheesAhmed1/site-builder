@@ -44,7 +44,7 @@ export function filmSite(idea: string, turn = 0): SiteSpec {
   const said = p.film.say;
   const scenes: Scene[] = [
     { name: p.film.names[0], title: said[0], sub: sentence(s.hero.sub) },
-    { name: p.film.names[1], title: said[1], sub: sentence(s.intro.title) },
+    { name: p.film.names[1], title: said[1], sub: sentence(p.scene2Sub) },
     { name: p.film.names[2], title: said[2], sub: sentence(s.cta.sub), ...(p.price ? { price: p.price } : {}) },
   ];
   const site: SiteSpec = {
