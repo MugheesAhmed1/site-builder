@@ -9,7 +9,7 @@ import { filmSite } from "@/lib/film-site";
 import { renderSite, sectionsOf } from "@/engine/render";
 import { scenesOf } from "@/engine/openings";
 import { isLocal, keepFile, keepOnly, readFile } from "@/lib/local-media";
-import { comfyStatus, llmStatus, loadSettings, makeMedia, writeCopy } from "@/lib/local-ai";
+import { comfyStatus, filmJob, llmStatus, loadSettings, makeMedia, readManifest, writeCopy } from "@/lib/local-ai";
 import { backdrop } from "@/engine/runtime/shader";
 import type { Media, SiteSpec } from "@/engine/types";
 import "./maker.css";
@@ -412,6 +412,7 @@ export default function Maker() {
     if (!s) return;
     const slot = photoSlot.current;
     const alt = s.brand.name;
+    if (slot === "kaggle") return importFilm(file);
     try {
       if (file.type.startsWith("image/")) return putMedia(slot, { kind: "image", src: await shrink(file), alt });
       if (file.type.startsWith("video/")) {
@@ -432,6 +433,40 @@ export default function Maker() {
       setNote("Add a video (MP4 or WebM), a photo, or a 3D scene's HTML file.");
     } catch {
       setNote("This browser could not keep that file. Try a smaller one, or another browser.");
+    }
+  };
+
+  /** The zip the Kaggle notebook made from a copied film job: its stills and clips go into their
+   * scenes in one change (a clip over its own scene's still). */
+  const importFilm = async (file: File) => {
+    const s = specRef.current;
+    if (!s) return;
+    try {
+      setNote("Adding the film from Kaggle");
+      const { default: JSZip } = await import("jszip");
+      const zip = await JSZip.loadAsync(file);
+      const text = await zip.file("manifest.json")?.async("string");
+      if (!text) throw new Error("This zip has no film from the notebook in it.");
+      const manifest = readManifest(text);
+      const media = { ...s.media, gallery: [...s.media.gallery], scenes: [...(s.media.scenes ?? [null, null, null])] };
+      let n = 0;
+      for (const m of manifest.media) {
+        const entry = zip.file(m.file);
+        if (!entry) continue;
+        const blob = new Blob([await entry.async("arraybuffer")], { type: m.kind === "video" ? "video/webm" : "image/png" });
+        const src = await keepFile(blob);
+        cache.current.set(src, blob);
+        const item: Media = { kind: m.kind, src, alt: s.brand.name };
+        if (m.scene === 0) media.hero = item;
+        else media.scenes[m.scene] = item;
+        n++;
+      }
+      if (!n) throw new Error("This zip has no stills or clips in it.");
+      update({ ...s, media });
+      keepOnly(srcsOf(media));
+      setNote(manifest.seed !== undefined && manifest.seed !== s.seed ? "Film added (it was made for another version of this site)" : "Your film from Kaggle is in");
+    } catch (e) {
+      setNote((e as Error).message || "That zip could not be read.");
     }
   };
 
@@ -581,7 +616,7 @@ export default function Maker() {
               />
             ))}
           </div>
-          <input ref={fileInput} type="file" accept="video/*,image/*,.html,.htm" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putFile(f); e.target.value = ""; }} />
+          <input ref={fileInput} type="file" accept="video/*,image/*,.html,.htm,.zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putFile(f); e.target.value = ""; }} />
           {editing && <p className="mk-hint">Click any words to type over them. Click a scene&apos;s background to add your own video, photo or 3D scene.</p>}
         </div>
         {mediaPanel && (
@@ -592,6 +627,14 @@ export default function Maker() {
               <div className="mk-row">
                 <button onClick={filmLocally} disabled={!!jobCtl.current || !spec.shoot}>Make the film</button>
                 <button onClick={rewriteLocally} disabled={!!jobCtl.current}>Rewrite the words</button>
+              </div>
+            </div>
+            <div className="mk-group mk-media">
+              <span className="mk-label">On Kaggle&apos;s free graphics cards</span>
+              <p className="mk-note">No graphics card, or an old one? Copy this film job into our Kaggle notebook: it paints the three stills and films the moves on two free cards, then gives you a zip to add here (<a href="/local#kaggle" target="_blank" rel="noopener">how</a>).</p>
+              <div className="mk-row">
+                <button onClick={() => { const job = filmJob(spec, loadSettings().quality === "best" ? "best" : "fast"); if (job) copy(JSON.stringify(job), "Film job"); }} disabled={!spec.shoot}>Copy film job for Kaggle</button>
+                <button onClick={() => pick("kaggle", ".zip,application/zip")}>Add the film from Kaggle</button>
               </div>
             </div>
             {spec.studio && (

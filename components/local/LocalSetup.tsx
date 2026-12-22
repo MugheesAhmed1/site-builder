@@ -52,9 +52,28 @@ export default function LocalSetup() {
   const [llm, setLlm] = useState<LlmStatus | null>(null);
   const [comfy, setComfy] = useState<ComfyStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [kaggle, setKaggle] = useState(false);
   useEffect(() => {
-    setS(loadSettings());
     setOrigin(location.origin);
+    // The Kaggle notebook's live link: /local?comfy=<card 1>&comfy2=<card 2>. Keep the addresses and check at once.
+    const q = new URLSearchParams(location.search);
+    const a = q.get("comfy");
+    if (a && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/i.test(a)) {
+      const b = q.get("comfy2") ?? "";
+      const n = { ...loadSettings(), comfy: a, comfy2: /^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/i.test(b) ? b : "", quality: loadSettings().quality === "light" ? ("fast" as const) : loadSettings().quality };
+      saveSettings(n);
+      setS(n);
+      setKaggle(true);
+      history.replaceState(null, "", "/local");
+      setBusy(true);
+      Promise.all([llmStatus(n), comfyStatus(n)]).then(([x, y]) => {
+        setLlm(x);
+        setComfy(y);
+        setBusy(false);
+      });
+      return;
+    }
+    setS(loadSettings());
   }, []);
   const put = (p: Partial<LocalSettings>) => {
     const n = { ...s, ...p };
@@ -103,9 +122,14 @@ export default function LocalSetup() {
             <input value={s.comfy} onChange={(e) => put({ comfy: e.target.value })} spellCheck={false} />
           </label>
           <label>
-            <span>Clip size</span>
+            <span>Second ComfyUI (optional)</span>
+            <input value={s.comfy2} onChange={(e) => put({ comfy2: e.target.value })} placeholder="Empty: one ComfyUI does everything" spellCheck={false} />
+          </label>
+          <label>
+            <span>Picture size</span>
             <select value={s.quality} onChange={(e) => put({ quality: e.target.value as LocalSettings["quality"] })}>
-              <option value="fast">Fast: 832 × 480</option>
+              <option value="light">Light: old or small cards, 2 to 6 GB (GTX 960M)</option>
+              <option value="fast">Fast: clips 832 × 480 (Kaggle, 8 GB or more)</option>
               <option value="best">Best: 1280 × 720 (24 GB or more)</option>
             </select>
           </label>
@@ -113,6 +137,7 @@ export default function LocalSetup() {
         <button className="lc-primary" onClick={check} disabled={busy}>
           {busy ? "Checking" : "Check now"}
         </button>
+        {kaggle && <p className="lc-note">Connected to your Kaggle notebook{s.comfy2 ? " (two cards: one paints, then both film at once)" : ""}. Keep its tab open while you build. Words still come from your own computer if Ollama is running; otherwise our rules write them.</p>}
         {llm && comfy && (
           <dl className="lc-status">
             <dt>Words</dt>
@@ -125,11 +150,39 @@ export default function LocalSetup() {
             </dd>
             <dt>Clips</dt>
             <dd>
-              {ok(!!comfy.clip)} {comfy.clip ? (comfy.clip.kind === "wan14" ? `Wan 2.2 14B, start to end frame${comfy.clip.loraHigh ? ", 4-step" : ""}` : "Wan 2.2 5B, from the start frame") : comfy.ok ? "Add a video model (step 3). Without one the scenes stay still." : ""}
+              {ok(!!comfy.clip)} {comfy.clip ? (comfy.clip.kind === "wan14" ? `Wan 2.2 14B, start to end frame${comfy.clip.loraHigh || comfy.clip.distilled ? ", 4-step" : ""}` : comfy.clip.kind === "wan5" ? "Wan 2.2 5B, from the start frame" : "LTX-Video 2B, from the start frame (light)") : comfy.ok ? "Add a video model (step 3). Without one the scenes stay still." : ""}
             </dd>
           </dl>
         )}
+        {comfy?.still && !llm?.ok && <p className="lc-note">Pictures are ready. Without a language model the words stay our own draft, which is fine.</p>}
         {llm?.ok && comfy?.still && <p className="lc-note">All set. On the home page, write your prompt and press <b>Build with my computer</b>.</p>}
+      </section>
+
+      <section className="lc-card" id="kaggle">
+        <h2>No graphics card? Kaggle&apos;s free ones</h2>
+        <p>
+          Kaggle gives every account about 30 free hours a week on two NVIDIA T4 cards. Our notebook installs ComfyUI there with Z-Image Turbo for the stills and Wan 2.2 14B (the 4-step version) for the clips, the closest free match to paid video tools. It costs nothing; it is slower than a paid service, about 25 to 40 minutes for one site&apos;s film.
+        </p>
+        <ol className="lc-steps">
+          <li>Make a free account at <a href="https://www.kaggle.com" target="_blank" rel="noopener">kaggle.com</a> and verify your phone number (Settings, Phone verification). Kaggle needs it before a notebook may use the internet or a graphics card.</li>
+          <li><a href="/kits/site-builder-film.ipynb" download>Download our notebook</a>. On Kaggle press Create, New Notebook, then File, Import Notebook, and pick the file.</li>
+          <li>In the panel on the right, Session options: Accelerator <b>GPU T4 x2</b>, Internet <b>on</b>.</li>
+        </ol>
+        <p><b>Way 1, film job (recommended):</b> in the editor, Your media, press <b>Copy film job for Kaggle</b> and paste it into the notebook&apos;s first code cell. Press <b>Save Version</b>, choose <b>Save &amp; Run All</b>, and close the tab if you like. When the version has finished, open its Output, download the zip, and press <b>Add the film from Kaggle</b> in the editor.</p>
+        <p><b>Way 2, live:</b> leave the cell empty and press <b>Run All</b>. The last cell prints a link to this page; open it, and the builder sends its work straight to the two cards (one paints the stills, then both film at once). Keep the Kaggle tab open, and stop the session when you are done so it does not use up your hours.</p>
+        <p className="lc-note">The first run downloads about 40 GB of models (Kaggle&apos;s network is fast: a few minutes) and they are fetched again each session. Kaggle&apos;s rules are its own: use it for your own sites, and keep within its weekly hours.</p>
+      </section>
+
+      <section className="lc-card" id="light">
+        <h2>Old or small graphics card (2 to 6 GB, such as a GTX 960M)</h2>
+        <p>
+          It works, slowly, with smaller models: Z-Image Turbo in a 4-bit file for the stills and LTX-Video 2B for the clips, plus a small model for the words. On Windows, <a href="/kits/setup-light.ps1" download>download our setup script</a> and run it in PowerShell; it installs everything into one folder (about 20 GB with the tools) and makes <code>start-comfyui.bat</code>.
+        </p>
+        <pre>{`powershell -ExecutionPolicy Bypass -File "$HOME\\Downloads\\setup-light.ps1"`}</pre>
+        <p>Then double-click <code>start-comfyui.bat</code>, set Picture size to <b>Light</b> above, and press Check now.</p>
+        <p className="lc-note">
+          What to expect on a GTX 960M: a still takes about 3 to 8 minutes and a clip about 5 to 15 minutes, so one site&apos;s film is about half an hour to an hour. Clips are shorter and softer than Wan 2.2 (4 seconds from the start frame, 768 × 416). Maxwell cards need PyTorch 2.14 with CUDA 12.6, the last build that supports them (the script installs it) and the latest NVIDIA driver your card gets. For the best film use Kaggle; the laptop is for words and quick stills.
+        </p>
       </section>
 
       <section className="lc-card">
@@ -142,6 +195,7 @@ export default function LocalSetup() {
             <tr><td>24 GB or more, or a 32 GB Mac</td><td><code>ollama pull qwen3-coder:30b</code> or <code>devstral:24b</code></td></tr>
             <tr><td>16 GB</td><td><code>ollama pull qwen2.5-coder:14b</code></td></tr>
             <tr><td>8 to 12 GB</td><td><code>ollama pull qwen2.5-coder:7b</code></td></tr>
+            <tr><td>Under 8 GB, or no card</td><td><code>ollama pull qwen3:4b</code> (runs on the processor too)</td></tr>
           </tbody>
         </table>
         <p>Let this site talk to Ollama, then quit and reopen Ollama:</p>

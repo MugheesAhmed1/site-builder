@@ -1,9 +1,11 @@
 // ComfyUI graphs (API format) for "Build with my computer", written from ComfyUI's own templates:
 // Z-Image Turbo for the stills (Apache 2.0, ~16 GB) or FLUX.1 schnell fp8 for smaller cards, and
 // Wan 2.2 for the clips: the 14B image-to-video pair from a start frame to an end frame (with the
-// 4-step lightx2v LoRAs when present), or the 5B text-image-to-video model from a start frame on
-// smaller cards. Model files are the ones ComfyUI finds on the machine (lib/local-ai.ts reads them
-// from /object_info), so renamed or quantised copies work too.
+// 4-step lightx2v LoRAs when present, or the 4-step distilled pair with them baked in), or the 5B
+// text-image-to-video model from a start frame on smaller cards. On old or small cards (2 to 6 GB,
+// such as a GTX 960M) LTX-Video 2B films forward from each still instead. Model files are the ones
+// ComfyUI finds on the machine (lib/local-ai.ts reads them from /object_info), so renamed or
+// quantised copies work too; a .gguf file loads through ComfyUI-GGUF (city96) by its own nodes.
 
 export type Graph = Record<string, { class_type: string; inputs: Record<string, unknown> }>;
 
@@ -16,15 +18,25 @@ export interface StillModels {
 }
 
 export interface ClipModels {
-  kind: "wan14" | "wan5";
+  kind: "wan14" | "wan5" | "ltxv";
   high?: string;
   low?: string;
   loraHigh?: string;
   loraLow?: string;
+  /** The 14B pair is the 4-step distilled one (lightx2v baked in): fast without the LoRAs. */
+  distilled?: boolean;
   unet?: string;
   clip: string;
   vae: string;
 }
+
+/** A diffusion model loader: ComfyUI-GGUF's for a .gguf file, ComfyUI's own otherwise. */
+const unetNode = (name: string | undefined) =>
+  name?.toLowerCase().endsWith(".gguf") ? { class_type: "UnetLoaderGGUF", inputs: { unet_name: name } } : { class_type: "UNETLoader", inputs: { unet_name: name, weight_dtype: "default" } };
+
+/** A text encoder loader, the same way. */
+const clipNode = (name: string | undefined, type: string) =>
+  name?.toLowerCase().endsWith(".gguf") ? { class_type: "CLIPLoaderGGUF", inputs: { clip_name: name, type } } : { class_type: "CLIPLoader", inputs: { clip_name: name, type, device: "default" } };
 
 const NEG = "blurry, low quality, distorted, deformed, watermark, text, letters, logo, subtitles, jpeg artifacts, flicker, cartoon, illustration";
 
@@ -41,8 +53,8 @@ export function stillGraph(m: StillModels, prompt: string, seed: number, width: 
       "7": { class_type: "SaveImage", inputs: { images: ["6", 0], filename_prefix: "site-builder/still" } },
     };
   return {
-    "1": { class_type: "UNETLoader", inputs: { unet_name: m.unet, weight_dtype: "default" } },
-    "2": { class_type: "CLIPLoader", inputs: { clip_name: m.clip, type: "lumina2", device: "default" } },
+    "1": unetNode(m.unet),
+    "2": clipNode(m.clip, "lumina2"),
     "3": { class_type: "VAELoader", inputs: { vae_name: m.vae } },
     "4": { class_type: "ModelSamplingAuraFlow", inputs: { model: ["1", 0], shift: 3 } },
     "5": { class_type: "CLIPTextEncode", inputs: { clip: ["2", 0], text: prompt } },
@@ -57,9 +69,10 @@ export function stillGraph(m: StillModels, prompt: string, seed: number, width: 
 /** A clip from a start frame (and, with the 14B pair, to an end frame) under a written move.
  * `start` and `end` are file names ComfyUI already holds (uploaded to its input folder). */
 export function clipGraph(m: ClipModels, prompt: string, start: string, end: string | null, seed: number, width: number, height: number, frames: number): Graph {
+  if (m.kind === "ltxv") return ltxvGraph(m, prompt, start, seed, width, height, frames);
   const fps = m.kind === "wan5" ? 24 : 16;
   const g: Graph = {
-    "1": { class_type: "CLIPLoader", inputs: { clip_name: m.clip, type: "wan", device: "default" } },
+    "1": clipNode(m.clip, "wan"),
     "2": { class_type: "VAELoader", inputs: { vae_name: m.vae } },
     "3": { class_type: "CLIPTextEncode", inputs: { clip: ["1", 0], text: prompt } },
     "4": { class_type: "CLIPTextEncode", inputs: { clip: ["1", 0], text: NEG } },
@@ -69,7 +82,7 @@ export function clipGraph(m: ClipModels, prompt: string, start: string, end: str
     g["90"] = { class_type: "SaveWEBM", inputs: { images, filename_prefix: "site-builder/clip", codec: "vp9", fps, crf: 24 } };
   };
   if (m.kind === "wan5") {
-    g["10"] = { class_type: "UNETLoader", inputs: { unet_name: m.unet, weight_dtype: "default" } };
+    g["10"] = unetNode(m.unet);
     g["11"] = { class_type: "ModelSamplingSD3", inputs: { model: ["10", 0], shift: 8 } };
     g["12"] = { class_type: "Wan22ImageToVideoLatent", inputs: { vae: ["2", 0], start_image: ["5", 0], width, height, length: frames, batch_size: 1 } };
     g["13"] = { class_type: "KSampler", inputs: { model: ["11", 0], positive: ["3", 0], negative: ["4", 0], latent_image: ["12", 0], seed, steps: 20, cfg: 5, sampler_name: "uni_pc", scheduler: "simple", denoise: 1 } };
@@ -77,15 +90,16 @@ export function clipGraph(m: ClipModels, prompt: string, start: string, end: str
     tail(["14", 0]);
     return g;
   }
-  const fast = !!(m.loraHigh && m.loraLow);
+  const lora = !m.distilled && !!(m.loraHigh && m.loraLow);
+  const fast = lora || !!m.distilled;
   const steps = fast ? 4 : 20;
   const cfg = fast ? 1 : 3.5;
   const split = steps / 2;
-  g["10"] = { class_type: "UNETLoader", inputs: { unet_name: m.high, weight_dtype: "default" } };
-  g["11"] = { class_type: "UNETLoader", inputs: { unet_name: m.low, weight_dtype: "default" } };
+  g["10"] = unetNode(m.high);
+  g["11"] = unetNode(m.low);
   let high: [string, number] = ["10", 0];
   let low: [string, number] = ["11", 0];
-  if (fast) {
+  if (lora) {
     g["12"] = { class_type: "LoraLoaderModelOnly", inputs: { model: high, lora_name: m.loraHigh, strength_model: 1 } };
     g["13"] = { class_type: "LoraLoaderModelOnly", inputs: { model: low, lora_name: m.loraLow, strength_model: 1 } };
     high = ["12", 0];
@@ -111,6 +125,29 @@ export function clipGraph(m: ClipModels, prompt: string, start: string, end: str
   return g;
 }
 
+/** LTX-Video 2B (distilled, 8 steps) from a start frame: light enough for a 2 to 6 GB card. Width
+ * and height snap to 32 and the length to 8n + 1, as the model wants. */
+function ltxvGraph(m: ClipModels, prompt: string, start: string, seed: number, width: number, height: number, frames: number): Graph {
+  const w = Math.max(256, Math.round(width / 32) * 32);
+  const h = Math.max(256, Math.round(height / 32) * 32);
+  const len = Math.max(9, Math.round((frames - 1) / 8) * 8 + 1);
+  return {
+    "1": clipNode(m.clip, "ltxv"),
+    "2": { class_type: "VAELoader", inputs: { vae_name: m.vae } },
+    "3": { class_type: "CLIPTextEncode", inputs: { clip: ["1", 0], text: prompt } },
+    "4": { class_type: "CLIPTextEncode", inputs: { clip: ["1", 0], text: NEG } },
+    "5": { class_type: "LoadImage", inputs: { image: start } },
+    "10": unetNode(m.unet),
+    "11": { class_type: "LTXVImgToVideo", inputs: { positive: ["3", 0], negative: ["4", 0], vae: ["2", 0], image: ["5", 0], width: w, height: h, length: len, batch_size: 1, strength: 1 } },
+    "12": { class_type: "LTXVConditioning", inputs: { positive: ["11", 0], negative: ["11", 1], frame_rate: 24 } },
+    "13": { class_type: "KSamplerSelect", inputs: { sampler_name: "lcm" } },
+    "14": { class_type: "LTXVScheduler", inputs: { steps: 8, max_shift: 2.05, base_shift: 0.95, stretch: true, terminal: 0.1, latent: ["11", 2] } },
+    "15": { class_type: "SamplerCustom", inputs: { model: ["10", 0], add_noise: true, noise_seed: seed, cfg: 1, positive: ["12", 0], negative: ["12", 1], sampler: ["13", 0], sigmas: ["14", 0], latent_image: ["11", 2] } },
+    "16": { class_type: "VAEDecode", inputs: { samples: ["15", 0], vae: ["2", 0] } },
+    "90": { class_type: "SaveWEBM", inputs: { images: ["16", 0], filename_prefix: "site-builder/clip", codec: "vp9", fps: 24, crf: 24 } },
+  };
+}
+
 /** Picks the models a ComfyUI install has, by the names ComfyUI's templates download. */
 export function pickModels(files: { unets: string[]; clips: string[]; vaes: string[]; loras: string[]; ckpts: string[] }): { still: StillModels | null; clip: ClipModels | null } {
   const find = (list: string[], re: RegExp) => list.find((f) => re.test(f));
@@ -125,9 +162,17 @@ export function pickModels(files: { unets: string[]; clips: string[]; vaes: stri
   const vae21 = find(files.vaes, /wan_?2\.1.*vae/i);
   const five = find(files.unets, /wan2\.?2.*ti2v.*5b/i);
   const vae22 = find(files.vaes, /wan_?2\.2.*vae/i);
+  const ltx = find(files.unets, /ltx.*2b.*distill/i) ?? find(files.unets, /ltx.*2b/i);
+  const ltxVae = find(files.vaes, /ltx.*vae/i);
+  const t5 = files.clips.find((f) => /t5.*xxl/i.test(f) && !/umt5/i.test(f));
+  const distilled = (f: string) => /lightx2v|4-?steps?|distill/i.test(f);
   let clip: ClipModels | null = null;
   if (umt5 && high && low && vae21)
-    clip = { kind: "wan14", high, low, clip: umt5, vae: vae21, loraHigh: find(files.loras, /wan2\.?2.*i2v.*(lightx2v|4steps?).*high/i), loraLow: find(files.loras, /wan2\.?2.*i2v.*(lightx2v|4steps?).*low/i) };
+    clip =
+      distilled(high) && distilled(low)
+        ? { kind: "wan14", high, low, clip: umt5, vae: vae21, distilled: true }
+        : { kind: "wan14", high, low, clip: umt5, vae: vae21, loraHigh: find(files.loras, /wan2\.?2.*i2v.*(lightx2v|4steps?).*high/i), loraLow: find(files.loras, /wan2\.?2.*i2v.*(lightx2v|4steps?).*low/i) };
   else if (umt5 && five && vae22) clip = { kind: "wan5", unet: five, clip: umt5, vae: vae22 };
+  else if (ltx && ltxVae && t5) clip = { kind: "ltxv", unet: ltx, clip: t5, vae: ltxVae };
   return { still, clip };
 }
