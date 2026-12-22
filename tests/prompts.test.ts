@@ -1,3 +1,4 @@
+import { fitsFor } from "@/engine/layouts";
 import { describe, expect, it, vi } from "vitest";
 import { existsSync, readdirSync } from "node:fs";
 import { briefFromLine, withDirection } from "@/engine/brief";
@@ -94,7 +95,7 @@ describe("our own builder (lib/film-site.ts)", () => {
     for (const idea of ideas) {
       const site = filmSite(idea);
       const prompt = filmPrompt(idea);
-      expect(site.layout).toBe("film");
+      expect(fitsFor(site)).toContain(site.layout);
       expect(site.scenes).toHaveLength(3);
       for (const sc of site.scenes!) expect(prompt).toContain(sc.title.replace(/\*/g, ""));
       expect(prompt).toContain(`| \`--bg\` | \`${site.theme!.bg}\``);

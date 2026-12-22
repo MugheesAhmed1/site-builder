@@ -87,3 +87,12 @@ export function pictureFor(s: SiteSpec, i: number): Media | undefined {
   const pics = [...s.media.gallery, s.media.feature].filter((m): m is Media => !!m && m.kind !== "shader");
   return pics.length ? pics[i % pics.length] : undefined;
 }
+
+/** The person's own 3D model on a 3D element: its address, or data-local for a file kept in this
+ * browser (the runtime hands it over, runtime/subject.ts modelOf). Empty when there is none. */
+export function modelAttrs(c: Ctx): string {
+  const m = c.s.model;
+  if (!m?.src) return "";
+  const own = c.o.mapSrc ? c.o.mapSrc(m.src) : m.src;
+  return own.startsWith("local:") ? ` data-model="" data-local="${esc(own.slice(6))}"` : ` data-model="${srcOf({ ...c.o, mapSrc: undefined }, own)}"`;
+}

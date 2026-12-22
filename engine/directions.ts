@@ -454,7 +454,7 @@ export function accentFor(d: Direction, seed: number, override?: string): string
 }
 
 const rgbOf = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const mixHex = (a: string, b: string, t: number) => "#" + rgbOf(a).map((v, i) => Math.round(v + (rgbOf(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
+export const mixHex = (a: string, b: string, t: number) => "#" + rgbOf(a).map((v, i) => Math.round(v + (rgbOf(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
 const luma = (h: string) => {
   const [r, g, b] = rgbOf(h).map((v) => v / 255);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;

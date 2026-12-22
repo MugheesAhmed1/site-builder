@@ -179,3 +179,14 @@
 .mk-job button,.mk-job a{font:inherit;font-size:12.5px;color:var(--mk-ink);background:rgba(255,255,255,.08);border:1px solid var(--mk-line);border-radius:8px;padding:5px 10px;text-decoration:none;cursor:pointer;white-space:nowrap}
 .mk-job.err{border-color:rgba(255,140,120,.45)}
 .mk-media .mk-note a{color:inherit}
+
+/* Layout choice in the drawer: the current one lit, the ones that suit the site's media marked */
+.mk-pick button.on{background:var(--mk-ink);color:#0b0b0f;border-color:transparent}
+.mk-pick button em{font-style:normal;opacity:.6}
+/* 3D: colourway swatches of the 3D explorer, each a colour picker */
+.mk-swatches{align-items:center;gap:8px}
+.mk-swatches .mk-note{margin:0 4px 0 0}
+.mk-swatch{position:relative;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);cursor:pointer;transition:scale .15s}
+.mk-swatch:hover{scale:1.1}
+.mk-swatch input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
+

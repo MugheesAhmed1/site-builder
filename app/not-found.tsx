@@ -7,13 +7,13 @@ export default function NotFound() {
     <main className="plain">
       <div>
         <h1>This page doesn&apos;t exist</h1>
-        <p>The link may be old. Make a new site in one line from the start page.</p>
+        <p>The link may be old. Write a few lines on the start page and build a new site, or go back to the one you were making.</p>
         <div className="plain-row">
-          <Link className="plain-btn primary" href="/create">
-            Make a site
+          <Link className="plain-btn primary" href="/">
+            Start a new site
           </Link>
-          <Link className="plain-btn" href="/">
-            Go to the start
+          <Link className="plain-btn" href="/create">
+            Back to my site
           </Link>
         </div>
       </div>
