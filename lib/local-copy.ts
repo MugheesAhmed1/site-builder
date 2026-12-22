@@ -74,7 +74,7 @@ export function parseCopy(text: string): unknown {
   const t = text.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/```(?:json)?/gi, "");
   const a = t.indexOf("{");
   const b = t.lastIndexOf("}");
-  if (a < 0 || b <= a) throw new Error("The local model did not return JSON.");
+  if (a < 0 || b <= a) throw new Error("The model did not return JSON.");
   return JSON.parse(t.slice(a, b + 1));
 }
 

@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { comfyStatus, DEFAULT_SETTINGS, llmStatus, loadSettings, saveSettings, type ComfyStatus, type LlmStatus, type LocalSettings } from "@/lib/local-ai";
 import "./local.css";
 
-// /local: how to run "Build with my computer", and a check that the browser can reach the AI on
+// /local: how to run the free AI on the person's own computer (the editor's "Or use AI on your own
+// computer"; "Build with free AI" runs the same models in the cloud, lib/cloud-ai.ts), and a check that the browser can reach the AI on
 // this machine. Nothing is checked until the person asks, so no page knocks on their machine
 // unasked (browsers ask before a site may talk to the local network).
 
@@ -79,10 +80,13 @@ export default function LocalSetup() {
         <Link href="/">Write a prompt</Link>
       </header>
       <section className="lc-hero">
-        <p className="lc-kicker">Build with my computer</p>
+        <p className="lc-kicker">AI on your own computer</p>
         <h1>Your own AI makes the whole site, free and private.</h1>
         <p>
           A language model on your machine writes every word and the film&apos;s shot list. ComfyUI paints a photoreal still for each of the three scenes, then films the moves between them, start frame to end frame, the way the best scroll sites are made. Nothing leaves your computer and nothing costs money. Our engine adds the layout, the scroll motion and the editor.
+        </p>
+        <p className="lc-note">
+          You don&apos;t need any of this to get the AI film: <b>Build with free AI</b> on the <Link href="/">home page</Link> runs the same open models in the cloud, nothing to install. This page is for running them on your own graphics card or Kaggle, privately and with no daily limit.
         </p>
       </section>
 
@@ -129,7 +133,7 @@ export default function LocalSetup() {
             </dd>
           </dl>
         )}
-        {llm?.ok && comfy?.still && <p className="lc-note">All set. On the home page, write your prompt and press <b>Build with my computer</b>.</p>}
+        {llm?.ok && comfy?.still && <p className="lc-note">All set. Build your site, then in the editor open <b>Your media</b> and press <b>Make the film on my computer</b>.</p>}
       </section>
 
       <section className="lc-card">
@@ -181,7 +185,7 @@ sudo systemctl edit ollama`}</pre>
       <section className="lc-card">
         <h2>4. Build</h2>
         <p>
-          Use Chrome or Edge, and allow access to your local network if the browser asks. Write your prompt on the <Link href="/">home page</Link> and press <b>Build with my computer</b>. The editor opens as soon as the words are written; each scene&apos;s still appears as it is painted, and the clips take their place as they finish. Keep the tab open until the bar at the top says the film is ready. In the editor, <b>Your media</b> can make the film again or rewrite the words at any time.
+          Use Chrome or Edge, and allow access to your local network if the browser asks. Build your site from the <Link href="/">home page</Link>, then in the editor open <b>Your media</b>, then <b>Or use AI on your own computer</b>, and press <b>Make the film on my computer</b> or <b>Rewrite on my computer</b>. Each scene&apos;s still appears as it is painted, and the clips take their place as they finish. Keep the tab open until the bar at the top says the film is ready.
         </p>
         <p className="lc-note">Prefer to run the whole builder on your machine? <code>git clone</code> the project, <code>npm install</code>, <code>npm run dev</code>, and use <code>http://localhost:3000</code> as the origin in steps 1 and 2.</p>
       </section>
