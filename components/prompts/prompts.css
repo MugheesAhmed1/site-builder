@@ -19,6 +19,7 @@
 .pp-formbar button:disabled{opacity:.45;cursor:default}
 .pp-acts{display:flex;gap:8px;align-items:center}
 .pp-formbar button.pp-alt{background:transparent!important;color:var(--mk-ink)!important;border:1px solid rgba(255,255,255,.18);font-weight:500}
+.pp-formbar button.pp-ai{border-color:rgba(214,186,255,.55);background:linear-gradient(135deg,rgba(214,186,255,.16),rgba(140,200,255,.10))!important}
 .pp-formbar button:active:not(:disabled){scale:.97}
 .pp .mk-examples{width:100%;max-width:860px}
 .pp .mk-examples button{padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(10,10,14,.42);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;color:#cfced6;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

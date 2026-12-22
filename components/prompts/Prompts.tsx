@@ -129,9 +129,10 @@ function Writer() {
 
   const turn = useRef(0);
   /** Straight to the site: our own builder makes it from the idea, in the editor. */
-  const build3d = (b: Brief) => {
+  const build3d = (b: Brief, ai = false) => {
     if (!briefReady(b)) return setError("Pick an industry and say in a few words what you offer.");
-    location.assign(`/create?film=${encodeURIComponent(briefToIdea(b))}`);
+    // With free AI, Gemini writes every word and free cloud GPUs make the film's photos and clips.
+    location.assign(`/create?film=${encodeURIComponent(briefToIdea(b))}${ai ? "&ai=1" : ""}`);
   };
   const write = async (b: Brief, again = false) => {
     turn.current = again ? turn.current + 1 : 0;
@@ -277,6 +278,9 @@ function Writer() {
             <div className="pp-acts">
               <button type="button" className="pp-alt" disabled={busy || !ready} onClick={() => write(brief)} title="A complete scroll-film build prompt, written by Gemini, to build here or take to Claude">
                 {busy ? "Writing…" : "Just the prompt"}
+              </button>
+              <button type="button" className="pp-alt pp-ai" disabled={busy || !ready} onClick={() => build3d(brief, true)} title="Gemini writes every word and free AI makes the film's photos and clips. Nothing to install, about 4 minutes, free daily allowance">
+                ✦ Build with free AI
               </button>
               <button type="submit" disabled={busy || !ready}>
                 Build my 3D site <span>→</span>
