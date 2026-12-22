@@ -113,3 +113,25 @@
 .pp .pp-building{display:block;padding:12px 20px}
 .pp .pp-site{padding:12px 20px 20px;display:grid;gap:12px}
 .pp .pp-site iframe{width:100%;height:min(78vh,820px);border:1px solid var(--mk-line);border-radius:12px;background:#fff}
+
+/* The brief form: labelled fields instead of one free prompt. */
+.pp-brief{width:min(860px,100%)}
+.pp-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;padding:22px 22px 6px}
+.pp-fields label,.pp-fields fieldset{display:flex;flex-direction:column;gap:7px;min-width:0;margin:0;padding:0;border:0}
+.pp-fields .pp-wide{grid-column:1/-1}
+.pp-fields span,.pp-fields legend{font-size:12.5px;font-weight:500;letter-spacing:.01em;color:#b9b8c1;padding:0}
+.pp-fields legend{margin-bottom:7px}
+.pp-fields i{font-style:normal;font-size:11px;color:var(--mk-acc);margin-left:6px}
+.pp-fields input,.pp-fields select,.pp .pp-fields textarea{width:100%;min-height:46px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--mk-ink);font:inherit;font-size:15px;line-height:1.45;outline:none;transition:border-color .2s,background-color .2s}
+.pp .pp-fields textarea{min-height:0;resize:vertical}
+.pp-fields select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#a3a2ab 50%),linear-gradient(135deg,#a3a2ab 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+.pp-fields select option{background:#141419;color:var(--mk-ink)}
+.pp-fields input::placeholder,.pp .pp-fields textarea::placeholder{color:#6f6e78}
+.pp-fields input:focus-visible,.pp-fields select:focus-visible,.pp .pp-fields textarea:focus-visible{border-color:var(--mk-acc);background:rgba(255,255,255,.06)}
+.pp-chipset{display:flex;flex-wrap:wrap;gap:8px}
+.pp .pp-chipset button{height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);font-size:13.5px;color:#cfced6;transition:background-color .2s,color .2s,border-color .2s,scale .16s var(--mk-ease)}
+.pp .pp-chipset button.on{background:var(--mk-ink);color:var(--mk-bg);border-color:transparent}
+.pp .pp-chipset button:active{scale:.96}
+.pp .pp-chipset button:focus-visible{outline:2px solid var(--mk-acc);outline-offset:2px}
+@media (hover:hover){.pp .pp-chipset button:not(.on):hover{border-color:rgba(255,255,255,.32);color:var(--mk-ink)}}
+@media (max-width:700px){.pp-fields{grid-template-columns:1fr;padding:18px 14px 4px}}
