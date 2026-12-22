@@ -265,7 +265,7 @@ export function auditHtml(html: string, spec: SiteSpec, fixes: Fix[] = []): SeoR
     add("page", { id: "schema", label: "Business data (schema.org)", weight: 2, ok: schemaOk, note: schemaOk ? schemaTypes.join(", ") : "Missing or broken JSON-LD" }),
     add("page", { id: "social", label: "Link previews", weight: 1, ok: !!(h.metas["og:title"] && h.metas["og:description"] && h.metas["twitter:card"]), note: "Open Graph and Twitter card" }),
     add("page", { id: "icon", label: "Site icon", weight: 1, ok: h.links.some((l) => l.rel.split(/\s+/).includes("icon")), note: "Shown beside the result" }),
-    add("page", { id: "words", label: "Enough words to rank", weight: 1, ok: wordCount >= 250, note: `${wordCount} words on the page (250 or more is better)` }),
+    add("page", { id: "words", label: "Enough words to rank", weight: 1, ok: wordCount >= 250, you: true, note: wordCount >= 250 ? `${wordCount} words on the page` : `${wordCount} words on the page: 250 or more ranks better, so say more about what you do in your own words (rules never invent it)` }),
     add("page", { id: "ids", label: "Unique anchors", weight: 1, ok: !dupIds.length, note: dupIds.length ? `Repeated: ${dupIds.join(", ")}` : "Every id is unique" }),
     add("page", { id: "canonical", label: "Main address (canonical)", weight: 1, ok: !!url && canonical.startsWith(url), you: !url, note: url ? canonical || "Missing" : "Add your site's address under SEO so search engines know the main copy (also writes sitemap.xml)" }),
     add("page", { id: "contact", label: "Real contact details", weight: 2, ok: !missing.length, you: true, note: missing.length ? `Placeholder ${missing.join(", ")}: add your own under Sections & words (kept out of search data until then)` : "Your own details" }),
@@ -319,7 +319,7 @@ export function auditHtml(html: string, spec: SiteSpec, fixes: Fix[] = []): SeoR
     if (p.id === "features" || p.id === "intro") {
       const t = p.text.join(" ");
       const name = plain(spec.brand.name);
-      list.push(add(p.id, { id: "topic", label: "Names the business or what it does", weight: 1, ok: (!!topic && mentions(t, topic)) || (!!name && t.toLowerCase().includes(name.toLowerCase())) || stemsOverlap(t, topic), note: topic ? `"${topic}" or "${name}"` : name }));
+      list.push(add(p.id, { id: "topic", label: "Names the business or what it does", weight: 1, ok: namesBusiness(t, topic, name), note: topic ? `"${topic}" or "${name}"` : name }));
     }
     if (list.length) sections.push(finish(p.id, list));
   }
@@ -336,6 +336,11 @@ export function auditHtml(html: string, spec: SiteSpec, fixes: Fix[] = []): SeoR
   const counts = { pass: 0, fixed: 0, warn: 0, you: 0 } as Record<CheckStatus, number>;
   for (const c of all) counts[c.status]++;
   return { score: grade(all), topic, sections, counts };
+}
+
+/** The text names the business or what it does. */
+function namesBusiness(t: string, topic: string, name: string): boolean {
+  return (!!topic && mentions(t, topic)) || (!!name && t.toLowerCase().includes(name.toLowerCase())) || stemsOverlap(t, topic);
 }
 
 /** Any of the phrase's words appear (for sections where one mention of the trade is enough). */
@@ -412,12 +417,14 @@ export function fixSite(input: SiteSpec): { spec: SiteSpec; fixes: Fix[] } {
   }
 
   // The statement and the services name the business (in their small label, if nowhere else).
-  const has = (t: string) => (!!topic && mentions(t, topic)) || (!!name && t.toLowerCase().includes(name.toLowerCase())) || stemsOverlap(t, topic);
-  if (name && !has([s.intro.kicker, s.intro.title, s.intro.body].join(" "))) {
+  // Read as the page shows them (each layout shows a section's words its own way).
+  const shown = new Map(readPage(renderSite(s, { runtime: "" })).parts.map((p) => [p.id, p.text.join(" ")]));
+  const lacks = (id: string) => shown.has(id) && !namesBusiness(shown.get(id)!, topic, name);
+  if (name && lacks("intro")) {
     s.intro.kicker = `About ${name}`;
     fixes.push({ section: "intro", check: "topic", note: `The statement's label now says "${s.intro.kicker}"` });
   }
-  if (name && !has([s.features.kicker, s.features.title, s.brand.tagline, ...s.features.items.flatMap((x) => [x.title, x.body])].join(" "))) {
+  if (name && lacks("features")) {
     s.features.kicker = s.kind === "portfolio" ? `What ${name} does` : `What ${name} offers`;
     fixes.push({ section: "features", check: "topic", note: `The services label now says "${s.features.kicker}"` });
   }

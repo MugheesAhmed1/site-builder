@@ -151,11 +151,11 @@ export function seoTitle(s: SiteSpec): string {
     tag && !GENERIC_TAG.test(tag) ? `${name} | ${tag}` : "",
     what ? `${name} | ${what}` : name,
   ].filter(Boolean);
-  const fits = tries.find((t) => t.length >= TITLE_AIM && t.length <= LIMITS.title[1]);
-  if (fits) return fits;
-  // The longest that fits, among those that carry the search phrase when any do.
+  // Among those that carry the search phrase when any do: the first in the aimed length, else the longest that fits.
   const fitAll = tries.filter((t) => t.length <= LIMITS.title[1]);
   const withTopic = fitAll.filter((t) => !topic || mentions(t, topic));
+  const fits = (withTopic.length ? withTopic : fitAll).find((t) => t.length >= TITLE_AIM);
+  if (fits) return fits;
   const fitting = (withTopic.length ? withTopic : fitAll).sort((a, b) => b.length - a.length);
   const short = fitting[0] ?? clip(tries[0], LIMITS.title[1]);
   // Too short: add the tagline (when it says something), else the services, else the main action.
