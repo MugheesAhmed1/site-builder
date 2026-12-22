@@ -181,8 +181,9 @@ function studioRoom(pal: Palette): THREE.Scene {
   panel("#ffffff", 2.6, [0, 8, 0], 8, 8);
   panel("#ffffff", 2.6, [4.5, 1.8, 5.5], 4, 2.6);
   panel("#ffffff", 1.6, [-5, 1.2, 1], 2, 3);
-  // A soft light behind and above: rims every edge and lights faces that look up (a coin's top).
-  panel("#ffffff", 3, [0, 5.5, -6], 7, 3);
+  // A wide soft light behind, a little above the subject: rims every edge and lights the faces
+  // that look up at it (a coin's top, a cake's glaze), as a product photographer would.
+  panel("#ffffff", 2.6, [0, 6, -6], 10, 3);
   return s;
 }
 
@@ -374,7 +375,10 @@ function materials(pal: Palette) {
         break;
       case "liquid":
         // Solid, so the glass around it (which only sees solid things through itself) shows it.
-        mat = new THREE.MeshPhysicalMaterial({ color: base, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 });
+        // A printed top (crema, foam, a citrus face) is soft, not a mirror, so its picture shows.
+        mat = t?.print
+          ? new THREE.MeshPhysicalMaterial({ color: base, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.4 })
+          : new THREE.MeshPhysicalMaterial({ color: base, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 });
         break;
       case "ceramic":
         mat = new THREE.MeshPhysicalMaterial({ color: base, roughness: 0.32, clearcoat: 0.85, clearcoatRoughness: 0.15, ...(t ? {} : { bumpMap: surface("grain", 128, 50, 3), bumpScale: 0.6 }) });
@@ -386,7 +390,7 @@ function materials(pal: Palette) {
         mat = new THREE.MeshStandardMaterial({ color: base === "#ffffff" && !t ? "#d8d8dc" : base, metalness: 1, roughness: 1, roughnessMap: surface("brushed", 62, 70, 2), envMapIntensity: 1.4 });
         break;
       case "gold":
-        mat = new THREE.MeshStandardMaterial({ color: "#E2B65A", metalness: 1, roughness: 0.3, envMapIntensity: 1.7 });
+        mat = new THREE.MeshStandardMaterial({ color: "#E2B65A", metalness: 1, roughness: 0.42, envMapIntensity: 1.8 });
         break;
       case "gloss":
         mat = new THREE.MeshPhysicalMaterial({ color: base, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12 });
@@ -677,15 +681,17 @@ export function buildForm(id: string, pal: Palette): Subject {
     if (p.grad) gradient(p.geo, p.grad, pal);
     const mat = matOf(p, paint);
     if (paint && mat instanceof THREE.MeshStandardMaterial) painted.push({ mat, color: mat.color.clone() });
+    // A cylinder's side (its first group) can wear its own pattern: a coin's milled edge.
+    const mats = p.edge && p.geo.groups.length >= 3 ? [matOf({ ...p, tex: p.edge }), mat, mat] : mat;
     let obj: THREE.Mesh;
     if (p.many) {
-      const im = new THREE.InstancedMesh(p.geo, mat, p.many.length);
+      const im = new THREE.InstancedMesh(p.geo, mats, p.many.length);
       const m = new THREE.Matrix4();
       p.many.forEach((at, j) => im.setMatrixAt(j, (p.aligned ? m.identity() : m.makeRotationY(j * 1.3)).setPosition(...at)));
       im.computeBoundingSphere();
       obj = im;
     } else {
-      obj = new THREE.Mesh(p.geo, mat);
+      obj = new THREE.Mesh(p.geo, mats);
       obj.position.set(...(p.at ?? [0, 0, 0]));
     }
     obj.rotation.set(...(p.rot ?? [0, 0, 0]));

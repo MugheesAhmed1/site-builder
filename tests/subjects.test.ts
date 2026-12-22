@@ -9,7 +9,7 @@ import { FILMS } from "@/lib/prompt-films";
 
 const TOKENS = new Set(["accent", "ink", "pop", "pop2", "pop3", "pale", "deep"]);
 const HEX = /^#[0-9a-f]{6}$/i;
-const PATTERNS = new Set([...PRINTS, "wood", "crust", "speckle", "weave", "terry", "leather", "marble", "brick", "sponge", "patty", "rice", "tread", "grooves", "coin", "veins", "stone", "knit", "pages"]);
+const PATTERNS = new Set([...PRINTS, "wood", "crust", "speckle", "weave", "terry", "leather", "marble", "brick", "sponge", "patty", "rice", "tread", "grooves", "coin", "veins", "stone", "knit", "pages", "milled"]);
 const hsl = (c: string) => new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
 
 describe("3D subjects", () => {

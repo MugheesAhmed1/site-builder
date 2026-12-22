@@ -57,6 +57,8 @@ export interface Part {
   paint?: boolean;
   /** A surface pattern (textures.ts), and how many times it repeats across the part. */
   tex?: TexKind | [TexKind, number];
+  /** A cylinder's side gets its own pattern (a coin's milled edge), its ends keep `tex`. */
+  edge?: TexKind | [TexKind, number];
   /** Colour up its height in place of one flat colour: [where 0 to 1, colour] stops. */
   grad?: [number, string][];
   live?: Live;
@@ -310,7 +312,7 @@ export const FORMS: Record<string, () => Form> = {
       { geo: cyl(1.36, 0.07), mat: "matte", color: "#9B6B3F", tex: "wood", at: [0, -0.035, 0], out: [0, -0.4, 0] },
       { geo: cyl(1.2, 0.08), mat: "matte", color: "#E6B566", tex: "crust", at: [0, 0.04, 0] },
       { geo: torus(1.16, 0.1), mat: "matte", color: "#D49A4E", tex: ["crust", 3], at: [0, 0.1, 0], rot: [PI / 2, 0, 0], spot: 1 },
-      { geo: cyl(1.08, 0.025), mat: "gloss", color: "#ffffff", tex: "sauce", at: [0, 0.1, 0], out: [0, 0.35, 0], spot: 2 },
+      { geo: cyl(1.08, 0.025), mat: "liquid", color: "#ffffff", tex: "sauce", at: [0, 0.1, 0], out: [0, 0.35, 0], spot: 2 },
       { geo: sph(0.17, 1, 0.25, 1), mat: "gloss", color: "#F7E3A1", many: disc(14, 0.85, 0.13, 5), out: [0, 0.7, 0], spot: 3 },
       { geo: cyl(0.13, 0.03), mat: "gloss", color: "#A8231B", tex: ["speckle", 1], many: disc(9, 0.8, 0.135, 13), out: [0, 0.9, 0] },
       { geo: put(leaf(0.1, 0.02), [0, 0, 0], [-PI / 2, 0, 0]), mat: "gloss", color: "#2F6B23", many: disc(6, 0.75, 0.165, 9), out: [0, 1.15, 0] },
@@ -528,7 +530,7 @@ export const FORMS: Record<string, () => Form> = {
   finance: () => ({
     // A stack of milled gold coins with a star on their faces, and a bank card leaning behind.
     parts: [0, 1, 2, 3, 4, 5, 6]
-      .map((i): Part => ({ geo: cyl(0.7, 0.12), mat: "gold", tex: "coin", at: [Math.sin(i * 1.7) * 0.04, 0.06 + i * 0.125, Math.cos(i * 2.3) * 0.04], out: [Math.cos(i * 0.9) * 0.9, i * 0.22, Math.sin(i * 0.9) * 0.9], spin: [0.9, 0, 0.4], ...(i === 6 ? { spot: 1 } : i === 3 ? { spot: 2 } : i === 0 ? { spot: 3 } : {}) }))
+      .map((i): Part => ({ geo: cyl(0.7, 0.12), mat: "gold", tex: "coin", edge: ["milled", 1], at: [Math.sin(i * 1.7) * 0.04, 0.06 + i * 0.125, Math.cos(i * 2.3) * 0.04], out: [Math.cos(i * 0.9) * 0.9, i * 0.22, Math.sin(i * 0.9) * 0.9], spin: [0.9, 0, 0.4], ...(i === 6 ? { spot: 1 } : i === 3 ? { spot: 2 } : i === 0 ? { spot: 3 } : {}) }))
       .concat([{ geo: box(1.5, 0.95, 0.03, 0.07), mat: "satin", color: "pop", tex: "card", at: [0.25, 0.62, -0.62], rot: [-0.18, 0.35, 0.12], out: [0.4, 0.6, -0.5], spin: [0.3, 0.6, 0] }]),
     dust: ["#D4A64A", "pop"],
     bits: "coin",

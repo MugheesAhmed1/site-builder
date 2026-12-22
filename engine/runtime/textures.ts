@@ -12,7 +12,7 @@
 import * as THREE from "three";
 
 export type TexKind =
-  | "wood" | "crust" | "speckle" | "weave" | "terry" | "leather" | "marble" | "brick" | "sponge" | "patty" | "rice" | "tread" | "grooves" | "coin" | "veins" | "stone" | "knit" | "pages"
+  | "wood" | "crust" | "speckle" | "weave" | "terry" | "leather" | "marble" | "brick" | "sponge" | "patty" | "rice" | "tread" | "grooves" | "coin" | "veins" | "stone" | "knit" | "pages" | "milled"
   | "label" | "screen" | "cover" | "sleeve" | "latte" | "matcha" | "salmon" | "sauce" | "comb" | "tag" | "citrus" | "card";
 
 /** Patterns that carry their own colours (the part's material is white under them). */
@@ -325,6 +325,15 @@ const DETAIL: Partial<Record<TexKind, Draw>> = {
     for (let i = 0; i < 48; i++) {
       const a = (i / 48) * Math.PI * 2;
       g.fillRect(c + Math.cos(a) * n * 0.43 - 1.5, c + Math.sin(a) * n * 0.43 - 1.5, 3, 3);
+    }
+  },
+  milled: (g, n) => {
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, n, n);
+    // A coin's edge: fine upright ridges all the way round.
+    for (let i = 0; i < 128; i++) {
+      g.fillStyle = "rgba(0,0,0,.35)";
+      g.fillRect((i / 128) * n, 0, n / 256, n);
     }
   },
   pages: (g, n) => {
