@@ -1,4 +1,4 @@
-import type { Media, SiteSpec } from "./types";
+import type { BackdropId, Media, SiteSpec } from "./types";
 
 // The page's structure: the scroll-film opening (three held scenes, as the build prompt describes
 // it) and the sections after it, which the person can add, remove and reorder in the maker.
@@ -11,11 +11,14 @@ import type { Media, SiteSpec } from "./types";
 // (the film) and by the shape of the person's own media for the first scene (a tall phone clip, a
 // wide film, a square photo, a 3D scene), so the frame fits what fills it.
 
-export type LayoutId = "film" | "showcase" | "horizon" | "cinema" | "portal" | "arch" | "editorial" | "console";
+export type LayoutId =
+  | "film" | "showcase" | "horizon" | "cinema" | "portal" | "arch" | "editorial" | "console"
+  | "split" | "letters" | "folder" | "rail" | "tiles" | "index" | "slant" | "scrapbook" | "grid";
 
 /** The sections that can follow the film, in any order. */
 export type SectionId =
-  | "marquee" | "intro" | "explore" | "film" | "bento" | "rows" | "sticky" | "gallery" | "process" | "stats" | "quote" | "faq" | "cta";
+  | "marquee" | "intro" | "explore" | "film" | "bento" | "rows" | "sticky" | "stack" | "panels" | "menu" | "gallery" | "process" | "timeline"
+  | "stats" | "band" | "quote" | "faq" | "cta";
 
 /** What each section is called in the maker's section list. */
 export const SECTION_NAMES: Record<SectionId, string> = {
@@ -26,9 +29,14 @@ export const SECTION_NAMES: Record<SectionId, string> = {
   bento: "Services grid",
   rows: "Services list",
   sticky: "Services, pinned",
+  stack: "Services, stacking cards",
+  panels: "Services, opening panels",
+  menu: "Services, as a list",
   gallery: "Gallery",
   process: "Steps",
+  timeline: "Steps, as a timeline",
   stats: "Numbers",
+  band: "Numbers, in a colour band",
   quote: "Quote",
   faq: "Questions",
   cta: "Contact",
@@ -57,6 +65,13 @@ export interface Layout {
   /** How big it stands in each open scene (1 fills about half the screen's height): smaller where
    * the words share the middle of the screen with it. */
   size?: [number, number, number];
+  /** Where it stands in a framed scene whose words share the frame: off the frame's middle (a
+   * share of the frame's width, positive is right), how big (1 as usual), and on phones how far
+   * up (a share of the frame's height, negative is up). */
+  box?: [number, number, number];
+  /** The light backdrop its own panels (the steps' orb, the contact card, the big service card)
+   * play when they have no photo, so the backdrops differ from layout to layout too. */
+  drop?: BackdropId;
 }
 
 const FOOD = ["coffee", "juice", "bakery", "pizza", "burger", "sushi", "dessert", "cocktail", "tea", "honey"];
@@ -143,6 +158,122 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     subjects: ["tech", "ai", "finance", "education", "music", "car", "dental"],
     shapes: ["none", "landscape", "wide", "scene"],
     place: [0, 0, 0.2],
+  },
+  // Nine more, each built round its own idea rather than a new frame for the same page.
+  split: {
+    id: "split",
+    drop: "glass",
+    name: "Colour split",
+    note: "Half the screen a block of your colour with the words, half the film; it opens for the finale",
+    sections: ["intro", "band", "explore", "panels", "process", "quote", "faq", "cta"],
+    frames: "FFO",
+    subjects: ["fashion", "sneaker", "finance", "juice", "tech", "music", "fitness", "car", "property", "education", "skincare"],
+    shapes: ["none", "tall", "square", "landscape"],
+    place: [0, 0, 0],
+    lift: [0, 0, 0.06],
+    size: [1, 1, 0.82],
+  },
+  letters: {
+    id: "letters",
+    drop: "ribbons",
+    name: "Through the letters",
+    note: "The film shows through your name in giant letters, then you fly through them",
+    sections: ["marquee", "intro", "explore", "stack", "stats", "quote", "faq", "cta"],
+    frames: "FOO",
+    subjects: ["music", "fashion", "sneaker", "cocktail", "burger", "car", "ai", "fitness", "photo", "pizza", "sushi"],
+    shapes: ["none", "landscape", "wide", "scene"],
+    place: [0, 0.2, 0.22],
+    lift: [0, 0, 0],
+    size: [1, 0.9, 0.9],
+  },
+  folder: {
+    id: "folder",
+    drop: "glass",
+    name: "Folder tabs",
+    note: "The film in a card with a tab for each scene, a stack of cards behind it",
+    sections: ["intro", "explore", "panels", "timeline", "stats", "faq", "cta"],
+    frames: "FFF",
+    subjects: ["tech", "ai", "finance", "education", "property", "construction", "photo", "craft", "health", "dental"],
+    shapes: ["none", "landscape", "wide", "scene"],
+    place: [0, 0, 0],
+    box: [0.22, 0.86, -0.2],
+  },
+  rail: {
+    id: "rail",
+    drop: "bokeh",
+    name: "Side rail",
+    note: "The menu runs down a rail on the left; the film fills the rest in a rounded panel",
+    sections: ["intro", "explore", "menu", "gallery", "timeline", "quote", "faq", "cta"],
+    frames: "OOO",
+    subjects: ["photo", "property", "hotel", "fashion", "craft", "construction", "education", "finance", "tech", "candle"],
+    shapes: ["none", "landscape", "wide", "scene"],
+    place: [0.22, 0.24, -0.2],
+    lift: [-0.04, -0.06, -0.04],
+    size: [0.95, 0.85, 0.9],
+  },
+  tiles: {
+    id: "tiles",
+    drop: "bokeh",
+    name: "Bento tiles",
+    note: "The film in the big tile of a grid, with tiles for your place, time and call to action",
+    sections: ["marquee", "bento", "explore", "timeline", "band", "quote", "faq", "cta"],
+    frames: "FOF",
+    subjects: ["coffee", "tech", "ai", "juice", "fitness", "dessert", "bakery", "pets", "dental", "finance", "music", "health"],
+    shapes: ["none", "landscape", "square"],
+    place: [0, 0.2, 0],
+    lift: [0, -0.06, 0],
+    size: [1, 0.86, 1],
+    box: [0.24, 0.84, -0.22],
+  },
+  index: {
+    id: "index",
+    drop: "glass",
+    name: "Index",
+    note: "The scenes as a giant list, the one playing filled in, beside a tall frame",
+    sections: ["intro", "menu", "explore", "gallery", "quote", "faq", "cta"],
+    frames: "FFF",
+    subjects: ["fashion", "photo", "craft", "property", "hotel", "flowers", "candle", "skincare", "tea", "education", "sushi"],
+    shapes: ["none", "tall", "square"],
+    place: [0, 0, 0],
+  },
+  slant: {
+    id: "slant",
+    drop: "ribbons",
+    name: "Slant",
+    note: "The film in a diagonal band with a ribbon of words along it, opening to the whole screen",
+    sections: ["marquee", "stack", "explore", "band", "process", "quote", "faq", "cta"],
+    frames: "FOF",
+    subjects: ["sneaker", "car", "fitness", "music", "burger", "pizza", "cocktail", "construction", "sushi", "juice"],
+    shapes: ["none", "wide", "landscape"],
+    place: [0, 0.2, 0],
+    lift: [0, 0.04, 0],
+    size: [1, 0.9, 1],
+  },
+  scrapbook: {
+    id: "scrapbook",
+    drop: "bokeh",
+    name: "Scrapbook",
+    note: "The film in a tilted instant photo, taped down, with stickers and a hand-written note",
+    sections: ["intro", "panels", "explore", "timeline", "quote", "faq", "cta"],
+    frames: "FOF",
+    subjects: ["bakery", "pets", "flowers", "dessert", "coffee", "craft", "candle", "honey", "education", "juice", "tea", "pizza"],
+    shapes: ["none", "square", "tall", "landscape"],
+    place: [0, 0.2, 0],
+    lift: [0, 0.02, 0],
+    size: [1, 0.9, 1],
+  },
+  grid: {
+    id: "grid",
+    drop: "halftone",
+    name: "Blueprint grid",
+    note: "Hard rules, a visible grid and labels in mono: the film in one cell of a technical sheet",
+    sections: ["band", "menu", "explore", "timeline", "quote", "faq", "cta"],
+    frames: "FOF",
+    subjects: ["tech", "ai", "construction", "music", "fashion", "finance", "photo", "car", "sneaker", "health"],
+    shapes: ["none", "landscape", "square", "wide"],
+    place: [0, 0.2, 0],
+    lift: [0, 0.06, 0],
+    size: [1, 0.9, 1],
   },
 };
 

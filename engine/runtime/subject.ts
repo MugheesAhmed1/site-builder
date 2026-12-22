@@ -156,6 +156,56 @@ function materials(pal: Palette) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
+  // Surface detail, drawn once: a fine grain (cloth, paper, crust, stone: a little bump and an
+  // uneven sheen) and brushed streaks for metal, so nothing reads as smooth plastic.
+  const maps = new Map<string, THREE.CanvasTexture>();
+  /** Random values at `res` per side, smoothed up to n (tiling: drawn three by three, the middle kept). */
+  const layer = (res: number, n: number, streak: boolean) => {
+    const small = document.createElement("canvas");
+    small.width = small.height = res;
+    const sg = small.getContext("2d")!;
+    const img = sg.createImageData(res, res);
+    let row = 0;
+    for (let i = 0; i < res * res; i++) {
+      if (i % res === 0) row = Math.random();
+      const v = Math.round((streak ? row * 0.85 + Math.random() * 0.15 : Math.random()) * 255);
+      img.data.set([v, v, v, 255], i * 4);
+    }
+    sg.putImageData(img, 0, 0);
+    const big = document.createElement("canvas");
+    big.width = big.height = n;
+    const bg = big.getContext("2d")!;
+    bg.imageSmoothingEnabled = true;
+    bg.imageSmoothingQuality = "high";
+    for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) bg.drawImage(small, x * n, y * n, n, n);
+    return big;
+  };
+  const surface = (kind: "grain" | "brushed", mean: number, spread: number, repeat: number) => {
+    const key = kind + mean + spread + repeat;
+    if (maps.has(key)) return maps.get(key)!;
+    const n = 256;
+    const c = document.createElement("canvas");
+    c.width = c.height = n;
+    const g = c.getContext("2d")!;
+    // Mid grey, then the noise layers over it at the spread asked: soft blotches and a fine tooth
+    // for grain; long streaks for brushed metal.
+    g.fillStyle = `rgb(${mean},${mean},${mean})`;
+    g.fillRect(0, 0, n, n);
+    const layers: [number, number][] = kind === "brushed" ? [[256, 1]] : [[24, 0.55], [96, 0.45]];
+    for (const [res, w] of layers) {
+      g.globalAlpha = (w * spread) / 128;
+      g.globalCompositeOperation = "overlay";
+      g.drawImage(layer(res, n, kind === "brushed"), 0, 0);
+    }
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "source-over";
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeat, repeat);
+    t.anisotropy = 4;
+    maps.set(key, t);
+    return t;
+  };
   const made = new Map<string, THREE.Material>();
   return (m: Mat, color = "#ffffff", own = false): THREE.Material => {
     const col = color === "accent" ? pal.accent : color === "ink" ? pal.ink : color;
@@ -175,10 +225,10 @@ function materials(pal: Palette) {
         mat = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 });
         break;
       case "ceramic":
-        mat = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.18 });
+        mat = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.18, bumpMap: surface("grain", 128, 50, 3), bumpScale: 0.6 });
         break;
       case "metal":
-        mat = new THREE.MeshStandardMaterial({ color: color === "#ffffff" ? "#d8d8dc" : col, metalness: 1, roughness: 0.22 });
+        mat = new THREE.MeshStandardMaterial({ color: color === "#ffffff" ? "#d8d8dc" : col, metalness: 1, roughness: 1, roughnessMap: surface("brushed", 62, 70, 2) });
         break;
       case "gold":
         mat = new THREE.MeshStandardMaterial({ color: "#D4A64A", metalness: 1, roughness: 0.25 });
@@ -190,10 +240,10 @@ function materials(pal: Palette) {
         mat = col === "screen" ? new THREE.MeshBasicMaterial({ map: screenTex(), toneMapped: false }) : new THREE.MeshBasicMaterial({ color: col, toneMapped: false });
         break;
       case "paper":
-        mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.92 });
+        mat = new THREE.MeshStandardMaterial({ color: col, roughness: 1, roughnessMap: surface("grain", 232, 40, 2), bumpMap: surface("grain", 128, 128, 3), bumpScale: 2 });
         break;
       default:
-        mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.7 });
+        mat = new THREE.MeshStandardMaterial({ color: col, roughness: 1, roughnessMap: surface("grain", 182, 70, 2), bumpMap: surface("grain", 128, 128, 2), bumpScale: 2.5 });
     }
     if (!own) made.set(k, mat);
     return mat;

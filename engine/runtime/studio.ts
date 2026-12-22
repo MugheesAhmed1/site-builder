@@ -127,11 +127,15 @@ async function start() {
     if (!box || !frames.includes("F")) return;
     const bw = box.offsetWidth || W;
     const bh = box.offsetHeight || H;
-    bWhere = (box.offsetLeft + bw / 2 - W / 2) / W;
-    bUp = (box.offsetTop + bh / 2 - H / 2) / H;
+    // A layout with words inside its frame stands the subject off the frame's middle, and smaller
+    // (data-box: a share of the frame's width, a size, and on phones, where the words take the
+    // frame's lower part, a share of its height), so the two never overlap.
+    const [dx, dk, dy] = (host.dataset.box ?? "").split(",").map(Number);
+    bWhere = (box.offsetLeft + bw / 2 + (phone ? 0 : dx || 0) * bw - W / 2) / W;
+    bUp = (box.offsetTop + bh / 2 + (phone ? dy || 0 : 0) * bh - H / 2) / H;
     // Fits the box: the subject stands about two thirds of the box's height (a little more in a
     // wide, short box such as a horizon or an app window), whatever the screen.
-    bK = clamp(((bw > bh * 1.4 ? 0.7 : 0.62) * Math.min(bh, bw * 0.8)) / H / fill0, 0.2, 1.4);
+    bK = clamp(((bw > bh * 1.4 ? 0.7 : 0.62) * Math.min(bh, bw * 0.8) * (phone ? 1 : dk || 1)) / H / fill0, 0.2, 1.4);
   };
   measure();
   addEventListener("resize", measure);

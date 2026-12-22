@@ -11,7 +11,7 @@ export type DirectionId =
   | "noir" | "terra" | "clear" | "tide" | "forge" | "arcade" | "botanic" | "ledger" | "playground" | "gallery" | "velvet" | "dune";
 
 /** A WebGL backdrop drawn by engine/runtime/shader.ts. No files, no licences, instant. */
-export type BackdropId = "silk" | "aurora" | "mesh" | "rays" | "grid" | "liquid" | "dunes" | "topo";
+export type BackdropId = "silk" | "aurora" | "mesh" | "rays" | "grid" | "liquid" | "dunes" | "topo" | "bokeh" | "ribbons" | "halftone" | "glass";
 
 /** What fills a picture slot. `shader` is always there; the rest is the person's own: a photo, a
  * clip, or a 3D scene (one HTML page, made in Claude chat or anywhere) that plays behind the words.
