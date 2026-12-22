@@ -1,5 +1,11 @@
 import { actions, esc, isNum, k, media, plain, rich, type Ctx } from "./kit";
+import { LAYOUTS, isLayout, type LayoutId } from "./layouts";
 import type { BackdropId, Media, Scene, SiteSpec } from "./types";
+
+/** The layout a spec uses: its own when it has one, else the full-screen film. */
+export function layoutOf(spec: SiteSpec): LayoutId {
+  return isLayout(spec.layout) ? spec.layout : "film";
+}
 
 // The opening: the scroll film the build prompt describes (lib/prompt-film-writer.ts). It is pinned
 // (data-pinned): the runtime sets --hp from 0 to 1 while it holds the screen, and runtime/reel.ts
@@ -40,11 +46,38 @@ function sceneBackdrops(first: BackdropId): BackdropId[] {
   return [first, rest[0], rest[1]];
 }
 
-/** The scroll film: three held scenes over full-screen shots that cross-fade as the scroll moves
- * on, each with its own headline and sentence; the second adds the numbers, the third a price and
- * the buttons. A counter names the scene and a thin line shows how far the film has run. Words are
- * set in the page's own ink over a wash of its own colour, so the film wears the site's palette. */
+/** A site's own web address, for the product window's address bar. */
+const domainOf = (name: string) => (plain(name).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "") || "studio") + ".com";
+
+/** What a layout adds around the film: bars and a slate, an app window, a ring of words. */
+function chrome(c: Ctx, layout: LayoutId, sc: Scene[]): string {
+  const name = plain(c.s.brand.name);
+  if (layout === "cinema")
+    return `<div class="cn-bar cn-top" aria-hidden="true"></div><div class="cn-bar cn-bot" aria-hidden="true"><span class="cn-tag">${esc(plain(c.s.brand.tagline))}</span></div>`;
+  if (layout === "console")
+    return `<div class="cs-chrome" aria-hidden="true"><span class="cs-dots"><i></i><i></i><i></i></span><span class="cs-url">${esc(domainOf(name))}/<b>${esc(plain(sc[0].name).toLowerCase())}</b></span><span class="cs-live"><i></i>Live</span></div>`;
+  if (layout === "portal") {
+    const words = [name, plain(c.s.brand.tagline), ...sc.map((x) => plain(x.name))].join(" · ");
+    // About one turn of words, whole words only; textLength spreads them round the ring.
+    let ring = "";
+    while (ring.length < 84) ring += `${words} · `;
+    ring = ring.length > 100 ? ring.slice(0, 100).replace(/\s+\S*$/, "") + " · " : ring;
+    return `<i class="pt-edge" aria-hidden="true"></i><svg class="pt-ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="pt-c" d="M100,100 m-92,0 a92,92 0 1,1 184,0 a92,92 0 1,1 -184,0"/></defs><text><textPath href="#pt-c" textLength="572">${esc(ring)}</textPath></text></svg>`;
+  }
+  if (layout === "horizon") return `<i class="hz-arc" aria-hidden="true"></i>`;
+  if (layout === "editorial")
+    return `<p class="ed-mast" style="--n:${Math.max(5, name.length)}" aria-hidden="true">${esc(name)}</p><p class="ed-fig" aria-hidden="true"><b>Fig. 1</b> ${esc(name)}, ${esc(plain(sc[0].name).toLowerCase())}</p>`;
+  return "";
+}
+
+/** The scroll film: three held scenes over shots that cross-fade as the scroll moves on, each with
+ * its own headline and sentence; the second adds the numbers, the third a price and the buttons. A
+ * counter names the scene and a thin line shows how far the film has run. The layout frames the
+ * shots (data-frames: framed or open per scene) and sets the words in its own places; the frame
+ * box (.fm-box) is where framed media fits, measured by the runtime. */
 function filmOpening(c: Ctx): string {
+  const layout = layoutOf(c.s);
+  const L = LAYOUTS[layout];
   const sc = scenesOf(c.s);
   const shots = shotsOf(c.s);
   const drops = sceneBackdrops(c.s.media.hero.kind === "shader" ? c.s.media.hero.preset : c.d.backdrop);
@@ -52,16 +85,22 @@ function filmOpening(c: Ctx): string {
   const sub = (i: number) => `<p class="fm-sub"${key(i, "sub")}>${esc(sc[i].sub)}</p>`;
   const head = (i: number, tag: string, attrs = "") => `<${tag} class="display fm-title"${attrs}${key(i, "title")}>${rich(sc[i].title)}</${tag}>`;
   const stats = c.s.hero.stats.slice(0, 3);
+  // The arch poster sets its framed scenes' names huge across the film.
+  const big = (i: number) => (layout === "arch" && i !== 1 ? `<p class="ar-word" aria-hidden="true">${esc(plain(sc[i].name))}</p>` : "");
   // The 3D studio film fills the scenes until the person adds a film of their own.
   const studio = c.s.media.hero.kind === "shader" && !c.s.studioOff ? c.s.studio : undefined;
-  return `<section class="hero hero-film" data-hero data-pinned id="top">
+  // The person's own photo or clip can be bright anywhere, so the words get a deeper wash.
+  const own = shots.some((m) => m && m.kind !== "shader");
+  return `<section class="hero hero-film" data-hero data-pinned data-frames="${L.frames}"${own ? " data-own" : ""} id="top">
   <div class="pin-hero">
-    <div class="fm-shots">${studio ? `<div class="fm-studio" data-studio="${esc(studio)}" aria-hidden="true"></div>` : ""}${shots.map((m, i) => (i && m && m === c.s.media.hero ? "" : media(m, c, `media fm-shot fm-s${i}`, drops[i], `scene.${i}`))).join("")}</div>
+    <i class="fm-box" aria-hidden="true"></i>
+    <div class="fm-shots">${studio ? `<div class="fm-studio" data-studio="${esc(studio)}" data-place="${L.place.join(",")}"${L.lift ? ` data-lift="${L.lift.join(",")}"` : ""}${L.size ? ` data-size="${L.size.join(",")}"` : ""} aria-hidden="true"></div>` : ""}${shots.map((m, i) => (i && m && m === c.s.media.hero ? "" : media(m, c, `media fm-shot fm-s${i}`, drops[i], `scene.${i}`))).join("")}</div>
     <div class="fm-wash" aria-hidden="true"></div>
+    ${chrome(c, layout, sc)}
     <div class="ch-beats fm-beats wrap">
-      <div class="ch-beat on fm-b0" data-beat="0"><p class="fm-eyebrow" data-reveal${k("hero.eyebrow")}>${esc(c.s.hero.eyebrow)}</p>${head(0, "h1", ' data-split style="--d:150ms"')}<div data-reveal style="--d:450ms">${sub(0)}</div></div>
-      <div class="ch-beat fm-b1" data-beat="1">${head(1, "h2")}${sub(1)}${stats.length ? `<div class="ch-stats fm-stats">${stats.map((x, i) => `<div><b${isNum(x.value) ? ` data-count="${esc(x.value)}"` : ""}${k(`hero.stats.${i}.value`)}>${esc(x.value)}</b><span${k(`hero.stats.${i}.label`)}>${esc(x.label)}</span></div>`).join("")}</div>` : ""}</div>
-      <div class="ch-beat fm-b2" data-beat="2">${head(2, "h2")}${sub(2)}${sc[2].price ? `<p class="fm-price"${k("scenes.2.price")}>${esc(sc[2].price)}</p>` : ""}${actions(c.s, 0, "actions fm-actions")}</div>
+      <div class="ch-beat on fm-b0" data-beat="0">${big(0)}<p class="fm-eyebrow" data-reveal${k("hero.eyebrow")}>${esc(c.s.hero.eyebrow)}</p>${head(0, "h1", ' data-split style="--d:150ms"')}<div class="fm-more" data-reveal style="--d:450ms">${sub(0)}</div></div>
+      <div class="ch-beat fm-b1" data-beat="1">${big(1)}${head(1, "h2")}${sub(1)}${stats.length ? `<div class="ch-stats fm-stats">${stats.map((x, i) => `<div><b${isNum(x.value) ? ` data-count="${esc(x.value)}"` : ""}${k(`hero.stats.${i}.value`)}>${esc(x.value)}</b><span${k(`hero.stats.${i}.label`)}>${esc(x.label)}</span></div>`).join("")}</div>` : ""}</div>
+      <div class="ch-beat fm-b2" data-beat="2">${big(2)}${head(2, "h2")}${sub(2)}${sc[2].price ? `<p class="fm-price"${k("scenes.2.price")}>${esc(sc[2].price)}</p>` : ""}${actions(c.s, 0, "actions fm-actions")}</div>
     </div>
     <ol class="ch-rail fm-count" aria-hidden="true">${sc.map((x, i) => `<li${i ? "" : ' class="on"'}><b>${String(i + 1).padStart(2, "0")}</b> / ${String(sc.length).padStart(2, "0")}<span>${esc(plain(x.name))}</span></li>`).join("")}</ol>
     <div class="fm-line" aria-hidden="true"><i></i></div>

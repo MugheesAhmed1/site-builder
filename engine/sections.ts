@@ -1,5 +1,6 @@
 import { esc, k, media, plain, pictureFor, rich, srcOf, stat, type Ctx } from "./kit";
 import type { SectionId } from "./layouts";
+import { mixHex } from "./directions";
 
 /** The scroll clip's address, or data-local for a file kept in this browser (filled by the runtime). */
 const filmSrc = (c: Ctx, src: string) => {
@@ -158,8 +159,13 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
   cta: (c) => {
     const { s, d, accent } = c;
     const gallery = s.media.gallery;
+    // The card is always dark, in the site's own colours: its page colour pressed towards black,
+    // then warmed by the accent, so it never brings in a hue the rest of the site does not use.
+    const hex = (h: string) => (/^#[0-9a-f]{6}$/i.test(h) ? h : "#101010");
+    const deep = mixHex(hex(d.colors.bg), "#000000", 0.82);
+    const glow: [string, string, string] = [deep, mixHex(deep, hex(accent), 0.35), hex(accent)];
     return `<section class="cta" id="contact"><div class="cta-card" data-clip>
-  ${media(gallery[2] ?? { kind: "shader", preset: d.backdrop === "mesh" ? "silk" : d.backdrop }, { ...c, d: { ...d, glow: ["#08070c", "#2b2140", accent], mode: "dark" } }, "media", d.backdrop, "gallery.2")}
+  ${media(gallery[2] ?? { kind: "shader", preset: d.backdrop === "mesh" ? "silk" : d.backdrop }, { ...c, d: { ...d, glow, mode: "dark" } }, "media", d.backdrop, "gallery.2")}
   <div class="veil"></div>
   <h2 class="display" data-split${k("cta.title")}>${rich(s.cta.title)}</h2>
   <p data-reveal${k("cta.sub")}>${esc(s.cta.sub)}</p>

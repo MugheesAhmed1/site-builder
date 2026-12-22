@@ -1,8 +1,10 @@
 import type { Scene, SiteSpec, Theme } from "@/engine/types";
+import { pickLayout } from "@/engine/layouts";
 import { filmPlan, stillLook, type FilmPlan } from "./prompt-film-writer";
 
 // Our own builder (no AI service, no cost): the same plan that writes the build prompt
-// (lib/prompt-film-writer.ts) becomes an editable site. It opens on the "film" layout, three held
+// (lib/prompt-film-writer.ts) becomes an editable site. It opens on a layout picked for its subject
+// (engine/layouts.ts pickLayout: a panel, a portal, an arch, a horizon, widescreen...), three held
 // scenes with the prompt's headlines, sentences, numbers and price, set in the prompt's fonts and
 // colour tokens. The site fetches no media: each scene says what to film, and the person adds
 // their own clip, photo or 3D scene to it in the maker (made in Open Higgsfield AI, Claude or anywhere).
@@ -42,12 +44,11 @@ export function filmSite(idea: string, turn = 0): SiteSpec {
   const said = p.film.say;
   const scenes: Scene[] = [
     { name: p.film.names[0], title: said[0], sub: sentence(s.hero.sub) },
-    { name: p.film.names[1], title: said[1], sub: sentence(s.intro.title) },
+    { name: p.film.names[1], title: said[1], sub: sentence(p.scene2Sub) },
     { name: p.film.names[2], title: said[2], sub: sentence(s.cta.sub), ...(p.price ? { price: p.price } : {}) },
   ];
-  return {
+  const site: SiteSpec = {
     ...s,
-    layout: "film",
     scenes,
     // Until the person adds a film of their own, the subject is built and filmed in 3D.
     studio: p.film.id,
@@ -57,4 +58,7 @@ export function filmSite(idea: string, turn = 0): SiteSpec {
     nav: { links: p.navLinks, cta: p.ctaNav },
     hero: { ...s.hero, title: said[0], sub: sentence(s.hero.sub), stats: p.stats.map(([value, label]) => ({ value, label })) },
   };
+  // The layout suits the subject (and later the person's own media): sites differ in structure,
+  // not just in words and colours.
+  return { ...site, layout: pickLayout(site) };
 }

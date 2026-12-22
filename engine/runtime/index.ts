@@ -144,6 +144,12 @@ function boot() {
         if (target === null) return;
         ev.preventDefault();
         const to = target === 0 ? 0 : target.getBoundingClientRect().top + scrollY;
+        // The skip link jumps straight past the film and hands the keyboard over with it.
+        if (a.classList.contains("skip") && target !== 0) {
+          lenis!.scrollTo(to, { immediate: true, force: true });
+          target.focus({ preventScroll: true });
+          return;
+        }
         const far = Math.abs(to - scrollY) / innerHeight;
         lenis!.scrollTo(to, { duration: clamp(0.9 + far * 0.12, 0.9, 2.2), easing: glide });
       }),
@@ -367,6 +373,13 @@ function boot() {
   if (reduced) {
     scrubs.forEach(({ words }) => words.forEach((w) => w.classList.add("on")));
     pins.forEach((p) => p.el.style.setProperty("--p", "0"));
+    // Clips stand still on a frame instead of looping (the film turns them per scene).
+    document.querySelectorAll<HTMLVideoElement>("video[autoplay]").forEach((v) => {
+      v.removeAttribute("autoplay");
+      v.loop = false;
+      v.preload = "auto";
+      v.pause();
+    });
   }
 
   // 3D scenes (the person's own HTML page in a frame) hear the scroll: { type: "scroll",

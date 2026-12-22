@@ -179,3 +179,7 @@
 .mk-job button,.mk-job a{font:inherit;font-size:12.5px;color:var(--mk-ink);background:rgba(255,255,255,.08);border:1px solid var(--mk-line);border-radius:8px;padding:5px 10px;text-decoration:none;cursor:pointer;white-space:nowrap}
 .mk-job.err{border-color:rgba(255,140,120,.45)}
 .mk-media .mk-note a{color:inherit}
+
+/* Layout choice in the drawer: the current one lit, the ones that suit the site's media marked */
+.mk-pick button.on{background:var(--mk-ink);color:#0b0b0f;border-color:transparent}
+.mk-pick button em{font-style:normal;opacity:.6}

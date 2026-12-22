@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { accentWords, briefFromLine, withDirection } from "@/engine/brief";
 import { DIRECTION_IDS } from "@/engine/directions";
-import { LAYOUTS } from "@/engine/layouts";
+import { LAYOUTS, LAYOUT_IDS } from "@/engine/layouts";
 import { renderSite, rich } from "@/engine/render";
 import { filmSite } from "@/lib/film-site";
 
@@ -106,14 +106,16 @@ describe("engine", () => {
       }
   });
 
-  it("renders the film opening whole with any media: one headline, every link lands, no id twice", () => {
+  it("renders the film opening whole with any media in every layout: one headline, every link lands, no id twice", () => {
     const img = (src: string) => ({ kind: "image" as const, src, alt: "a" });
     const clip = { kind: "video" as const, src: "/clip.mp4", alt: "a" };
     for (const base of [briefFromLine("A boutique hotel by the sea in Cape Town"), filmSite("A cold-pressed juice brand in Lahore")])
-      for (const hero of [clip, img("/a.jpg"), { kind: "shader" as const, preset: "rays" as const }]) {
-        const s = { ...base, media: { hero, feature: img("/b.jpg"), gallery: [img("/c.jpg"), img("/d.jpg"), img("/e.jpg")], film: clip, scenes: [null, { ...clip }, img("/f.jpg")] } };
+      for (const hero of [clip, img("/a.jpg"), { kind: "shader" as const, preset: "rays" as const }])
+      for (const layout of LAYOUT_IDS) {
+        const s = { ...base, layout, media: { hero, feature: img("/b.jpg"), gallery: [img("/c.jpg"), img("/d.jpg"), img("/e.jpg")], film: clip, scenes: [null, { ...clip }, img("/f.jpg")] } };
         const html = renderSite(s, { runtime: "/r.js" });
-        expect(html).toContain('data-layout="film"');
+        expect(html).toContain(`data-layout="${layout}"`);
+        expect(html).toContain(`data-frames="${LAYOUTS[layout].frames}"`);
         expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
         expect(html.match(/class="media fm-shot/g)).toHaveLength(3);
         expect(html).not.toMatch(/undefined|NaN|\[object/);
@@ -121,7 +123,7 @@ describe("engine", () => {
         expect(new Set(ids).size).toBe(ids.length);
         for (const [, href] of html.matchAll(/href="#([^"]*)"/g)) expect(href === "" || ids.includes(href)).toBe(true);
         // Each section is on the page, in its order.
-        const order = LAYOUTS.film.sections.map((x) => ({ intro: 'id="intro"', film: "data-vfilm", bento: 'class="bento"', rows: 'class="rows"', sticky: "data-sticky", gallery: "data-hscroll", process: 'id="process"', stats: 'id="numbers"', quote: 'id="voices"', faq: 'id="faq"', cta: 'id="contact"', marquee: 'class="marquee"' })[x]);
+        const order = LAYOUTS[layout].sections.map((x) => ({ intro: 'id="intro"', film: "data-vfilm", bento: 'class="bento"', rows: 'class="rows"', sticky: "data-sticky", gallery: "data-hscroll", process: 'id="process"', stats: 'id="numbers"', quote: 'id="voices"', faq: 'id="faq"', cta: 'id="contact"', marquee: 'class="marquee"' })[x]);
         const at = order.map((m) => html.indexOf(m, html.indexOf("</header>")));
         expect(at.every((x) => x > 0)).toBe(true);
         expect([...at].sort((a, b) => a - b)).toEqual(at);
