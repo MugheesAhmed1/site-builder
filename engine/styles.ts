@@ -264,7 +264,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* Footer with a giant wordmark */
 .foot{padding:70px 0 0;overflow:hidden}
 .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:30px;font-size:14px}
-.foot-grid h4{margin:0 0 14px;font:500 12px/1 var(--f-mono),monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.foot-grid h2,.foot-grid h4{margin:0 0 14px;font:500 12px/1 var(--f-mono),monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .foot-grid p,.foot-grid a{margin:0 0 8px;display:block;color:color-mix(in srgb,var(--ink) 80%,transparent)}
 .foot-grid a{transition:color .3s}
 .wordmark{font:var(--d-weight) min(330px,calc(150vw / var(--n,8)),calc(1900px / var(--n,8)))/.8 var(--f-display),sans-serif;letter-spacing:-.06em;text-transform:var(--d-case);white-space:nowrap;text-align:center;margin:60px 0 -0.12em;background:linear-gradient(to bottom,var(--ink),color-mix(in srgb,var(--ink) 0%,transparent) 92%);-webkit-background-clip:text;background-clip:text;color:transparent;transform:translateY(calc((1 - var(--fp,1))*30%))}

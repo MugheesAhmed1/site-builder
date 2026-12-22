@@ -12,6 +12,8 @@ import { isLocal, keepFile, keepOnly, readFile } from "@/lib/local-media";
 import { comfyStatus, llmStatus, loadSettings, makeMedia, writeCopy } from "@/lib/local-ai";
 import { backdrop } from "@/engine/runtime/shader";
 import type { Media, SiteSpec } from "@/engine/types";
+import { altFor, seoPass } from "@/engine/seo";
+import SeoPanel from "./SeoPanel";
 import "./maker.css";
 
 // /create: the editor for the site our own builder made from a build prompt (lib/film-site.ts).
@@ -156,6 +158,7 @@ export default function Maker() {
   const [editing, setEditing] = useState(false);
   const [details, setDetails] = useState(false);
   const [mediaPanel, setMediaPanel] = useState(false);
+  const [seoOpen, setSeoOpen] = useState(false);
   const [busy, setBusy] = useState("");
   const [origin, setOrigin] = useState("");
   const [note, setNote] = useState("");
@@ -196,6 +199,8 @@ export default function Maker() {
           s.media = ownMedia(s.media);
           delete (s as { footage?: boolean }).footage;
           delete (s as { clips?: string[] }).clips;
+          // Sites saved before the SEO tool get its pass once.
+          if (!s.seo) Object.assign(s, seoPass(s).spec);
           setSpec(s);
           setLine(s.query);
           setPhase("ready");
@@ -239,6 +244,8 @@ export default function Maker() {
       await new Promise((r) => setTimeout(r, 1500));
       clearInterval(timer);
     }
+    // The SEO pass checks every section and fixes what rules can before the site is shown.
+    next = seoPass(next).spec;
     setStep(99);
     setSpec(next);
     save(next);
@@ -288,7 +295,7 @@ export default function Maker() {
       const settings = loadSettings();
       const st = await llmStatus(settings);
       if (!st.ok) throw new Error(st.error);
-      const next = await writeCopy(settings, st, s0);
+      const next = seoPass(await writeCopy(settings, st, s0)).spec;
       update({ ...next, media: specRef.current?.media ?? next.media });
       setJob(null);
       setNote("New words from your computer");
@@ -411,7 +418,7 @@ export default function Maker() {
     const s = specRef.current;
     if (!s) return;
     const slot = photoSlot.current;
-    const alt = s.brand.name;
+    const alt = altFor(s, slot);
     try {
       if (file.type.startsWith("image/")) return putMedia(slot, { kind: "image", src: await shrink(file), alt });
       if (file.type.startsWith("video/")) {
@@ -528,11 +535,14 @@ export default function Maker() {
           <button className={editing ? "on" : ""} onClick={() => setEditing(!editing)} aria-pressed={editing}>
             {editing ? "Done editing" : "Edit text"}
           </button>
-          <button className={mediaPanel ? "on" : ""} onClick={() => { setMediaPanel(!mediaPanel); setDetails(false); }} title="Your own video, photo or 3D scene for each scene, and the prompts to make them">
+          <button className={mediaPanel ? "on" : ""} onClick={() => { setMediaPanel(!mediaPanel); setDetails(false); setSeoOpen(false); }} title="Your own video, photo or 3D scene for each scene, and the prompts to make them">
             Your media
           </button>
-          <button className={details ? "on" : ""} onClick={() => { setDetails(!details); setMediaPanel(false); }} title="Sections, scenes, words, contact details and colour">
+          <button className={details ? "on" : ""} onClick={() => { setDetails(!details); setMediaPanel(false); setSeoOpen(false); }} title="Sections, scenes, words, contact details and colour">
             Sections &amp; words
+          </button>
+          <button className={seoOpen ? "on" : ""} onClick={() => { setSeoOpen(!seoOpen); setDetails(false); setMediaPanel(false); }} title="How search engines see every section, what was fixed for you, and the title and description in search results">
+            SEO
           </button>
           <button className="mk-primary" onClick={download} disabled={!!busy}>
             {busy || "Download"}
@@ -726,6 +736,7 @@ export default function Maker() {
             </label>
           </aside>
         )}
+        {seoOpen && <SeoPanel spec={spec} html={html} update={update} />}
       </div>
     </div>
   );

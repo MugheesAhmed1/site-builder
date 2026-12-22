@@ -1,4 +1,5 @@
 import type { LayoutId, SectionId } from "./layouts";
+import type { SeoSettings } from "./seo-head";
 
 // The site spec: everything one generated site says and shows, as plain data.
 // Our rules copywriter (engine/brief.ts) writes it; engine/render.ts turns
@@ -113,4 +114,6 @@ export interface SiteSpec {
   media: { hero: Media; feature?: Media; gallery: Media[]; film?: Media; /** The scroll film's shot for scenes 2 and 3 (layout "film"); null keeps the default. Scene 1 is the hero. */ scenes?: (Media | null)[] };
   /** The subject and mood, written by the director. */
   look: { photo: string; video: string; mood: string };
+  /** Search settings from the editor's SEO panel (engine/seo-head.ts); rules fill in what is unset. */
+  seo?: SeoSettings;
 }

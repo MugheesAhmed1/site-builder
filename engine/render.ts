@@ -5,6 +5,7 @@ import { opening } from "./openings";
 import { SECTION_IDS, section } from "./sections";
 import { LAYOUT_CSS } from "./layout-styles";
 import { KIT_CSS } from "./styles";
+import { seoHead } from "./seo-head";
 import type { SiteSpec } from "./types";
 
 export { rich } from "./kit";
@@ -67,17 +68,13 @@ export function renderSite(spec: SiteSpec, o: RenderOptions): string {
   const targets = navTargets(sections);
   const navHref = (_: string, i: number) => targets[i] ?? "#top";
   const year = new Date().getFullYear();
-  const title = `${plain(s.brand.name)} | ${plain(s.brand.tagline)}`;
 
   return `<!doctype html>
 <html lang="en" data-dir="${d.id}" data-mode="${d.mode}" data-layout="${layout.id}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(plain(s.hero.sub))}">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(plain(s.hero.sub))}">
+${seoHead(s, { accent, onAccent: onColor(accent), mapSrc: o.mapSrc })}
 <meta name="theme-color" content="${d.colors.bg}">
 <script>document.documentElement.classList.add("js");setTimeout(function(){var h=document.documentElement;if(!h.classList.contains("ready")){h.classList.add("ready");document.querySelectorAll("[data-split],[data-reveal],[data-clip]").forEach(function(e){e.classList.add("in")})}},4000)</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -99,10 +96,10 @@ ${sections.map((x, i) => section(x, c, i === 0)).join("\n\n")}
 
 <footer class="foot" data-foot><div class="wrap">
   <div class="foot-grid">
-    <div><h4>${esc(plain(s.brand.name))}</h4><p>${esc(s.brand.tagline)}.</p></div>
-    <div><h4>Visit</h4>${s.contact.address ? `<p>${esc(s.contact.address)}</p>` : ""}${s.contact.hours ? `<p>${esc(s.contact.hours)}</p>` : "<p>By appointment</p>"}</div>
-    <div><h4>Contact</h4>${s.contact.email ? `<a href="mailto:${esc(s.contact.email)}">${esc(s.contact.email)}</a>` : ""}${s.contact.phone ? `<a href="tel:${esc(s.contact.phone.replace(/[^+\d]/g, ""))}">${esc(s.contact.phone)}</a>` : ""}</div>
-    <div><h4>Explore</h4>${s.nav.links.map((l, i) => `<a href="${navHref(l, i)}">${esc(l)}</a>`).join("")}</div>
+    <div><h2>${esc(plain(s.brand.name))}</h2><p>${esc(s.brand.tagline)}.</p></div>
+    <div><h2>Visit</h2>${s.contact.address ? `<p>${esc(s.contact.address)}</p>` : ""}${s.contact.hours ? `<p>${esc(s.contact.hours)}</p>` : "<p>By appointment</p>"}</div>
+    <div><h2>Contact</h2>${s.contact.email ? `<a href="mailto:${esc(s.contact.email)}">${esc(s.contact.email)}</a>` : ""}${s.contact.phone ? `<a href="tel:${esc(s.contact.phone.replace(/[^+\d]/g, ""))}">${esc(s.contact.phone)}</a>` : ""}</div>
+    <div><h2>Explore</h2>${s.nav.links.map((l, i) => `<a href="${navHref(l, i)}">${esc(l)}</a>`).join("")}</div>
   </div>
   <div class="wordmark" style="--n:${(Math.max(4, plain(s.brand.name).length) * (d.display.case === "uppercase" ? 1.3 : 1)).toFixed(1)}" aria-hidden="true">${esc(plain(s.brand.name))}</div>
   <div class="legal"><span>© ${year} ${esc(plain(s.brand.name))}</span><a href="#top">Back to top ↑</a></div>
