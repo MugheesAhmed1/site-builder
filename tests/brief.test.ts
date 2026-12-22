@@ -3,6 +3,8 @@ import { EMPTY_BRIEF, FEATURES, INDUSTRIES, THEMES, briefLines, briefReady, brie
 import { folderFor } from "@/lib/prompt-writer";
 import { readIdea } from "@/lib/prompt-film-writer";
 import { writerUser } from "@/lib/prompt-gemini";
+import { filmSite } from "@/lib/film-site";
+import { seoPass } from "@/engine/seo";
 import { POST } from "@/app/api/prompt/route";
 
 const PIZZA: Brief = {
@@ -47,6 +49,22 @@ describe("brief form", () => {
     const r = readIdea(idea);
     expect(r.intents).toEqual(expect.arrayContaining(["menu", "booking", "map"]));
     expect(r.styles).toContain("dark");
+  });
+
+  it("builds the site under the name the person typed, with no stray brackets", () => {
+    const briefs: Brief[] = [
+      { ...EMPTY_BRIEF, name: "Upstairs", industry: "cafe", kind: "rooftop coffee bar that turns into a jazz bar at night", city: "Lahore", offer: "Pour-overs by day, live jazz from 9 pm." },
+      { ...EMPTY_BRIEF, name: "Selin Aydın", industry: "photography", city: "Istanbul", offer: "Wedding photography on 35mm film." },
+      { ...EMPTY_BRIEF, name: "Minutely", industry: "ai", offer: "Turns calls into meeting minutes in 30 seconds." },
+      { ...EMPTY_BRIEF, name: "Kiln & Co", industry: "product", kind: "handmade ceramic mugs", offer: "Small-batch stoneware mugs." },
+      { ...EMPTY_BRIEF, name: "kiln studio", industry: "product", offer: "Small-batch stoneware mugs." },
+      PIZZA,
+    ];
+    for (const b of briefs) {
+      const site = seoPass(filmSite(briefToIdea(b))).spec;
+      expect(site.brand.name).toBe(b.name);
+      expect(site.hero.eyebrow).not.toMatch(/[()]/);
+    }
   });
 
   it("files every industry under a kind of business the writer knows", () => {

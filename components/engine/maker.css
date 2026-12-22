@@ -190,3 +190,20 @@
 .mk-swatch:hover{scale:1.1}
 .mk-swatch input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
 
+
+/* Waiting without a stray screen: the quiet first moment (a spinner only if it takes a while), the
+   building screen's short idea line, and the preview's own loader under its first frame */
+.mk-wait{display:grid;place-items:center}
+.mk-spin{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.14);border-top-color:var(--mk-acc);animation:mk-spin .9s linear infinite}
+.mk-wait .mk-spin{opacity:0;animation:mk-spin .9s linear infinite,mk-show .3s ease .6s forwards}
+@keyframes mk-spin{to{rotate:360deg}}
+@keyframes mk-show{to{opacity:1}}
+.mk-working h1{max-width:18ch;overflow-wrap:anywhere}
+.mk-idea{margin:18px auto 0;max-width:56ch;color:var(--mk-muted);font-size:15px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;animation:mk-up 1.2s var(--mk-ease) .2s both}
+.mk-loading{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--mk-muted);font-size:13px;opacity:0;animation:mk-show .3s ease .4s forwards}
+/* In the editor, notes sit at the bottom of the preview, clear of the site's own menu */
+.mk-ready .mk-flash{top:auto;bottom:24px}
+@media (prefers-reduced-motion:reduce){.mk-spin,.mk-wait .mk-spin{animation:none;opacity:1}.mk-loading{animation:none;opacity:1}}
+/* The first build's building screen, over the editor until the site has painted, then fading away */
+.mk-cover{z-index:50;transition:opacity .5s var(--mk-ease)}
+.mk-cover.out{opacity:0;pointer-events:none}
