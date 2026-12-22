@@ -119,12 +119,12 @@ ${sections.map((x, i) => section(x, c, i === 0)).join("\n\n")}
 
 <footer class="foot" data-foot><div class="wrap">
   <div class="foot-grid">
-    <div><h4>${esc(plain(s.brand.name))}</h4><p>${esc(s.brand.tagline)}.</p></div>
+    <div><h2>${esc(plain(s.brand.name))}</h2><p>${esc(s.brand.tagline)}.</p></div>
     ${s.contact.address || s.contact.hours
-      ? `<div><h4>Visit</h4>${s.contact.address ? `<p>${esc(s.contact.address)}</p>` : ""}${s.contact.hours ? `<p>${esc(s.contact.hours)}</p>` : "<p>By appointment</p>"}</div>`
-      : "<div><h4>Online</h4><p>Wherever you are</p><p>Replies within a day</p></div>"}
-    <div><h4>Contact</h4>${s.contact.email ? `<a href="mailto:${esc(s.contact.email)}">${esc(s.contact.email)}</a>` : ""}${s.contact.phone ? `<a href="tel:${esc(s.contact.phone.replace(/[^+\d]/g, ""))}">${esc(s.contact.phone)}</a>` : ""}</div>
-    <div><h4>Explore</h4>${s.nav.links.map((l, i) => `<a href="${navHref(l, i)}">${esc(l)}</a>`).join("")}</div>
+      ? `<div><h2>Visit</h2>${s.contact.address ? `<p>${esc(s.contact.address)}</p>` : ""}${s.contact.hours ? `<p>${esc(s.contact.hours)}</p>` : "<p>By appointment</p>"}</div>`
+      : "<div><h2>Online</h2><p>Wherever you are</p><p>Replies within a day</p></div>"}
+    <div><h2>Contact</h2>${s.contact.email ? `<a href="mailto:${esc(s.contact.email)}">${esc(s.contact.email)}</a>` : ""}${s.contact.phone ? `<a href="tel:${esc(s.contact.phone.replace(/[^+\d]/g, ""))}">${esc(s.contact.phone)}</a>` : ""}</div>
+    <div><h2>Explore</h2>${s.nav.links.map((l, i) => `<a href="${navHref(l, i)}">${esc(l)}</a>`).join("")}</div>
   </div>
   <div class="wordmark" style="--n:${(Math.max(4, plain(s.brand.name).length) * (d.display.case === "uppercase" ? 1.3 : 1)).toFixed(1)}" aria-hidden="true">${esc(plain(s.brand.name))}</div>
   <div class="legal"><span>© ${year} ${esc(plain(s.brand.name))}</span><a href="#top">Back to top ↑</a></div>
