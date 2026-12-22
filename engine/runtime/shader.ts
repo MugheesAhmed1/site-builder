@@ -99,6 +99,55 @@ float h=fbm(p*1.8+vec2(t,-t*.6))+.3*fbm(p*4.-t);float f=fract(h*14.);
 float line=smoothstep(.08,0.,min(f,1.-f));float major=smoothstep(.06,0.,abs(fract(h*14./5.)-.5)-.45);
 vec3 col=mix(uC0,uC1,smoothstep(.2,.9,h)*.6);col=mix(col,uC2,line*(.22+.33*major));
 col+=(hash(gl_FragCoord.xy+uTime)-.5)*.03;gl_FragColor=vec4(col,1.);}`,
+  // Out-of-focus lights drifting past, ringed like a lens sees them.
+  bokeh: `void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 p=(gl_FragCoord.xy-.5*uRes)/uRes.y;float t=uTime*.05;
+vec3 col=mix(uC0,uC1,smoothstep(-.7,.9,p.y+.15*sin(t)));
+for(int i=0;i<14;i++){float fi=float(i);
+vec2 c=vec2(sin(fi*12.9+t*(.3+.05*fi))*.95,cos(fi*7.3+t*(.25+.04*fi))*.5);
+c+=(uMouse-.5)*.08*(1.+fi*.1);
+float r=.05+.13*fract(fi*.618);
+float d=length(p-c);
+float disk=smoothstep(r,r-.015-.03*fract(fi*.37),d);
+float ring=smoothstep(r,r-.007,d)-smoothstep(r-.007,r-.03,d);
+vec3 cc=mix(uC2,uC1*1.5+.1,fract(fi*.41));
+col+=cc*(disk*.16+ring*.1)*(.65+.35*sin(t*3.+fi));}
+float v=smoothstep(1.3,.2,length((uv-.5)*vec2(1.,1.2)));col*=mix(.55,1.,v);
+col+=(hash(gl_FragCoord.xy+uTime)-.5)*.03;gl_FragColor=vec4(col,1.);}`,
+  // Ribbons of colour folding across the frame, each with a bright crest.
+  ribbons: `void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 p=(gl_FragCoord.xy-.5*uRes)/uRes.y;float t=uTime*.1;
+p+=(uMouse-.5)*.1;vec3 col=uC0;
+for(int i=0;i<4;i++){float fi=float(i);
+float y=.22*sin(p.x*(1.3+fi*.4)+t*(1.+fi*.3)+fi*1.7)+.08*sin(p.x*3.1-t*1.3+fi)+(fi-1.5)*.17+uScroll*.1;
+float w=.06+.035*sin(p.x*2.+t+fi);
+float d=abs(p.y-y);
+float band=smoothstep(w,0.,d);
+vec3 c=mix(uC1*1.4+.05,uC2,fi/3.);
+col=mix(col,c,band*.6);
+col+=uC2*pow(max(0.,1.-d/(w*.35)),6.)*.22;}
+float v=smoothstep(1.3,.2,length((uv-.5)*vec2(1.,1.2)));col*=mix(.6,1.,v);
+col+=(hash(gl_FragCoord.xy+uTime)-.5)*.03;gl_FragColor=vec4(col,1.);}`,
+  // A printer's dot screen: dots swell where a slow cloud of colour passes.
+  halftone: `void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 p=(gl_FragCoord.xy-.5*uRes)/uRes.y;float t=uTime*.08;
+vec2 g=p*26.;vec2 id=floor(g);vec2 f=fract(g)-.5;
+float n=fbm(id/26.*1.4+vec2(t,-t*.6)+(uMouse-.5)*.4);
+float r=.06+.42*smoothstep(.3,.8,n);
+float dt=smoothstep(r,r-.07,length(f));
+vec3 base=mix(uC0,uC1,.3);
+vec3 col=mix(base,mix(uC1*1.6+.08,uC2,smoothstep(.5,.85,n)),dt);
+float v=smoothstep(1.3,.2,length((uv-.5)*vec2(1.,1.2)));col*=mix(.6,1.,v);
+gl_FragColor=vec4(col,1.);}`,
+  // Colour seen through fluted glass: soft fields broken into ribs, a highlight on each.
+  glass: `void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 p=(gl_FragCoord.xy-.5*uRes)/uRes.y;float t=uTime*.06;
+float fx=fract(uv.x*uRes.x/uRes.y*14.);
+vec2 q=p+vec2((fx-.5)*.12,0.)+(uMouse-.5)*.1;
+vec2 a=vec2(.35*sin(t*1.3),.2*cos(t*.9));vec2 b=vec2(-.4*cos(t*1.1),-.15*sin(t*1.6));
+float w=fbm(q*1.5+t)*.3;
+vec3 col=uC0;
+col=mix(col,uC1*1.5+.05,smoothstep(.7,0.,length(q-a)+w));
+col=mix(col,uC2,smoothstep(.55,0.,length(q-b)+w)*.85);
+col*=.8+.24*pow(sin(fx*3.14159),.6);
+col+=vec3(.07)*pow(max(0.,1.-abs(fx-.28)*4.),6.);
+col+=(hash(gl_FragCoord.xy+uTime)-.5)*.025;gl_FragColor=vec4(col,1.);}`,
 };
 
 function rgb(hex: string): [number, number, number] {

@@ -41,10 +41,17 @@ export function shotsOf(s: SiteSpec): (Media | undefined)[] {
 }
 
 /** A different backdrop for each scene that has no media of its own. */
-function sceneBackdrops(first: BackdropId): BackdropId[] {
-  const rest = (["aurora", "liquid", "mesh", "silk", "topo", "rays"] as BackdropId[]).filter((b) => b !== first);
+function sceneBackdrops(first: BackdropId, own?: BackdropId): BackdropId[] {
+  const rest = ([own, "aurora", "liquid", "mesh", "silk", "topo", "rays"].filter(Boolean) as BackdropId[]).filter((b) => b !== first);
   return [first, rest[0], rest[1]];
 }
+
+/** The word the film shows through: the name, or its first word when the name is long. */
+export const wordOf = (name: string) => {
+  const n = plain(name).trim();
+  const first = n.split(/\s+/)[0] ?? n;
+  return n.length <= 10 || first.length < 3 ? n : first;
+};
 
 /** A site's own web address, for the product window's address bar. */
 const domainOf = (name: string) => (plain(name).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "") || "studio") + ".com";
@@ -65,6 +72,29 @@ function chrome(c: Ctx, layout: LayoutId, sc: Scene[]): string {
     return `<i class="pt-edge" aria-hidden="true"></i><svg class="pt-ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="pt-c" d="M100,100 m-92,0 a92,92 0 1,1 184,0 a92,92 0 1,1 -184,0"/></defs><text><textPath href="#pt-c" textLength="572">${esc(ring)}</textPath></text></svg>`;
   }
   if (layout === "horizon") return `<i class="hz-arc" aria-hidden="true"></i>`;
+  if (layout === "split") return `<i class="sp-block" aria-hidden="true"></i>`;
+  if (layout === "letters") {
+    // The film shows through the name, cut out of a sheet of the page's colour (sized to the screen
+    // by the runtime, .mx-mask text); the sheet grows past the screen as the frame opens.
+    const word = wordOf(name);
+    return `<svg class="mx-mask lt-mask" aria-hidden="true" focusable="false"><defs><mask id="lt-m" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%"><rect width="100%" height="100%" fill="#fff"/><text id="lt-w" x="50%" y="50%" text-anchor="middle" dominant-baseline="central">${esc(word)}</text></mask></defs><rect class="lt-sheet" width="100%" height="100%" mask="url(#lt-m)"/><use class="lt-edge" href="#lt-w"/></svg>`;
+  }
+  if (layout === "folder") return `<i class="fd-stack" aria-hidden="true"><i></i><i></i></i><i class="fd-edge" aria-hidden="true"></i>`;
+  if (layout === "tiles") {
+    const where = plain(c.s.city) || plain(c.s.hero.eyebrow);
+    return `<div class="bt-tiles"><div class="bt-t bt-brand" aria-hidden="true"><span class="bt-mark">${esc(name.charAt(0).toUpperCase())}</span><p>${esc(plain(c.s.brand.tagline))}</p></div><div class="bt-t bt-where" aria-hidden="true"><span class="bt-dot"></span><b>${esc(where)}</b><span>${esc(plain(sc[0].name))} · ${esc(plain(sc[1].name))} · ${esc(plain(sc[2].name))}</span></div><a class="bt-t bt-go" href="#contact"><span>${esc(c.s.hero.cta)}</span><i aria-hidden="true">→</i></a></div>`;
+  }
+  if (layout === "slant") {
+    const words = (c.s.marquee.length ? c.s.marquee : sc.map((x) => plain(x.name))).map((w) => esc(w));
+    const run = [...words, ...words, ...words].join(" <i>✦</i> ");
+    return `<div class="sl-tape" aria-hidden="true"><span>${run} <i>✦</i> ${run}</span></div>`;
+  }
+  if (layout === "scrapbook") {
+    const where = plain(c.s.city);
+    return `<div class="sb-paper" aria-hidden="true"><i class="sb-tape sb-t1"></i><i class="sb-tape sb-t2"></i><p class="sb-cap">${esc(plain(sc[0].name))}, ${esc(name)}</p></div>${where ? `<span class="sb-stick" aria-hidden="true">${esc(where)}</span>` : ""}<svg class="sb-arrow" viewBox="0 0 120 80" aria-hidden="true"><path d="M6 62c22-30 52-44 92-40"/><path d="M84 10l16 12-18 10"/></svg>`;
+  }
+  if (layout === "grid")
+    return `<i class="gd-lines" aria-hidden="true"></i><i class="gd-ruler" aria-hidden="true"></i><i class="gd-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></i><span class="gd-lab gd-l1" aria-hidden="true">Fig. 01 / ${esc(name)}</span><span class="gd-lab gd-l2" aria-hidden="true">${esc(plain(c.s.city) || plain(c.s.hero.eyebrow))}</span><span class="gd-lab gd-l3" aria-hidden="true">Scroll ↓</span>`;
   if (layout === "editorial")
     return `<p class="ed-mast" style="--n:${Math.max(5, name.length)}" aria-hidden="true">${esc(name)}</p><p class="ed-fig" aria-hidden="true"><b>Fig. 1</b> ${esc(name)}, ${esc(plain(sc[0].name).toLowerCase())}</p>`;
   return "";
@@ -80,7 +110,7 @@ function filmOpening(c: Ctx): string {
   const L = LAYOUTS[layout];
   const sc = scenesOf(c.s);
   const shots = shotsOf(c.s);
-  const drops = sceneBackdrops(c.s.media.hero.kind === "shader" ? c.s.media.hero.preset : c.d.backdrop);
+  const drops = sceneBackdrops(c.s.media.hero.kind === "shader" ? c.s.media.hero.preset : c.d.backdrop, L.drop);
   const key = (i: number, part: "title" | "sub") => k(i ? `scenes.${i}.${part}` : `hero.${part}`);
   const sub = (i: number) => `<p class="fm-sub"${key(i, "sub")}>${esc(sc[i].sub)}</p>`;
   const head = (i: number, tag: string, attrs = "") => `<${tag} class="display fm-title"${attrs}${key(i, "title")}>${rich(sc[i].title)}</${tag}>`;
@@ -94,7 +124,7 @@ function filmOpening(c: Ctx): string {
   return `<section class="hero hero-film" data-hero data-pinned data-frames="${L.frames}"${own ? " data-own" : ""} id="top">
   <div class="pin-hero">
     <i class="fm-box" aria-hidden="true"></i>
-    <div class="fm-shots">${studio ? `<div class="fm-studio" data-studio="${esc(studio)}"${modelAttrs(c)} data-place="${L.place.join(",")}"${L.lift ? ` data-lift="${L.lift.join(",")}"` : ""}${L.size ? ` data-size="${L.size.join(",")}"` : ""} aria-hidden="true"></div>` : ""}${shots.map((m, i) => (i && m && m === c.s.media.hero ? "" : media(m, c, `media fm-shot fm-s${i}`, drops[i], `scene.${i}`))).join("")}</div>
+    <div class="fm-shots">${studio ? `<div class="fm-studio" data-studio="${esc(studio)}"${modelAttrs(c)} data-place="${L.place.join(",")}"${L.lift ? ` data-lift="${L.lift.join(",")}"` : ""}${L.size ? ` data-size="${L.size.join(",")}"` : ""}${L.box ? ` data-box="${L.box.join(",")}"` : ""} aria-hidden="true"></div>` : ""}${shots.map((m, i) => (i && m && m === c.s.media.hero ? "" : media(m, c, `media fm-shot fm-s${i}`, drops[i], `scene.${i}`))).join("")}</div>
     <div class="fm-wash" aria-hidden="true"></div>
     ${chrome(c, layout, sc)}
     <div class="ch-beats fm-beats wrap">

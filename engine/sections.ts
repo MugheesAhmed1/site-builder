@@ -1,7 +1,10 @@
-import { esc, k, media, modelAttrs, plain, pictureFor, rich, srcOf, stat, type Ctx } from "./kit";
-import type { SectionId } from "./layouts";
+import { esc, isNum, k, media, modelAttrs, plain, pictureFor, rich, srcOf, stat, type Ctx } from "./kit";
+import { LAYOUTS, isLayout, type SectionId } from "./layouts";
+import type { BackdropId } from "./types";
 import { mixHex } from "./directions";
 import { colorways, exploreOf } from "./explore";
+import { art, seedOf, type ArtKind } from "./art";
+import type { Media } from "./types";
 
 /** The scroll clip's address, or data-local for a file kept in this browser (filled by the runtime). */
 const filmSrc = (c: Ctx, src: string) => {
@@ -22,9 +25,14 @@ export const SECTION_IDS: Record<SectionId, string> = {
   bento: "features",
   rows: "features",
   sticky: "features",
+  stack: "features",
+  panels: "features",
+  menu: "features",
   gallery: "inside",
   process: "process",
+  timeline: "process",
   stats: "numbers",
+  band: "numbers",
   quote: "voices",
   faq: "faq",
   cta: "contact",
@@ -33,6 +41,32 @@ export const SECTION_IDS: Record<SectionId, string> = {
 export function section(id: SectionId, c: Ctx, first: boolean): string {
   return SECTIONS[id](c, first);
 }
+
+/** A picture for a card: the person's own photo when there is one (a plain image: these cards hold
+ * no WebGL backdrop, a page has room for only so many), else a piece of generative art in the
+ * site's colours, different for each card. */
+function picture(c: Ctx, m: Media | undefined, i: number, kinds: ArtKind[]): string {
+  if (m && m.kind === "image") {
+    const mapped = c.o.mapSrc ? c.o.mapSrc(m.src) : m.src;
+    const src = mapped.startsWith("local:") ? ` data-local="${esc(mapped.slice(6))}"` : ` src="${srcOf({ ...c.o, mapSrc: undefined }, mapped)}"`;
+    return `<img class="pic"${src} alt="${esc(m.alt)}" loading="lazy" decoding="async">`;
+  }
+  return art(seedOf(c.s.brand.name + c.s.seed) + i * 7919, kinds[i % kinds.length]);
+}
+
+/** The layout's own light backdrop for its panels, else the given one. */
+const dropOf = (c: Ctx, fall: BackdropId): BackdropId => (isLayout(c.s.layout) ? LAYOUTS[c.s.layout].drop : undefined) ?? fall;
+
+/** Which pictures a layout's cards draw, so the same section looks like its layout. */
+const ART_BY: Record<string, ArtKind[]> = {
+  grid: ["halftone", "rays", "arcs", "rings"],
+  scrapbook: ["petals", "orbs", "waves", "rings"],
+  split: ["arcs", "stripes", "rings", "halftone"],
+  letters: ["rays", "orbs", "stripes", "waves"],
+  slant: ["stripes", "rays", "waves", "arcs"],
+  tiles: ["orbs", "arcs", "halftone", "petals"],
+};
+const kindsFor = (c: Ctx): ArtKind[] => ART_BY[c.s.layout ?? ""] ?? ["orbs", "rings", "waves", "arcs"];
 
 const featureHead = (c: Ctx) =>
   `<div class="sec-head"><div><p class="kicker" data-reveal${k("features.kicker")}>${esc(c.s.features.kicker)}</p><h2 class="display h2" data-split${k("features.title")}>${rich(c.s.features.title)}</h2></div><p class="lead" data-reveal${k("brand.tagline")}>${esc(c.s.brand.tagline)}</p></div>`;
@@ -100,7 +134,7 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
     ${s.features.items
       .map((it, i) =>
         i === 0
-          ? `<article class="card big" data-clip data-spot data-tilt="4">${media(feature, c, "media", d.mode === "dark" ? "aurora" : "mesh", "feature")}<div class="veil"></div><div class="txt"><span class="num">01</span><h3${k(`features.items.${i}.title`)}>${esc(it.title)}</h3><p${k(`features.items.${i}.body`)}>${esc(it.body)}</p></div></article>`
+          ? `<article class="card big" data-clip data-spot data-tilt="4">${media(feature, c, "media", dropOf(c, d.mode === "dark" ? "aurora" : "mesh"), "feature")}<div class="veil"></div><div class="txt"><span class="num">01</span><h3${k(`features.items.${i}.title`)}>${esc(it.title)}</h3><p${k(`features.items.${i}.body`)}>${esc(it.body)}</p></div></article>`
           : `<article class="card${i === 3 ? " wide" : ""}" data-reveal data-spot data-tilt="${i === 3 ? 3 : 7}" style="--d:${i * 80}ms"><span class="num">${String(i + 1).padStart(2, "0")}</span><div><h3${k(`features.items.${i}.title`)}>${esc(it.title)}</h3><p${k(`features.items.${i}.body`)}>${esc(it.body)}</p></div></article>`,
       )
       .join("")}
@@ -137,6 +171,72 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
 </div></section>`;
   },
 
+  // Stacking cards: each service a big card that sticks under the one before as the page scrolls,
+  // so they pile up like a deck.
+  stack: (c) => {
+    const { s } = c;
+    const kinds = kindsFor(c);
+    return `<section class="sec stack-sec" id="features"><div class="wrap">
+  ${featureHead(c)}
+  <div class="stk">${s.features.items
+    .map(
+      (it, i) => `<article class="stk-card" style="--i:${i}" data-spot><div class="stk-txt"><b class="num">${String(i + 1).padStart(2, "0")} / ${String(s.features.items.length).padStart(2, "0")}</b><h3 class="display"${k(`features.items.${i}.title`)}>${esc(it.title)}</h3><p${k(`features.items.${i}.body`)}>${esc(it.body)}</p></div><div class="stk-pic">${picture(c, pictureFor(s, i), i, kinds)}</div></article>`,
+    )
+    .join("")}</div>
+</div></section>`;
+  },
+
+  // Opening panels: the services side by side as tall panels; the one under the pointer (or
+  // keyboard focus, or a tap) opens wide to tell its story. Stacked open on phones.
+  panels: (c) => {
+    const { s } = c;
+    const kinds = kindsFor(c);
+    return `<section class="sec panels-sec" id="features"><div class="wrap">
+  ${featureHead(c)}
+  <div class="pnl" data-panels>${s.features.items
+    .map(
+      (it, i) => `<article class="pnl-i${i === 0 ? " on" : ""}" tabindex="0" data-reveal style="--d:${i * 80}ms"><div class="pnl-pic">${picture(c, pictureFor(s, i), i, kinds)}</div><div class="pnl-veil"></div><b class="num">${String(i + 1).padStart(2, "0")}</b><div class="pnl-txt"><h3 class="display"${k(`features.items.${i}.title`)}>${esc(it.title)}</h3><p${k(`features.items.${i}.body`)}>${esc(it.body)}</p></div></article>`,
+    )
+    .join("")}</div>
+</div></section>`;
+  },
+
+  // A list like a menu or a price list: each service on its own line, a dotted leader to its
+  // number, its sentence under it; the heading stays beside the list as it scrolls.
+  menu: (c) => {
+    const { s } = c;
+    return `<section class="sec menu-sec" id="features"><div class="wrap mn-grid">
+  <div class="mn-head"><p class="kicker" data-reveal${k("features.kicker")}>${esc(s.features.kicker)}</p><h2 class="display h2" data-split${k("features.title")}>${rich(s.features.title)}</h2><p class="lead" data-reveal${k("brand.tagline")}>${esc(s.brand.tagline)}</p></div>
+  <ol class="mn">${s.features.items
+    .map(
+      (it, i) => `<li data-reveal style="--d:${i * 70}ms"><div class="mn-row"><h3 class="display"${k(`features.items.${i}.title`)}>${esc(it.title)}</h3><i class="mn-dots" aria-hidden="true"></i><b class="num">${String(i + 1).padStart(2, "0")}</b></div><p${k(`features.items.${i}.body`)}>${esc(it.body)}</p></li>`,
+    )
+    .join("")}</ol>
+</div></section>`;
+  },
+
+  // The steps on a line that draws itself as the page scrolls past (runtime/nav.ts sets --p).
+  timeline: (c) => {
+    const { s } = c;
+    return `<section class="sec tl-sec" id="process" data-tl><div class="wrap tl-grid">
+  <div class="tl-head"><p class="kicker" data-reveal${k("process.kicker")}>${esc(s.process.kicker)}</p><h2 class="display h2" data-split${k("process.title")}>${rich(s.process.title)}</h2></div>
+  <div class="tl-body"><i class="tl-line" aria-hidden="true"><i></i></i><ol class="tl">${s.process.steps
+    .map(
+      (st, i) => `<li data-reveal style="--d:${i * 90}ms"><b class="tl-dot">${String(i + 1).padStart(2, "0")}</b><h3 class="display"${k(`process.steps.${i}.title`)}>${esc(st.title)}</h3><p${k(`process.steps.${i}.body`)}>${esc(st.body)}</p></li>`,
+    )
+    .join("")}</ol></div>
+</div></section>`;
+  },
+
+  // The numbers big, on a full-width band of the accent colour.
+  band: ({ s }) =>
+    s.stats.length
+      ? `<section class="band" id="numbers"><div class="wrap"><h2 class="kicker" data-reveal>${esc(plain(s.brand.name))} in numbers</h2></div><div class="wrap bd-grid">${s.stats
+          .slice(0, 3)
+          .map((x, i) => `<div data-reveal style="--d:${i * 90}ms"><b${isNum(x.value) ? ` data-count="${esc(x.value)}"` : ""}${k(`stats.${i}.value`)}>${esc(x.value)}</b><span${k(`stats.${i}.label`)}>${esc(x.label)}</span></div>`)
+          .join("")}</div><p class="bd-tag" aria-hidden="true">${esc(plain(s.brand.name))} · ${esc(plain(s.brand.tagline))}</p></section>`
+      : "",
+
   gallery: (c) => {
     const { s, d } = c;
     const shots = [0, 1, 3].map((i) => ({ m: s.media.gallery[i], i })).filter((x) => x.m && x.m.kind !== "shader");
@@ -162,7 +262,7 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
       <ol class="steps">${s.process.steps.map((st, i) => `<li${i === 0 ? ' class="on"' : ""}><b>${String(i + 1).padStart(2, "0")}</b><span${k(`process.steps.${i}.title`)}>${esc(st.title)}</span></li>`).join("")}</ol>
       <div class="bar"><i></i></div>
     </div>
-    <div class="orb">${media({ kind: "shader", preset: d.mode === "dark" ? "silk" : "mesh" }, c)}<div class="veil" style="background:color-mix(in srgb,var(--bg) 35%,transparent)"></div>
+    <div class="orb">${media({ kind: "shader", preset: dropOf(c, d.mode === "dark" ? "silk" : "mesh") }, c)}<div class="veil" style="background:color-mix(in srgb,var(--bg) 35%,transparent)"></div>
       <div class="slides">${s.process.steps.map((st, i) => `<div class="slide${i === 0 ? " on" : ""}"><b>${String(i + 1).padStart(2, "0")}</b><p${k(`process.steps.${i}.body`)}>${esc(st.body)}</p></div>`).join("")}</div>
     </div>
   </div></div>
@@ -196,7 +296,7 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
     const deep = mixHex(hex(d.colors.bg), "#000000", 0.82);
     const glow: [string, string, string] = [deep, mixHex(deep, hex(accent), 0.35), hex(accent)];
     return `<section class="cta" id="contact"><div class="cta-card" data-clip data-tilt="2.5">
-  ${media(gallery[2] ?? { kind: "shader", preset: d.backdrop === "mesh" ? "silk" : d.backdrop }, { ...c, d: { ...d, glow, mode: "dark" } }, "media", d.backdrop, "gallery.2")}
+  ${media(gallery[2] ?? { kind: "shader", preset: dropOf(c, d.backdrop === "mesh" ? "silk" : d.backdrop) }, { ...c, d: { ...d, glow, mode: "dark" } }, "media", d.backdrop, "gallery.2")}
   <div class="veil"></div>
   <h2 class="display" data-split${k("cta.title")}>${rich(s.cta.title)}</h2>
   <p data-reveal${k("cta.sub")}>${esc(s.cta.sub)}</p>
