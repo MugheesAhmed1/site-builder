@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DIRECTIONS } from "@/engine/directions";
 import { buildZip } from "@/engine/export";
-import { SECTION_NAMES, type SectionId } from "@/engine/layouts";
+import { renamed } from "@/lib/rename";
+import { LAYOUTS, LAYOUT_IDS, SECTION_NAMES, fitsFor, isLayout, pickLayout, shapeOf, shapeWords, type LayoutId, type SectionId } from "@/engine/layouts";
 import { filmSite } from "@/lib/film-site";
 import { renderSite, sectionsOf } from "@/engine/render";
 import { scenesOf } from "@/engine/openings";
@@ -12,6 +13,10 @@ import { isLocal, keepFile, keepOnly, readFile } from "@/lib/local-media";
 import { comfyStatus, filmJob, llmStatus, loadSettings, makeMedia, readManifest, writeCopy } from "@/lib/local-ai";
 import { backdrop } from "@/engine/runtime/shader";
 import type { Media, SiteSpec } from "@/engine/types";
+import { altFor, seoPass } from "@/engine/seo";
+import { colorways, exploreOf } from "@/engine/explore";
+import { accentFor, themed } from "@/engine/directions";
+import SeoPanel from "./SeoPanel";
 import "./maker.css";
 
 // /create: the editor for the site our own builder made from a build prompt (lib/film-site.ts).
@@ -29,8 +34,11 @@ const KEY = "engine:site:v1";
 
 type Phase = "idle" | "working" | "ready";
 
-/** Every address the site's media uses. */
-const srcsOf = (m: SiteSpec["media"]) => [m.hero, m.feature, m.film, ...m.gallery, ...(m.scenes ?? [])].flatMap((x) => (x && x.kind !== "shader" ? [x.src] : []));
+/** Every address the site's media uses, and its own 3D model's. */
+const srcsOf = (m: SiteSpec["media"], model?: SiteSpec["model"]) => [
+  ...[m.hero, m.feature, m.film, ...m.gallery, ...(m.scenes ?? [])].flatMap((x) => (x && x.kind !== "shader" ? [x.src] : [])),
+  ...(model ? [model.src] : []),
+];
 
 /** Media a site saved before this version fetched for itself (stock clips, found photos) is
  * dropped: only the person's own files and the light backdrops stay. */
@@ -44,6 +52,9 @@ function ownMedia(m: SiteSpec["media"]): SiteSpec["media"] {
     scenes: m.scenes?.map((x) => own(x) ?? null),
   };
 }
+
+/** The accent colour a site wears (its theme's, its own pick, or its look's). */
+const accentOf = (s: SiteSpec) => accentFor(themed(DIRECTIONS[s.direction] ?? DIRECTIONS.nocturne, s.theme), s.theme && !s.accent ? 0 : s.seed, s.accent);
 
 const KINDS: Record<Media["kind"], string> = { shader: "Light backdrop", image: "Your photo", video: "Your video", scene: "Your 3D scene" };
 
@@ -125,7 +136,35 @@ function setPath(spec: SiteSpec, path: string, value: string): SiteSpec {
   return out;
 }
 
+
 /** A photo from the person's device, scaled to at most 1600 px and saved as JPEG. */
+/** Width over height of a photo or video file, so the layout can fit its frame to it. */
+async function aspectOf(file: File): Promise<number | undefined> {
+  const url = URL.createObjectURL(file);
+  try {
+    if (file.type.startsWith("image/")) {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img.naturalWidth / img.naturalHeight || undefined;
+    }
+    const v = document.createElement("video");
+    v.muted = true;
+    v.preload = "metadata";
+    v.src = url;
+    await new Promise((ok, no) => {
+      v.onloadedmetadata = ok;
+      v.onerror = no;
+      setTimeout(no, 8000);
+    });
+    return v.videoWidth / v.videoHeight || undefined;
+  } catch {
+    return undefined;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 async function shrink(file: File): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
@@ -151,11 +190,14 @@ export default function Maker() {
   // A job on the person's own computer (lib/local-ai.ts): what it is doing, and how far it is.
   const [job, setJob] = useState<{ text: string; done: number; total: number; error?: boolean } | null>(null);
   const jobCtl = useRef<AbortController | null>(null);
+  // The name as it was when the person started typing a new one (see renamed()).
+  const nameAt = useRef("");
   const [spec, setSpec] = useState<SiteSpec | null>(null);
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [editing, setEditing] = useState(false);
   const [details, setDetails] = useState(false);
   const [mediaPanel, setMediaPanel] = useState(false);
+  const [seoOpen, setSeoOpen] = useState(false);
   const [busy, setBusy] = useState("");
   const [origin, setOrigin] = useState("");
   const [note, setNote] = useState("");
@@ -192,10 +234,14 @@ export default function Maker() {
         if (s && s.v === 2) {
           // Sites saved before the scroll film was the only opening keep their words and open on it;
           // sites saved before media became the person's own keep only what they added.
-          if (s.layout !== "film") Object.assign(s, { layout: "film", sections: undefined });
+          if (!isLayout(s.layout)) Object.assign(s, { layout: "film", sections: undefined });
           s.media = ownMedia(s.media);
           delete (s as { footage?: boolean }).footage;
           delete (s as { clips?: string[] }).clips;
+          // Sites saved before the SEO tool get its pass once.
+          if (!s.seo) Object.assign(s, seoPass(s).spec);
+          // Sites saved before the 3D explorer get its words, so they can be edited in place.
+          if (!s.explore && (s.studio || s.model)) s.explore = exploreOf(s);
           setSpec(s);
           setLine(s.query);
           setPhase("ready");
@@ -210,7 +256,7 @@ export default function Maker() {
   /** Our own builder: the build prompt's plan for an idea (lib/film-site.ts) as an editable site,
    * opening on the scroll film with the prompt's words, fonts and colours. A rewrite keeps the
    * person's own media. */
-  const makeFilm = useCallback(async (text: string, turn = 0, keep?: SiteSpec["media"], local = false) => {
+  const makeFilm = useCallback(async (text: string, turn = 0, keep?: SiteSpec["media"], local = false, ownLayout?: LayoutId) => {
     const q = text.trim();
     if (q.length < 3) return;
     setPhase("working");
@@ -219,7 +265,10 @@ export default function Maker() {
     setEditing(false);
     scrollY.current = 0;
     const made = filmSite(q, turn);
-    let next = keep ? { ...made, media: keep } : made;
+    // A rewrite keeps the person's own media and 3D model.
+    let next = keep ? { ...made, media: keep, model: specRef.current?.model } : made;
+    // The layout suits the person's own media too; one they picked themselves stays.
+    if (keep) next = ownLayout ? { ...next, layout: ownLayout, layoutOwn: true } : { ...next, layout: pickLayout(next) };
     if (local) {
       // Our rules draft first, then the model on the person's computer rewrites every word.
       setStep(1);
@@ -239,6 +288,8 @@ export default function Maker() {
       await new Promise((r) => setTimeout(r, 1500));
       clearInterval(timer);
     }
+    // The SEO pass checks every section and fixes what rules can before the site is shown.
+    next = seoPass(next).spec;
     setStep(99);
     setSpec(next);
     save(next);
@@ -288,7 +339,7 @@ export default function Maker() {
       const settings = loadSettings();
       const st = await llmStatus(settings);
       if (!st.ok) throw new Error(st.error);
-      const next = await writeCopy(settings, st, s0);
+      const next = seoPass(await writeCopy(settings, st, s0)).spec;
       update({ ...next, media: specRef.current?.media ?? next.media });
       setJob(null);
       setNote("New words from your computer");
@@ -372,6 +423,18 @@ export default function Maker() {
         update(setPath(specRef.current, m.key, m.value));
       }
       if (m.type === "engine-photo" && m.slot) pick(m.slot);
+      // The person's own model is in the 3D explorer: its numbered parts take the model's own
+      // names, once per model (after that the words are the person's).
+      const names = (e.data as { names?: unknown }).names;
+      if (m.type === "engine-model-parts" && Array.isArray(names) && specRef.current?.model) {
+        const s = specRef.current;
+        const x = exploreOf(s);
+        if (x.from === s.model!.src) return;
+        const LINES = ["Turn it round to see this part from every side.", "Open it up to see how this part fits with the rest.", "Look closer: every detail here is part of the design."];
+        const spots = names.slice(0, 3).map((n, i) => ({ title: typeof n === "string" && n ? n : `Part ${i + 1}`, body: LINES[i] }));
+        update({ ...s, explore: { ...x, spots, from: s.model!.src } });
+        setNote("The 3D explorer's numbered parts are named after your model. Click their words on the page to rename them.");
+      }
     };
     addEventListener("message", on);
     return () => removeEventListener("message", on);
@@ -396,13 +459,24 @@ export default function Maker() {
     if (!s) return;
     const media = { ...s.media, gallery: [...s.media.gallery], scenes: [...(s.media.scenes ?? [null, null, null])] };
     const backdrop: Media = { kind: "shader", preset: DIRECTIONS[s.direction].backdrop };
-    if (slot === "hero" || slot === "scene.0") media.hero = m ?? backdrop;
-    else if (slot.startsWith("scene.")) media.scenes[Number(slot.split(".")[1])] = m;
+    let next: SiteSpec = { ...s, media };
+    if (slot === "hero" || slot === "scene.0") {
+      media.hero = m ?? backdrop;
+      // A new first shot re-fits the layout to its shape (a tall clip gets a tall frame), unless
+      // the person picked the layout themselves.
+      if (!s.layoutOwn) {
+        const layout = pickLayout(next);
+        if (layout !== (s.layout ?? "film")) {
+          next = { ...next, layout };
+          setNote(`Layout: ${LAYOUTS[layout].name}, to fit ${shapeWords(shapeOf(media.hero))}`);
+        }
+      }
+    } else if (slot.startsWith("scene.")) media.scenes[Number(slot.split(".")[1])] = m;
     else if (slot === "film") media.film = m ?? undefined;
     else if (slot === "feature") media.feature = m ?? undefined;
     else if (slot.startsWith("gallery.")) media.gallery[Number(slot.split(".")[1])] = m ?? backdrop;
-    update({ ...s, media });
-    keepOnly(srcsOf(media));
+    update(next);
+    keepOnly(srcsOf(media, s.model));
   };
 
   /** A file from the person's device: a photo (made small and kept in the site), a video or a 3D
@@ -411,17 +485,19 @@ export default function Maker() {
     const s = specRef.current;
     if (!s) return;
     const slot = photoSlot.current;
-    const alt = s.brand.name;
+    const alt = altFor(s, slot);
     if (slot === "kaggle") return importFilm(file);
     try {
-      if (file.type.startsWith("image/")) return putMedia(slot, { kind: "image", src: await shrink(file), alt });
+      if (slot === "model") return putModel(file);
+      if (file.type.startsWith("image/")) return putMedia(slot, { kind: "image", src: await shrink(file), alt, aspect: await aspectOf(file) });
       if (file.type.startsWith("video/")) {
         if (file.size > 200 * 1024 * 1024) return setNote("That video is over 200 MB. Export it shorter or smaller (8 seconds of 1080p is plenty) and add it again.");
         setNote("Adding your video");
         const src = await keepFile(file);
         cache.current.set(src, file);
+        const aspect = await aspectOf(file);
         setNote("");
-        return putMedia(slot, { kind: "video", src, alt });
+        return putMedia(slot, { kind: "video", src, alt, aspect });
       }
       if (/\.html?$/i.test(file.name) || file.type === "text/html") {
         const html = await file.text();
@@ -470,17 +546,78 @@ export default function Maker() {
     }
   };
 
+  /** The person's own 3D model (.glb): it stands in for our built subject in the opening's 3D film
+   * and the 3D explorer, kept in this browser until the download. */
+  const putModel = async (file: File) => {
+    const s = specRef.current;
+    if (!s) return;
+    if (!/\.glb$/i.test(file.name)) return setNote("Add a 3D model as one .glb file (in Blender: File, Export, glTF 2.0, format glTF Binary).");
+    if (file.size > 60 * 1024 * 1024) return setNote("That model is over 60 MB, too heavy for a web page. Export it smaller (fewer polygons, 1K or 2K textures) and add it again.");
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    if (String.fromCharCode(...head) !== "glTF") return setNote("That file is not a glTF Binary model. Export it again as .glb.");
+    setNote("Adding your 3D model");
+    const src = await keepFile(file);
+    cache.current.set(src, file);
+    const name = file.name.replace(/\.glb$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 60);
+    const next: SiteSpec = { ...s, model: { src, name }, studioOff: s.media.hero.kind === "shader" ? false : s.studioOff };
+    update(next);
+    keepOnly(srcsOf(next.media, next.model));
+    setNote(`${s.media.hero.kind === "shader" ? "The opening and the 3D explorer" : "The 3D explorer"} now show your 3D model`);
+  };
+  const dropModel = () => {
+    const s = specRef.current;
+    if (!s) return;
+    const next = { ...s, model: undefined };
+    update(next);
+    keepOnly(srcsOf(next.media));
+  };
+  /** One colourway swatch of the 3D explorer, changed. */
+  const setColor = (i: number, color: string) => {
+    const s = specRef.current;
+    if (!s) return;
+    const x = exploreOf(s);
+    const colors = [...(x.colors?.length ? x.colors : colorways(accentOf(s)))];
+    colors[i] = color;
+    update({ ...s, explore: { ...x, colors } });
+  };
+  /** The 3D explorer section on or off. */
+  const toggleExplore = () => {
+    const s = specRef.current;
+    if (!s) return;
+    const list = sectionsOf(s);
+    const sections: SectionId[] = list.includes("explore") ? list.filter((x) => x !== "explore") : [...list.slice(0, 2), "explore", ...list.slice(2)];
+    update({ ...s, sections });
+  };
+
   // The person's own files, read once from this browser and handed to each new preview frame.
   const cache = useRef(new Map<string, Blob | string>());
   const sendFiles = async (win: Window, s: SiteSpec) => {
     const files: Record<string, Blob | string> = {};
-    for (const src of srcsOf(s.media).filter(isLocal)) {
+    for (const src of srcsOf(s.media, s.model).filter(isLocal)) {
       const f = cache.current.get(src) ?? (await readFile(src));
       if (f === undefined) continue;
       cache.current.set(src, f);
       files[src.slice(6)] = f;
     }
     if (Object.keys(files).length) win.postMessage({ type: "engine-files", files }, "*");
+  };
+
+  /** Picks a layout; the person's own pick stays whatever they add later. */
+  const setLayout = (layout: LayoutId) => {
+    const s = specRef.current;
+    if (!s) return;
+    update({ ...s, layout, layoutOwn: true });
+  };
+  /** The next layout that suits the site's subject and media (any layout once those run out). */
+  const nextLayout = () => {
+    const s = specRef.current;
+    if (!s) return;
+    const fits = fitsFor(s);
+    const ring = [...fits, ...LAYOUT_IDS.filter((id) => !fits.includes(id))];
+    const at = ring.indexOf(s.layout ?? "film");
+    const layout = ring[(at + 1) % ring.length];
+    setLayout(layout);
+    setNote(`Layout: ${LAYOUTS[layout].name}${fits.includes(layout) ? "" : ` (not the closest fit for ${shapeWords(shapeOf(s.media.hero))})`}`);
   };
 
   const copy = async (text: string, what: string) => {
@@ -553,8 +690,11 @@ export default function Maker() {
           <span className="mk-hide-sm">New site</span>
         </button>
         <div className="mk-tools">
-          <button onClick={() => makeFilm(spec.query, spec.seed + 1, spec.media)} title="Another take on the same prompt: other words, fonts and colours. Your own media stays.">
+          <button onClick={() => makeFilm(spec.query, spec.seed + 1, spec.media, false, spec.layoutOwn ? spec.layout : undefined)} title="Another take on the same prompt: other words, fonts, colours and layout. Your own media stays.">
             Rewrite
+          </button>
+          <button onClick={() => nextLayout()} title="Another layout that suits your subject and your media">
+            Next layout
           </button>
           <span className="mk-sep" />
           <button className={device === "phone" ? "on" : ""} onClick={() => setDevice(device === "phone" ? "desktop" : "phone")}>
@@ -563,11 +703,14 @@ export default function Maker() {
           <button className={editing ? "on" : ""} onClick={() => setEditing(!editing)} aria-pressed={editing}>
             {editing ? "Done editing" : "Edit text"}
           </button>
-          <button className={mediaPanel ? "on" : ""} onClick={() => { setMediaPanel(!mediaPanel); setDetails(false); }} title="Your own video, photo or 3D scene for each scene, and the prompts to make them">
+          <button className={mediaPanel ? "on" : ""} onClick={() => { setMediaPanel(!mediaPanel); setDetails(false); setSeoOpen(false); }} title="Your own video, photo or 3D scene for each scene, and the prompts to make them">
             Your media
           </button>
-          <button className={details ? "on" : ""} onClick={() => { setDetails(!details); setMediaPanel(false); }} title="Sections, scenes, words, contact details and colour">
+          <button className={details ? "on" : ""} onClick={() => { setDetails(!details); setMediaPanel(false); setSeoOpen(false); }} title="Sections, scenes, words, contact details and colour">
             Sections &amp; words
+          </button>
+          <button className={seoOpen ? "on" : ""} onClick={() => { setSeoOpen(!seoOpen); setDetails(false); setMediaPanel(false); }} title="How search engines see every section, what was fixed for you, and the title and description in search results">
+            SEO
           </button>
           <button className="mk-primary" onClick={download} disabled={!!busy}>
             {busy || "Download"}
@@ -616,7 +759,7 @@ export default function Maker() {
               />
             ))}
           </div>
-          <input ref={fileInput} type="file" accept="video/*,image/*,.html,.htm,.zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putFile(f); e.target.value = ""; }} />
+          <input ref={fileInput} type="file" accept="video/*,image/*,.html,.htm,.glb,.zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putFile(f); e.target.value = ""; }} />
           {editing && <p className="mk-hint">Click any words to type over them. Click a scene&apos;s background to add your own video, photo or 3D scene.</p>}
         </div>
         {mediaPanel && (
@@ -637,15 +780,39 @@ export default function Maker() {
                 <button onClick={() => pick("kaggle", ".zip,application/zip")}>Add the film from Kaggle</button>
               </div>
             </div>
-            {spec.studio && (
-              <div className="mk-group mk-media">
-                <span className="mk-label">3D studio film</span>
-                <p className="mk-note">Until you add a film of your own, your subject is built in 3D and filmed as you scroll: it turns, comes apart and comes back together. Your own video or photo for scene 1 replaces it.</p>
-                <div className="mk-row">
-                  <button aria-pressed={!spec.studioOff} onClick={() => update({ ...spec, studioOff: !spec.studioOff })}>{spec.studioOff ? "Turn it on" : "Turn it off"}</button>
-                </div>
+            <div className="mk-group mk-media mk-3d">
+              <span className="mk-label">
+                Your subject in 3D <em>{spec.model ? `Your model: ${spec.model.name}` : spec.studio ? "Built for you" : "Add a model"}</em>
+              </span>
+              <p className="mk-note">
+                Visitors drag it round in the opening (a tap spins it), and the 3D explorer section lets them turn it, zoom in, take it apart and read what each numbered part does. Your own 3D model (.glb) takes its place everywhere: export one from Blender (free) or any 3D app.
+              </p>
+              <div className="mk-row">
+                <button onClick={() => pick("model", ".glb,model/gltf-binary")}>{spec.model ? "Change 3D model" : "Add 3D model (.glb)"}</button>
+                {spec.model && <button onClick={dropModel}>Remove model</button>}
+                {(spec.studio || spec.model) && (
+                  <button aria-pressed={!spec.studioOff} onClick={() => update({ ...spec, studioOff: !spec.studioOff })} title="The 3D subject in the opening, until you add a film of your own for scene 1">
+                    {spec.studioOff ? "3D opening: off" : "3D opening: on"}
+                  </button>
+                )}
+                {(spec.studio || spec.model) && (
+                  <button aria-pressed={sectionsOf(spec).includes("explore")} onClick={toggleExplore}>
+                    {sectionsOf(spec).includes("explore") ? "3D explorer: on" : "3D explorer: off"}
+                  </button>
+                )}
               </div>
-            )}
+              {(spec.studio || spec.model) && sectionsOf(spec).includes("explore") && !spec.model && (
+                <div className="mk-row mk-swatches" role="group" aria-label="Colourways in the 3D explorer">
+                  <span className="mk-note">Colourways</span>
+                  {(exploreOf(spec).colors?.length ? exploreOf(spec).colors! : colorways(accentOf(spec))).map((c, i) => (
+                    <label key={i} className="mk-swatch" style={{ background: c }} title={i ? `Colourway ${i + 1}` : "Your site's own colour"}>
+                      <input type="color" value={c} onChange={(e) => setColor(i, e.target.value)} aria-label={i ? `Colourway ${i + 1}` : "Your site's own colour"} />
+                    </label>
+                  ))}
+                </div>
+              )}
+              {spec.media.hero.kind !== "shader" && <p className="mk-note">Scene 1 has your own video or photo, so the opening shows that; the 3D explorer still shows the 3D subject.</p>}
+            </div>
             <p className="mk-note">
               Nothing is fetched for you: every shot is yours. Copy a scene&apos;s video prompt into Open Higgsfield AI (open source, on GitHub) or any image-to-video tool, or copy the 3D prompt into Claude chat, which gives you one HTML file. Then add what you made here.
             </p>
@@ -695,6 +862,18 @@ export default function Maker() {
         )}
         {details && (
           <aside className="mk-edit" aria-label="Edit your site">
+            <div className="mk-group" role="group" aria-label="Layout">
+              <span className="mk-label">Layout</span>
+              <p className="mk-note">Picked to fit {shapeWords(shapeOf(spec.media.hero))}. Marked ones suit it best.</p>
+              <div className="mk-row mk-pick">
+                {LAYOUT_IDS.map((id) => (
+                  <button key={id} aria-pressed={(spec.layout ?? "film") === id} className={(spec.layout ?? "film") === id ? "on" : ""} onClick={() => setLayout(id)} title={LAYOUTS[id].note}>
+                    {LAYOUTS[id].name}
+                    {fitsFor(spec).includes(id) && <em> · suits</em>}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="mk-sections" role="group" aria-label="Sections">
               <span className="mk-label">Sections after the opening</span>
               <ol>
@@ -721,7 +900,10 @@ export default function Maker() {
                 onChange={(e) => {
                   const id = e.target.value as SectionId;
                   if (!id) return;
-                  const sections = [...sectionsOf(spec), id];
+                  // A new section goes before the closing contact card, never after it.
+                  const now = sectionsOf(spec);
+                  const end = now.indexOf("cta");
+                  const sections = end < 0 ? [...now, id] : [...now.slice(0, end), id, ...now.slice(end)];
                   update({ ...spec, sections });
                 }}
               >
@@ -737,7 +919,19 @@ export default function Maker() {
               {sectionsOf(spec).includes("film") && spec.media.film?.kind !== "video" && <p className="mk-note">The scroll clip shows once you add its video under Your media.</p>}
             </div>
             <p className="mk-note">Put *stars* around words to set them in the accent face.</p>
-            {field("Name", spec.brand.name, (v) => ({ ...spec, brand: { ...spec.brand, name: v }, quote: { ...spec.quote, name: v } }))}
+            <label className="mk-field">
+              <span>Name</span>
+              <input
+                value={spec.brand.name}
+                onFocus={() => (nameAt.current = spec.brand.name)}
+                onChange={(e) => update({ ...spec, brand: { ...spec.brand, name: e.target.value }, quote: { ...spec.quote, name: e.target.value } })}
+                onBlur={() => {
+                  const s = specRef.current;
+                  if (s && nameAt.current && s.brand.name.trim() && nameAt.current !== s.brand.name) update(renamed({ ...s, brand: { ...s.brand, name: nameAt.current } }, nameAt.current, s.brand.name));
+                  nameAt.current = "";
+                }}
+              />
+            </label>
             {field("Headline", spec.hero.title, (v) => ({ ...spec, hero: { ...spec.hero, title: v } }))}
             {field("Under the headline", spec.hero.sub, (v) => ({ ...spec, hero: { ...spec.hero, sub: v } }), true)}
             {field("Main button", spec.hero.cta, (v) => ({ ...spec, hero: { ...spec.hero, cta: v }, cta: { ...spec.cta, button: v }, nav: { ...spec.nav, cta: v } }))}
@@ -769,6 +963,7 @@ export default function Maker() {
             </label>
           </aside>
         )}
+        {seoOpen && <SeoPanel spec={spec} html={html} update={update} />}
       </div>
     </div>
   );

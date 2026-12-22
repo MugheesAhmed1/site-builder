@@ -6,9 +6,11 @@ import { Stage } from "@/components/engine/Maker";
 import "../engine/maker.css";
 import "./prompts.css";
 
-// The home page: write a few lines and get a full scroll-film build prompt (our own rules writer,
-// lib/prompt-film-writer.ts, through /api/prompt), then build it free with our own builder
-// (/create?film=, lib/film-site.ts) into a site you can edit and download, or take the prompt to
+// The home page: write a few lines and build an interactive 3D website from them, free, with our own
+// builder (/create?film=, lib/film-site.ts): a scroll film around a 3D subject visitors turn, open
+// up and explore, ready to edit and download. Or get the full scroll-film build prompt first (Gemini
+// through /api/prompt, lib/prompt-gemini.ts, with our rules writer lib/prompt-film-writer.ts as the
+// fallback) and build it here or take it to
 // Claude.
 
 const EXAMPLES = [
@@ -19,7 +21,8 @@ const EXAMPLES = [
   "An online store for handmade ceramic mugs, playful and colourful.",
 ];
 
-const STEPS = ["Reading your idea", "Choosing the film and the type", "Writing every scene and section", "Setting the scroll timing"];
+// Gemini takes about a minute for a full prompt, so the steps move on every few seconds.
+const STEPS = ["Reading your idea", "Choosing the film, the type and the colours", "Gemini is writing every scene and section", "Setting the scroll timing and the phone layout", "Checking the prompt is complete (about a minute in all)"];
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
@@ -55,7 +58,7 @@ function Writer() {
   const [idea, setIdea] = useState("");
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
-  const [out, setOut] = useState<{ prompt: string; source: string; idea: string; turn: number } | null>(null);
+  const [out, setOut] = useState<{ prompt: string; source: string; note?: string; idea: string; turn: number } | null>(null);
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
   const result = useRef<HTMLDivElement>(null);
@@ -107,6 +110,12 @@ function Writer() {
   }, [flash]);
 
   const turn = useRef(0);
+  /** Straight to the site: our own builder makes it from the idea, in the editor. */
+  const build3d = (text: string) => {
+    const q = text.trim();
+    if (q.length < 8) return;
+    location.assign(`/create?film=${encodeURIComponent(q.slice(0, 1200))}`);
+  };
   const write = async (text: string, again = false) => {
     const q = text.trim();
     turn.current = again ? turn.current + 1 : 0;
@@ -114,14 +123,14 @@ function Writer() {
     setBusy(true);
     setError("");
     setStep(0);
-    const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 260);
+    const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 9000);
     try {
       const res = await fetch("/api/prompt", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea: q, turn: turn.current }) });
       const data = await res.json();
       if (!data?.ok) throw new Error(data?.error || "Something went wrong");
       // A beat so the steps read as work, not a flash.
       await new Promise((r) => setTimeout(r, 900));
-      setOut({ prompt: data.prompt, source: data.source, idea: q, turn: turn.current });
+      setOut({ prompt: data.prompt, source: data.source, note: data.note, idea: q, turn: turn.current });
       requestAnimationFrame(() => result.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (e) {
       setError((e as Error).message || "Could not write the prompt. Try again.");
@@ -132,7 +141,7 @@ function Writer() {
   };
 
   // Our own builder makes the site this prompt describes (lib/film-site.ts): the same idea and take.
-  const filmHref = out ? `/create?film=${encodeURIComponent(out.idea.slice(0, 400))}&turn=${out.turn}` : "/create";
+  const filmHref = out ? `/create?film=${encodeURIComponent(out.idea.slice(0, 1200))}&turn=${out.turn}` : "/create";
 
   return (
     <section className="pp-hero">
@@ -153,26 +162,26 @@ function Writer() {
       </header>
       <div className="pp-intro">
         <p className="mk-pill">
-          <span /> Prompt writer · Free
+          <span /> Interactive 3D sites · Free
         </p>
         <h1>
           Write a few lines.
           <br />
-          <em>Get a prompt that moves.</em>
+          <em>Get a 3D website that moves.</em>
         </h1>
-        <p className="mk-sub">Describe your website in your own words. We turn it into a complete scroll-film build prompt: the three scenes and two moves to film, every asset to make, fonts, colour tokens, the layer stack, exact copy, scroll timing, phones and an acceptance checklist. Build it here for free with our own builder, or paste it into Claude for its take.</p>
+        <p className="mk-sub">Describe your business in your own words. We build a scroll-film website around a 3D model of what you do: visitors turn it, open it up and explore every part, and the whole page moves as they scroll. Eight layouts, search-ready, yours to edit and download. Add your own 3D model, video or photos any time, or get the full build prompt (written by Gemini, guided by real motionsites-grade prompts) to take to Claude.</p>
         <form
           className="pp-form"
           onSubmit={(e) => {
             e.preventDefault();
-            write(idea);
+            build3d(idea);
           }}
         >
           <textarea
             value={idea}
             onChange={(e) => setIdea(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) write(idea);
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) build3d(idea);
             }}
             placeholder="A wood-fired pizza place in Karachi. Dark and warm, with the oven glowing. People should be able to book a table and see the menu."
             aria-label="Describe your website"
@@ -181,9 +190,14 @@ function Writer() {
           />
           <div className="pp-formbar">
             <span>{idea.trim().length < 8 ? "A few words about the business, the feel and what visitors should do" : `${idea.trim().split(/\s+/).length} words`}</span>
-            <button type="submit" disabled={busy || idea.trim().length < 8}>
-              {busy ? "Writing…" : "Write my prompt"} <span>→</span>
-            </button>
+            <div className="pp-acts">
+              <button type="button" className="pp-alt" disabled={busy || idea.trim().length < 8} onClick={() => write(idea)} title="A complete scroll-film build prompt, to build here or take to Claude">
+                {busy ? "Writing…" : "Just the prompt"}
+              </button>
+              <button type="submit" disabled={busy || idea.trim().length < 8}>
+                Build my 3D site <span>→</span>
+              </button>
+            </div>
           </div>
         </form>
         <div className="mk-examples">
@@ -216,7 +230,9 @@ function Writer() {
         <div className="pp-result" ref={result}>
           <div className="pp-resbar">
             <b>Your prompt</b>
-            <span className="pp-src">{out.prompt.split(/\s+/).length.toLocaleString("en-US")} words</span>
+            <span className="pp-src" title={out.note || undefined}>
+              {out.prompt.split(/\s+/).length.toLocaleString("en-US")} words · {out.source === "gemini" ? "written by Gemini" : "written by our rules"}
+            </span>
             <div className="pp-actions">
               <button
                 onClick={async () => setFlash((await copy(out.prompt)) ? "Copied" : "Select the text to copy it")}
@@ -269,5 +285,10 @@ function Writer() {
 }
 
 export default function Prompts() {
-  return <Writer />;
+  // .pp carries the page's colours, font and button reset (components/prompts/prompts.css).
+  return (
+    <div className="pp">
+      <Writer />
+    </div>
+  );
 }

@@ -17,9 +17,12 @@
 .pp-formbar>span{font-size:13px;color:#8a8992}
 .pp-formbar button{height:50px;padding:0 24px;border-radius:999px;background:var(--mk-ink)!important;color:var(--mk-bg)!important;font-weight:600;white-space:nowrap;transition:opacity .3s,scale .16s var(--mk-ease)}
 .pp-formbar button:disabled{opacity:.45;cursor:default}
+.pp-acts{display:flex;gap:8px;align-items:center}
+.pp-formbar button.pp-alt{background:transparent!important;color:var(--mk-ink)!important;border:1px solid rgba(255,255,255,.18);font-weight:500}
 .pp-formbar button:active:not(:disabled){scale:.97}
-.pp .mk-examples{max-width:860px}
-.pp .mk-examples button{border:1px solid var(--mk-line);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp .mk-examples{width:100%;max-width:860px}
+.pp .mk-examples button{padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(10,10,14,.42);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;color:#cfced6;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp .mk-examples button:hover{border-color:rgba(255,255,255,.35);color:var(--mk-ink)}
 .pp-steps{margin-top:28px}
 .pp-error{margin:20px 0 0;color:#ffb4a6;font-size:14px}
 
@@ -95,6 +98,7 @@
   .pp-intro{padding-top:110px}
   .pp-formbar{flex-direction:column;align-items:stretch;padding:8px}
   .pp-formbar>span{padding:0 12px}
+  .pp-acts{flex-direction:column-reverse;align-items:stretch}
   .pp-sheethead{grid-template-columns:1fr}
   .pp-sheethead .pp-poster{display:none}
   .pp-modal{padding:10px}

@@ -14,6 +14,8 @@
 //       .55 .. .90 clip 2 (scene 2's video)
 //       .90 .. 1   scene 3 holds
 
+import { openAt } from "./frames";
+
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -68,6 +70,15 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
   // they have to move.
   words[0]?.forEach((el) => (el._q = 1));
   const nums = Array.from(hero.querySelectorAll<HTMLElement>("[data-count]"));
+  // The layout's frame: framed or open per scene, and the box framed media fits.
+  const frames = hero.dataset.frames ?? "OOO";
+  const framed = frames.includes("F");
+  const box = hero.querySelector<HTMLElement>(".fm-box");
+  const pin = hero.querySelector<HTMLElement>(".pin-hero") ?? hero;
+  const consoleUrl = hero.querySelector<HTMLElement>(".cs-url b");
+  const names = rail.map((li) => li.querySelector("span")?.textContent?.toLowerCase() ?? "");
+  let fs = 1;
+  let lastOpen = -1;
 
   // Clips: scene 1's runs from .10 to .45 (to .90 when scene 2 has no shot of its own), scene 2's
   // from .55 to .90. Scene 3 is the last hold: a clip there just plays.
@@ -86,17 +97,48 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     clips.push({ video, canvas, ctx, a, b, drawn: -1, frames: [], n: 0, w: 0, h: 0 });
   });
   const scrub = clips.length > 0;
+  // With reduced motion a clip does not play: each scene shows a still from its own part of it.
+  const still = calm ? shots[0]?.querySelector<HTMLVideoElement>("video") ?? null : null;
+  let stillAt = -1;
   let pd = 0;
   let last = -1;
   let fresh = false;
   let wasEdit = false;
   let counted = false;
 
+  /** Measures the frame box: framed media sits in it, and grows from it to cover the screen as
+   * the frame opens (--fs, --fdx, --fdy), so a tall clip in a tall frame is shown whole, not cropped
+   * from a full-screen cover. */
+  const measure = () => {
+    if (!framed || !box) return;
+    const W = pin.clientWidth || innerWidth;
+    const H = pin.clientHeight || innerHeight;
+    const bw = box.offsetWidth || W;
+    const bh = box.offsetHeight || H;
+    const bx = box.offsetLeft;
+    const by = box.offsetTop;
+    fs = Math.max(W / bw, H / bh) * 1.01;
+    const set = (n: string, v: string) => hero.style.setProperty(n, v);
+    set("--bx", bx + "px");
+    set("--by", by + "px");
+    set("--bw", bw + "px");
+    set("--bh", bh + "px");
+    set("--fs", fs.toFixed(4));
+    set("--fdx", (W / 2 - (bx + bw / 2)).toFixed(1) + "px");
+    set("--fdy", (H / 2 - (by + bh / 2)).toFixed(1) + "px");
+  };
+  measure();
+
+  /** Each clip's canvas matches the box it is shown in, with room to stay sharp as the frame opens. */
   const size = () => {
     const k = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
     for (const c of clips) {
-      c.canvas.width = Math.round(hero.clientWidth * k) || 1;
-      c.canvas.height = Math.round(innerHeight * k) || 1;
+      const w = c.canvas.clientWidth || hero.clientWidth;
+      const h = c.canvas.clientHeight || innerHeight;
+      const up = Math.min(fs, 2);
+      const m = Math.min(1, 2560 / (w * k * up), 2560 / (h * k * up));
+      c.canvas.width = Math.round(w * k * up * m) || 1;
+      c.canvas.height = Math.round(h * k * up * m) || 1;
       c.drawn = -1;
     }
   };
@@ -212,6 +254,13 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
 
   const apply = () => {
     fresh = false;
+    if (framed) {
+      const open = openAt(pd, frames, calm);
+      if (Math.abs(open - lastOpen) > 1e-4) {
+        hero.style.setProperty("--open", open.toFixed(4));
+        lastOpen = open;
+      }
+    }
     for (const c of clips) c.canvas.style.visibility = drawClip(c) ? "visible" : "hidden";
     // The shots cross-fade over the clips' windows; a clip with no frames yet just plays.
     const a = calm ? +(pd >= 0.33) : seg(pd, 0.1, 0.45);
@@ -234,6 +283,11 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
       beats[n]?.classList.toggle("live", top > 0.5);
     });
     rail.forEach((li, i) => li.classList.toggle("on", i === scene));
+    if (still && scene !== stillAt && still.readyState >= 1 && isFinite(still.duration)) {
+      stillAt = scene;
+      still.currentTime = still.duration * (0.05 + scene * 0.45);
+    }
+    if (consoleUrl && consoleUrl.textContent !== names[scene]) consoleUrl.textContent = names[scene] ?? "";
     // The shot on screen takes clicks (a photo of your own, while editing).
     const own = scene - [...shots.slice(0, scene + 1)].reverse().findIndex((el) => el);
     shots.forEach((el, i) => el?.classList.toggle("on", i === own));
@@ -241,9 +295,16 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     if (cue) cue.style.opacity = String(1 - seg(pd, 0, 0.04));
     if (!counted && pd >= 0.47) countUp();
   };
+  still?.addEventListener("loadedmetadata", () => {
+    stillAt = -1;
+    apply();
+  });
   const sceneAt = () => (calm ? (pd < 0.33 ? 0 : pd < 0.66 ? 1 : 2) : pd < 0.275 ? 0 : pd < 0.725 ? 1 : 2);
 
-  addEventListener("resize", () => scrub && size());
+  addEventListener("resize", () => {
+    measure();
+    if (scrub) size();
+  });
 
   return {
     frame(hp, dt) {
@@ -260,6 +321,7 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
       return moving;
     },
     resize() {
+      measure();
       if (scrub) size();
       apply();
     },

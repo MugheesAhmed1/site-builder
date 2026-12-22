@@ -38,3 +38,13 @@ Distilled from the two reference prompts Mughees shared on 2026-12-21 (a coconut
 - and writes the eleven numbered sections: assets, fonts, colour and scaling, layer stack, structure and copy, scroll timing, after the film, frame pipeline, phones, reduced motion, acceptance checklist.
 
 No AI service is called. The same idea gives the same prompt; `turn` gives another take.
+
+## Gemini writes the prompt (2026-12-22)
+
+Mughees asked for Gemini back, with clear instructions and the motionsites examples they supplied, because the rules writer alone was not good enough. `/api/prompt` now asks Gemini first and falls back to `filmPrompt()`:
+
+- `lib/prompt-gemini.ts` holds `PROMPT_SYSTEM`: the rules above written as instructions, and the exact shape of the answer (a `# ` title, an opening paragraph, then twelve numbered sections from Assets to Acceptance checks).
+- `prompts/examples/` holds the four reference prompts (KOKO scroll film, Ravel knitwear film, KALAPA 3D carousel, Energy Fibres WebGL), with every asset link and file name taken out. Gemini sees all four as examples of depth, with the instruction never to reuse their brands, subjects, copy, colours or files. `next.config.mjs` ships them with the route.
+- `planNotes()` gives Gemini our engine's plan for the idea (brand, film, colours, fonts, sections), so the prompt and the site **Build it free** makes stay one design. The owner's own words always win over the plan.
+- Gemini 3 Flash stops near 2,000 words per answer, so `geminiPrompt()` writes in two halves: the title, opening and sections 1 to 6, then sections 7 to 12 written against the first half (same brand, copy, tokens, ids and timings). Each half is checked (`firstHalfComplete`, `secondHalfComplete`) and the joined prompt with `geminiComplete()`; a short or broken half goes to the next model, and when nothing usable comes back in time, our rules writer answers.
+- `lib/gemini.ts` tries the free models in order, three rounds with short pauses, because the free models often answer 503 for a few seconds. Checked 2026-12-22: Pro has no free quota; Gemini 3.5 to 3.8 Flash need over three minutes for a prompt; Gemini 3 Flash (`gemini-3-flash-preview`, thinking 1024) writes each half in about 15 to 25 s, so it leads, and the Flash Lite models follow. A prompt is about 3,000 words in 30 to 60 s. `GEMINI_MODEL` puts another model first.

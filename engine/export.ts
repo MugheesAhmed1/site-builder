@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import { readFile } from "@/lib/local-media";
 import { renderSite } from "./render";
+import { robotsTxt, sitemapXml } from "./seo-head";
 import type { Media, SiteSpec } from "./types";
 
 // The download: one index.html, the motion runtime and the person's own files (photos, videos, 3D
@@ -52,15 +53,35 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
       }
     }),
   );
+  // The person's own 3D model, beside the page.
+  let model = spec.model;
+  if (model?.src) {
+    try {
+      const data = model.src.startsWith("local:") ? await readFile(model.src) : model.src.startsWith("data:") ? await (await fetch(model.src)).blob() : null;
+      if (data === undefined) throw new Error("gone");
+      if (data !== null) {
+        zip.file("models/model.glb", data);
+        files.set(model.src, "./models/model.glb");
+      }
+    } catch {
+      model = undefined;
+    }
+  }
   const runtime = await (await fetch("/engine/runtime.js")).text();
   zip.file("runtime.js", runtime);
-  // The 3D studio film, for an opening that plays one.
-  if (spec.studio && !spec.studioOff && spec.media.hero.kind === "shader") zip.file("studio.js", await (await fetch("/engine/studio.js")).text());
-  zip.file("index.html", renderSite({ ...spec, media }, { runtime: "./runtime.js", mapSrc: (s) => files.get(s) ?? s }));
+  const out: SiteSpec = { ...spec, media, model };
+  const html = renderSite(out, { runtime: "./runtime.js", mapSrc: (s) => files.get(s) ?? s });
+  // The 3D runtime, for a 3D opening or a 3D explorer section.
+  if (/data-studio=|data-explore=/.test(html)) zip.file("studio.js", await (await fetch("/engine/studio.js")).text());
+  zip.file("index.html", html);
+  // For search engines: everything may be crawled; the sitemap once the site's address is set (SEO panel).
+  zip.file("robots.txt", robotsTxt(spec));
+  const sitemap = sitemapXml(spec);
+  if (sitemap) zip.file("sitemap.xml", sitemap);
   zip.file(
     "README.txt",
-    `${spec.brand.name}\n\nThis folder is your whole website. To put it online for free, drag the folder onto https://app.netlify.com/drop, or upload it to any web host.\nTo change a word, open index.html in a text editor. The motion lives in runtime.js; your videos, photos and 3D scenes are in their own folders.\n`,
+    `${spec.brand.name}\n\nThis folder is your whole website. To put it online for free, drag the folder onto https://app.netlify.com/drop, or upload it to any web host.\nTo change a word, open index.html in a text editor. The motion lives in runtime.js and the 3D in studio.js; your videos, photos, 3D scenes and 3D model are in their own folders.\n`,
   );
-  zip.file("site.json", JSON.stringify({ ...spec, media }, (k, v) => (k === "src" && typeof v === "string" ? (files.get(v) ?? v) : v), 2));
+  zip.file("site.json", JSON.stringify(out, (k, v) => (k === "src" && typeof v === "string" ? (files.get(v) ?? v) : v), 2));
   return { blob: await zip.generateAsync({ type: "blob", compression: "DEFLATE" }), name: slug(spec.brand.name) + ".zip" };
 }

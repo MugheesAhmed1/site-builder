@@ -1,4 +1,5 @@
 import type { LayoutId, SectionId } from "./layouts";
+import type { SeoSettings } from "./seo-head";
 
 // The site spec: everything one generated site says and shows, as plain data.
 // Our rules copywriter (engine/brief.ts) writes it; engine/render.ts turns
@@ -17,8 +18,8 @@ export type BackdropId = "silk" | "aurora" | "mesh" | "rays" | "grid" | "liquid"
  * A `src` of "local:<id>" is a file kept in this browser (lib/local-media.ts) until the download. */
 export type Media =
   | { kind: "shader"; preset: BackdropId }
-  | { kind: "image"; src: string; alt: string }
-  | { kind: "video"; src: string; poster?: string; alt: string }
+  | { kind: "image"; src: string; alt: string; /** Width over height, read when it was added. */ aspect?: number }
+  | { kind: "video"; src: string; poster?: string; alt: string; aspect?: number }
   | { kind: "scene"; src: string; alt: string };
 
 export interface Stat {
@@ -69,6 +70,8 @@ export interface SiteSpec {
   direction: DirectionId;
   /** The page structure (engine/layouts.ts): the opening and the order of the sections. */
   layout?: LayoutId;
+  /** The person picked the layout themselves: it stays, whatever media they add. */
+  layoutOwn?: boolean;
   /** The sections after the opening, in order, when the person has changed them; the layout's own when unset. */
   sections?: SectionId[];
   /** What to film for each scene (the build prompt's shot list): three stills, the two moves
@@ -113,4 +116,12 @@ export interface SiteSpec {
   media: { hero: Media; feature?: Media; gallery: Media[]; film?: Media; /** The scroll film's shot for scenes 2 and 3 (layout "film"); null keeps the default. Scene 1 is the hero. */ scenes?: (Media | null)[] };
   /** The subject and mood, written by the director. */
   look: { photo: string; video: string; mood: string };
+  /** Search settings from the editor's SEO panel (engine/seo-head.ts); rules fill in what is unset. */
+  seo?: SeoSettings;
+  /** The 3D explorer section (engine/explore.ts): its words, the three parts its pins name, and the
+   * colourways its swatches offer (the first is the site's own). Made from the subject when unset. */
+  explore?: { kicker: string; title: string; sub: string; spots: Item[]; colors?: string[]; /** The own model its parts were named after. */ from?: string };
+  /** The person's own 3D model (a .glb file): it stands in for our built subject in the opening's
+   * 3D film and the explorer. A `src` of "local:<id>" is kept in this browser until the download. */
+  model?: { src: string; name: string };
 }

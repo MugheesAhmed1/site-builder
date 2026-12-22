@@ -1,5 +1,7 @@
-import { esc, k, media, plain, pictureFor, rich, srcOf, stat, type Ctx } from "./kit";
+import { esc, k, media, modelAttrs, plain, pictureFor, rich, srcOf, stat, type Ctx } from "./kit";
 import type { SectionId } from "./layouts";
+import { mixHex } from "./directions";
+import { colorways, exploreOf } from "./explore";
 
 /** The scroll clip's address, or data-local for a file kept in this browser (filled by the runtime). */
 const filmSrc = (c: Ctx, src: string) => {
@@ -15,6 +17,7 @@ const filmSrc = (c: Ctx, src: string) => {
 export const SECTION_IDS: Record<SectionId, string> = {
   marquee: "",
   intro: "intro",
+  explore: "explore",
   film: "film",
   bento: "features",
   rows: "features",
@@ -44,6 +47,35 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
   <div class="statement-body"><p class="lead" data-reveal${k("intro.body")}>${esc(s.intro.body)}</p></div>
 </div></section>`,
 
+  // The 3D explorer: the site's subject in a viewer the visitor turns, zooms and takes apart, with
+  // numbered pins on three of its parts (runtime/explore.ts). Its words read on their own without
+  // WebGL; the controls show once the viewer is up (.ex-live).
+  explore: (c) => {
+    const { s } = c;
+    const x = exploreOf(s);
+    const spots = x.spots.slice(0, 3);
+    const colors = (x.colors?.length ? x.colors : colorways(c.accent)).slice(0, 5);
+    const what = s.model?.name || plain(s.brand.name);
+    return `<section class="sec explore" id="explore" data-explore="${esc(s.studio ?? "any")}"${modelAttrs(c)} aria-label="${esc(what)} in 3D"><div class="wrap ex-grid">
+  <div class="ex-copy">
+    <p class="kicker" data-reveal${k("explore.kicker")}>${esc(x.kicker)}</p>
+    <h2 class="display h2" data-split${k("explore.title")}>${rich(x.title)}</h2>
+    <p class="lead" data-reveal${k("explore.sub")}>${esc(x.sub)}</p>
+    <ol class="ex-list">${spots.map((p, i) => `<li class="ex-item" data-reveal style="--d:${i * 80}ms"><h3><button type="button" class="ex-go" aria-pressed="false"><b class="num">${String(i + 1).padStart(2, "0")}</b><span${k(`explore.spots.${i}.title`)}>${esc(p.title)}</span></button></h3><p${k(`explore.spots.${i}.body`)}>${esc(p.body)}</p></li>`).join("")}</ol>
+    <div class="ex-tools">
+      <label class="ex-apart"><span>Take it apart</span><input type="range" min="0" max="100" value="0" step="1"></label>
+      ${colors.length > 1 ? `<div class="ex-colors" role="radiogroup" aria-label="Colour">${colors.map((col, i) => `<button type="button" role="radio" aria-checked="${i === 0}" aria-label="${i === 0 ? "Our colour" : `Colour ${i + 1}`}" data-c="${esc(col)}" style="--c:${esc(col)}"></button>`).join("")}</div>` : ""}
+    </div>
+  </div>
+  <div class="ex-stage" data-clip>
+    <div class="ex-view" tabindex="0" role="group" aria-roledescription="3D viewer" aria-label="${esc(what)} in 3D. Drag or use the arrow keys to turn it, plus and minus to zoom, 0 to reset."></div>
+    <div class="ex-pins">${spots.map((p, i) => `<button type="button" class="ex-pin" tabindex="-1" aria-hidden="true" title="${esc(p.title)}">${i + 1}</button>`).join("")}</div>
+    <div class="ex-hud"><button type="button" data-ex="in" aria-label="Zoom in">+</button><button type="button" data-ex="out" aria-label="Zoom out">−</button><button type="button" data-ex="turn" aria-pressed="true">Auto-turn</button><button type="button" data-ex="reset">Reset</button></div>
+    <p class="ex-hint" aria-hidden="true"><i></i>Drag to turn · double-click to open it up</p>
+  </div>
+</div></section>`;
+  },
+
   film: (c) => {
     const { s } = c;
     const m = s.media.film;
@@ -68,8 +100,8 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
     ${s.features.items
       .map((it, i) =>
         i === 0
-          ? `<article class="card big" data-clip data-spot>${media(feature, c, "media", d.mode === "dark" ? "aurora" : "mesh", "feature")}<div class="veil"></div><div class="txt"><span class="num">01</span><h3${k(`features.items.${i}.title`)}>${esc(it.title)}</h3><p${k(`features.items.${i}.body`)}>${esc(it.body)}</p></div></article>`
-          : `<article class="card${i === 3 ? " wide" : ""}" data-reveal data-spot style="--d:${i * 80}ms"><span class="num">${String(i + 1).padStart(2, "0")}</span><div><h3${k(`features.items.${i}.title`)}>${esc(it.title)}</h3><p${k(`features.items.${i}.body`)}>${esc(it.body)}</p></div></article>`,
+          ? `<article class="card big" data-clip data-spot data-tilt="4">${media(feature, c, "media", d.mode === "dark" ? "aurora" : "mesh", "feature")}<div class="veil"></div><div class="txt"><span class="num">01</span><h3${k(`features.items.${i}.title`)}>${esc(it.title)}</h3><p${k(`features.items.${i}.body`)}>${esc(it.body)}</p></div></article>`
+          : `<article class="card${i === 3 ? " wide" : ""}" data-reveal data-spot data-tilt="${i === 3 ? 3 : 7}" style="--d:${i * 80}ms"><span class="num">${String(i + 1).padStart(2, "0")}</span><div><h3${k(`features.items.${i}.title`)}>${esc(it.title)}</h3><p${k(`features.items.${i}.body`)}>${esc(it.body)}</p></div></article>`,
       )
       .join("")}
   </div>
@@ -114,7 +146,7 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
   <div class="hs-stage">
     <div class="hs-head wrap"><p class="kicker">A look inside</p><h2 class="display h2">${esc(plain(s.brand.name))}, <em class="acc">up close</em>.</h2></div>
     <div class="hs-track">${shots
-      .map((x, n) => `<figure class="hs-card">${media(x.m, c, "media", d.backdrop, `gallery.${x.i}`)}<figcaption><b>${String(n + 1).padStart(2, "0")}</b>${esc(captions[n] ?? "")}</figcaption></figure>`)
+      .map((x, n) => `<figure class="hs-card" data-tilt="6">${media(x.m, c, "media", d.backdrop, `gallery.${x.i}`)}<figcaption><b>${String(n + 1).padStart(2, "0")}</b>${esc(captions[n] ?? "")}</figcaption></figure>`)
       .join("")}</div>
   </div>
 </section>`;
@@ -138,7 +170,7 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
   },
 
   stats: ({ s }) => `<section class="sec" id="numbers"><div class="wrap">
-  <p class="kicker" data-reveal>In numbers</p>
+  <h2 class="kicker" data-reveal>${esc(plain(s.brand.name))} in numbers</h2>
   <div class="stats">${s.stats.slice(0, 3).map(stat).join("")}</div>
 </div></section>`,
 
@@ -158,8 +190,13 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
   cta: (c) => {
     const { s, d, accent } = c;
     const gallery = s.media.gallery;
-    return `<section class="cta" id="contact"><div class="cta-card" data-clip>
-  ${media(gallery[2] ?? { kind: "shader", preset: d.backdrop === "mesh" ? "silk" : d.backdrop }, { ...c, d: { ...d, glow: ["#08070c", "#2b2140", accent], mode: "dark" } }, "media", d.backdrop, "gallery.2")}
+    // The card is always dark, in the site's own colours: its page colour pressed towards black,
+    // then warmed by the accent, so it never brings in a hue the rest of the site does not use.
+    const hex = (h: string) => (/^#[0-9a-f]{6}$/i.test(h) ? h : "#101010");
+    const deep = mixHex(hex(d.colors.bg), "#000000", 0.82);
+    const glow: [string, string, string] = [deep, mixHex(deep, hex(accent), 0.35), hex(accent)];
+    return `<section class="cta" id="contact"><div class="cta-card" data-clip data-tilt="2.5">
+  ${media(gallery[2] ?? { kind: "shader", preset: d.backdrop === "mesh" ? "silk" : d.backdrop }, { ...c, d: { ...d, glow, mode: "dark" } }, "media", d.backdrop, "gallery.2")}
   <div class="veil"></div>
   <h2 class="display" data-split${k("cta.title")}>${rich(s.cta.title)}</h2>
   <p data-reveal${k("cta.sub")}>${esc(s.cta.sub)}</p>

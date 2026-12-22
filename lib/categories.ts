@@ -202,7 +202,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "shop",
     label: "Shop or brand",
-    keywords: ["shop", "store", "boutique", "clothing", "fashion", "brand", "jewelry", "jewellery", "handmade", "crafts", "furniture", "online store", "ecommerce"],
+    keywords: ["shop", "store", "boutique", "clothing", "fashion", "brand", "jewelry", "jewellery", "handmade", "by hand", "crafts", "furniture", "online store", "ecommerce"],
     physical: false,
     pricing: false,
     primaryCta: "Shop now",
@@ -402,7 +402,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "auto",
     label: "Car service or dealer",
-    keywords: ["car", "cars", "garage", "mechanic", "auto", "workshop", "car wash", "dealer", "dealership", "detailing", "tyres", "tires", "car rental"],
+    keywords: ["car", "cars", "garage", "mechanic", "auto", "car workshop", "car wash", "dealer", "dealership", "detailing", "tyres", "tires", "car rental"],
     physical: true,
     pricing: true,
     primaryCta: "Book a service",
@@ -480,11 +480,32 @@ export function categoryById(id: string): Category {
 }
 
 // Pulls a likely business or person name and a city out of the query, if present.
+/** Words that open an idea without naming it ("Italian restaurant in Toronto", "Luxury resort"). */
+const PLAIN_WORDS = new Set(
+  (
+    "a an the my our we i this it its new old small big local online family modern classic luxury premium boutique independent best " +
+    "cozy cosy little cute tiny artisan organic vegan halal natural electric sports italian french spanish japanese chinese indian " +
+    "pakistani thai korean mexican turkish lebanese greek american british english arabic persian african desert beach city mountain " +
+    "rooftop downtown urban rural creative digital personal professional wedding luxury eco green fast slow fine handmade custom " +
+    "private public kids children pet dog cat home house hotel shop store studio agency company brand business service services " +
+    "portfolio website site page landing app platform startup restaurant cafe café bakery salon gym clinic florist personal"
+  ).split(" "),
+);
+const NAME = String.raw`([A-Z][\w'’&-]*(?:\s+(?:&|and|of|de|la|le|el|[A-Z][\w'’&-]*)){0,3})`;
+
+/** The business's own name and city when the idea gives them: "called Ember & Bean", "our name is
+ * Casa Lucia", "my bakery Crumb House in Lahore", or a name that opens the idea ("Bluebird
+ * Florist in Brighton, ..."). Never a guess: plain openings like "Italian restaurant" are not names. */
 export function extractHints(query: string): { name: string; city: string } {
   const called = /(?:called|named)\s+["“]?([A-Z][\w&' ]{1,40}?)["”]?(?:\s+(?:in|at|for)\b|[,.]|$)/.exec(query);
   const city = /\b(?:in|from|based in)\s+([A-Z][a-zA-Z]+(?:\s[A-Z][a-zA-Z]+)?)/.exec(query);
+  const said = new RegExp(String.raw`\b(?:[Oo]ur|[Mm]y|[Tt]he|[Ii]ts|[Tt]heir)\s+(?:business\s+|brand\s+|company\s+|shop\s+|studio\s+)?name\s+(?:is|will be)\s+["“]?` + NAME).exec(query);
   // "my startup Ledgerly, ..." or "my bakery Crumb House in Lahore": a capitalised name
   // straight after what the business is.
-  const bare = called ? null : /\bmy\s+(?:(?!(?:in|at|for|from|based|near)\b)[a-z]+\s+){1,3}([A-Z][\w&']+(?:\s+[A-Z][\w&']+){0,3})(?=\s*(?:[,.]|$|\s+(?:in|at|for|from)\b))/.exec(query);
-  return { name: (called?.[1] ?? bare?.[1] ?? "").trim(), city: city?.[1] ?? "" };
+  const bare = /\bmy\s+(?:(?!(?:in|at|for|from|based|near)\b)[a-z]+\s+){1,3}([A-Z][\w&']+(?:\s+[A-Z][\w&']+){0,3})(?=\s*(?:[,.]|$|\s+(?:in|at|for|from)\b))/.exec(query);
+  // A name that opens the idea, followed by what or where it is, in an idea written in sentence case.
+  const lead = new RegExp(String.raw`^["“]?` + NAME + String.raw`["”]?(?=\s*(?:,|:|\s[-–—]\s|\s+(?:is|in|at|from|for|by)\b))`).exec(query.trim());
+  const leadName = lead && /[a-z]/.test(query) && lead[1].split(/\s+/).some((w) => /^[A-Z]/.test(w) && !PLAIN_WORDS.has(w.toLowerCase())) && !PLAIN_WORDS.has(lead[1].split(/\s+/)[0].toLowerCase()) ? lead[1] : "";
+  const name = (called?.[1] ?? said?.[1] ?? bare?.[1] ?? leadName ?? "").trim();
+  return { name, city: city?.[1] ?? "" };
 }
