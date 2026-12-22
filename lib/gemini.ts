@@ -32,6 +32,8 @@ export interface GeminiOptions {
   rounds?: number;
   /** Rejects an answer (and tries the next model) when this returns false. */
   accept?: (text: string) => boolean;
+  /** Asks for a JSON object only. */
+  json?: boolean;
 }
 
 export interface GeminiAnswer {
@@ -72,6 +74,7 @@ export async function callGemini(system: string, user: string, apiKey: string, o
           generationConfig: {
             temperature: opts.temperature ?? 0.8,
             maxOutputTokens: opts.maxTokens ?? 16_000,
+            ...(opts.json ? { responseMimeType: "application/json" } : {}),
             ...(opts.thinking !== undefined ? { thinkingConfig: { thinkingBudget: opts.thinking } } : {}),
           },
         }),

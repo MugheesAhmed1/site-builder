@@ -169,9 +169,6 @@ function Writer() {
           <span className="mk-mark">S</span>Site Builder
         </Link>
         <nav className="hm-nav">
-          <Link href="/local" className="hm-navlink">
-            Your computer
-          </Link>
           <Link href="/create" className="hm-navcta">
             Your site
           </Link>
@@ -346,8 +343,8 @@ function Writer() {
                   {site && !site.done && site.note.startsWith("Claude") ? "Stop" : "Build with Claude"}
                 </button>
               )}
-              <Link href={`${filmHref}&local=1`} title="AI on your own computer writes every word and makes the film's stills and clips: free, private, a few minutes (setup guide at /local)">
-                Build with my computer
+              <Link href={`${filmHref}&ai=1`} title="Gemini writes every word and free AI paints the film's stills and clips. Nothing to install, about 5 minutes, free daily allowance">
+                Build with free AI
               </Link>
               <Link className="pp-primary" href={filmHref} title="Our own builder makes this prompt's site, free, ready to change and download">
                 Build it free →

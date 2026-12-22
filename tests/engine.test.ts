@@ -123,7 +123,7 @@ describe("engine", () => {
         expect(new Set(ids).size).toBe(ids.length);
         for (const [, href] of html.matchAll(/href="#([^"]*)"/g)) expect(href === "" || ids.includes(href)).toBe(true);
         // Each section is on the page, in its order.
-        const order = LAYOUTS[layout].sections.filter((x) => x !== "explore" || !!base.studio).map((x) => ({ intro: 'id="intro"', explore: 'id="explore"', film: "data-vfilm", bento: 'class="bento"', rows: 'class="rows"', sticky: "data-sticky", gallery: "data-hscroll", process: 'id="process"', stats: 'id="numbers"', quote: 'id="voices"', faq: 'id="faq"', cta: 'id="contact"', marquee: 'class="marquee"' })[x]);
+        const order = LAYOUTS[layout].sections.filter((x) => x !== "explore" || !!base.studio).map((x) => ({ intro: 'id="intro"', explore: 'id="explore"', film: "data-vfilm", bento: 'class="bento"', rows: 'class="rows"', sticky: "data-sticky", gallery: "data-hscroll", process: 'id="process"', stats: 'id="numbers"', quote: 'id="voices"', faq: 'id="faq"', cta: 'id="contact"', marquee: 'class="marquee"', stack: 'class="stk"', panels: 'data-panels', menu: 'class="mn"', timeline: 'data-tl', band: 'class="band"' })[x]);
         const at = order.map((m) => html.indexOf(m, html.indexOf("</header>")));
         expect(at.every((x) => x > 0)).toBe(true);
         expect([...at].sort((a, b) => a - b)).toEqual(at);

@@ -272,6 +272,7 @@ html:not(.js) .ex-grid,.ex-off .ex-grid{grid-template-columns:1fr}
 @keyframes ex-spin{to{transform:rotate(1turn)}}
 .ex-view{position:absolute;inset:0;cursor:grab;touch-action:pan-y;outline-offset:-4px;border-radius:inherit}
 .ex-view.grab{cursor:grabbing}
+.ex-view.ex-point:not(.grab){cursor:pointer}
 .ex-view canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .8s}
 .ex-live .ex-view canvas{opacity:1}
 .ex-pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}

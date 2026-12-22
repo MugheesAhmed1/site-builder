@@ -4,6 +4,9 @@ import { LAYOUTS, type SectionId } from "./layouts";
 import { layoutOf, opening } from "./openings";
 import { SECTION_IDS, section } from "./sections";
 import { LAYOUT_CSS } from "./layout-styles";
+import { LAYOUT_MORE_CSS } from "./layout-styles-more";
+import { SECTION_MORE_CSS } from "./section-styles";
+import { ART_CSS } from "./art";
 import { KIT_CSS } from "./styles";
 import { seoHead } from "./seo-head";
 import type { SiteSpec } from "./types";
@@ -99,7 +102,7 @@ ${seoHead(s, { accent, onAccent: onColor(accent), mapSrc: o.mapSrc })}
 <script>document.documentElement.classList.add("js");setTimeout(function(){var h=document.documentElement;if(!h.classList.contains("ready")){h.classList.add("ready");document.querySelectorAll("[data-split],[data-reveal],[data-clip]").forEach(function(e){e.classList.add("in")})}},4000)</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?${d.fonts.google}&display=swap">
-<style>${tokens(d, accent)}${KIT_CSS}${LAYOUT_CSS}</style>
+<style>${tokens(d, accent)}${KIT_CSS}${LAYOUT_CSS}${SECTION_MORE_CSS}${ART_CSS}${LAYOUT_MORE_CSS}</style>
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
@@ -108,7 +111,13 @@ ${seoHead(s, { accent, onAccent: onColor(accent), mapSrc: o.mapSrc })}
   <a class="brand" href="#top"><span class="mark">${esc(plain(s.brand.name).charAt(0).toUpperCase())}</span>${esc(plain(s.brand.name))}</a>
   <div class="nav-links">${s.nav.links.map((l, i) => `<a href="${navHref(l, i)}">${esc(l)}</a>`).join("")}</div>
   <a class="btn btn-primary" href="#contact">${esc(s.nav.cta)}</a>
+  <button class="nav-menu" type="button" aria-expanded="false" aria-controls="nav-sheet"><span>Menu</span><i aria-hidden="true"></i></button>
 </nav></header>
+<div class="nav-sheet" id="nav-sheet" inert>
+  <nav aria-label="Menu">${s.nav.links.map((l, i) => `<a class="ns-link" href="${navHref(l, i)}" style="--i:${i}"><b>${String(i + 1).padStart(2, "0")}</b>${esc(l)}</a>`).join("")}</nav>
+  <a class="btn btn-primary" href="#contact" style="--i:${s.nav.links.length}">${esc(s.nav.cta)} <span class="arr">→</span></a>
+  ${s.contact.email || s.contact.phone ? `<p class="ns-foot">${[s.contact.email, s.contact.phone].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
+</div>
 <main>
 ${opening(c)}
 <div id="content" tabindex="-1"></div>

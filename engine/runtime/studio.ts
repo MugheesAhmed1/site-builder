@@ -10,8 +10,14 @@
 //   .90 .. 1   scene 3: whole again, beside the price and buttons
 //
 // On top of the film it is the visitor's to play with: drag (or swipe) sideways to turn it, with
-// a throw that carries on and settles back into the film; tap it and it spins and hops. A small
-// hint says so until the first turn.
+// a throw that carries on and settles back into the film; tap it and it squashes, spins, hops and
+// throws out a puff of its bits. A small hint says so until the first turn.
+//
+// It answers the page too: it leans after the pointer and the key light follows it (so highlights
+// and the shadow move), the part under the pointer lifts, a fast scroll makes it wobble on a
+// spring, it turns to look at a button the pointer comes to rest on, the page's main button sets
+// off its spin, and a colourway picked in the 3D explorer section recolours it here too. Between
+// all that it lives a little on its own (forms.ts live and fx: a record turns, steam rises).
 //
 // Loaded on demand (public/engine/studio.js) by the runtime when the page has a 3D opening or a 3D
 // explorer section (runtime/explore.ts, started from here too).
@@ -19,7 +25,7 @@ import * as THREE from "three";
 import { openAt } from "./frames";
 import { TAU, clamp, ease, seg } from "./forms";
 import { explore } from "./explore";
-import { makeRenderer, makeShadow, makeStage, palette, subjectFor } from "./subject";
+import { bitGeometry, makeRenderer, makeShadow, makeStage, palette, subjectFor } from "./subject";
 
 const html = document.documentElement;
 
@@ -35,22 +41,24 @@ async function start() {
   // No WebGL: the page stops waiting for the subject (runtime/index.ts) and keeps its backdrops.
   if (!renderer) return hero.classList.add("studio-none");
   const canvas = renderer.domElement;
-  const { scene, paint, back } = makeStage(renderer, pal);
+  const { scene, paint, back, aim } = makeStage(renderer, pal, phone);
   const sub = await subjectFor(host, id);
   host.append(canvas);
-  scene.add(sub.root);
+  scene.add(sub.root, sub.fx);
   const size = sub.size;
 
   // A soft shadow where it stands, fading as it comes apart.
   const blob = makeShadow(Math.max(size.x, size.z) * 1.5 + 0.6);
   scene.add(blob);
 
-  // Particles that burst out with the first move and settle back with the second.
+  // Its bits (beans, petals, drops, sparks: forms.ts bits) burst out with the first move and
+  // settle back with the second, tumbling as they go, in its colours and the site's first pop.
   const N = phone ? 40 : 70;
-  const dust = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.045, 2), new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 1 }), N);
+  const dust = new THREE.InstancedMesh(bitGeometry(sub.bits), new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 1 }), N);
   const from: THREE.Vector3[] = [];
   const to: THREE.Vector3[] = [];
-  const cols = sub.dust.map((c) => new THREE.Color(c));
+  const tumble: THREE.Vector3[] = [];
+  const cols = [...sub.dust, pal.pop[0]].map((c) => new THREE.Color(c));
   for (let i = 0; i < N; i++) {
     const u = Math.random() * 2 - 1;
     const a = Math.random() * TAU;
@@ -58,7 +66,8 @@ async function start() {
     const s = Math.sqrt(1 - u * u);
     from.push(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.6 + Math.random() * 0.9, (Math.random() - 0.5) * 0.4));
     to.push(new THREE.Vector3(s * Math.cos(a) * r, 1.1 + u * r * 0.7, s * Math.sin(a) * r));
-    dust.setColorAt(i, cols[i % 2]);
+    tumble.push(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize());
+    dust.setColorAt(i, cols[i % 5 === 4 ? 2 : i % 2]);
   }
   scene.add(dust);
   const m4 = new THREE.Matrix4();
@@ -128,11 +137,15 @@ async function start() {
     if (!box || !frames.includes("F")) return;
     const bw = box.offsetWidth || W;
     const bh = box.offsetHeight || H;
-    bWhere = (box.offsetLeft + bw / 2 - W / 2) / W;
-    bUp = (box.offsetTop + bh / 2 - H / 2) / H;
+    // A layout with words inside its frame stands the subject off the frame's middle, and smaller
+    // (data-box: a share of the frame's width, a size, and on phones, where the words take the
+    // frame's lower part, a share of its height), so the two never overlap.
+    const [dx, dk, dy] = (host.dataset.box ?? "").split(",").map(Number);
+    bWhere = (box.offsetLeft + bw / 2 + (phone ? 0 : dx || 0) * bw - W / 2) / W;
+    bUp = (box.offsetTop + bh / 2 + (phone ? dy || 0 : 0) * bh - H / 2) / H;
     // Fits the box: the subject stands about two thirds of the box's height (a little more in a
     // wide, short box such as a horizon or an app window), whatever the screen.
-    bK = clamp(((bw > bh * 1.4 ? 0.7 : 0.62) * Math.min(bh, bw * 0.8)) / H / fill0, 0.2, 1.4);
+    bK = clamp(((bw > bh * 1.4 ? 0.7 : 0.62) * Math.min(bh, bw * 0.8) * (phone ? 1 : dk || 1)) / H / fill0, 0.2, 1.4);
   };
   measure();
   addEventListener("resize", measure);
@@ -152,11 +165,20 @@ async function start() {
   let my = 0;
   let tx = 0;
   let ty = 0;
-  if (matchMedia("(hover: hover)").matches && !reduced)
+  const hover = matchMedia("(hover: hover)").matches && !reduced;
+  if (hover)
     addEventListener("pointermove", (e) => {
       tx = e.clientX / innerWidth - 0.5;
       ty = e.clientY / innerHeight - 0.5;
     });
+  // A spring the scroll's speed and the page's buttons kick: it wobbles forward and back and
+  // settles. And a turn toward a button the pointer rests on, easing away again.
+  let wob = 0;
+  let wv = 0;
+  let nudge = 0;
+  let nudgeT = 0;
+  let kick = 0;
+  let prevPd = pd;
   let painted = -1;
   let on = true;
   new IntersectionObserver(([e]) => (on = e.isIntersecting)).observe(host);
@@ -172,12 +194,14 @@ async function start() {
   let dragging = false;
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  const hits = (x: number, y: number) => {
+  /** The part of the subject at a point on the screen, or null. */
+  const hitAt = (x: number, y: number) => {
     const r = canvas.getBoundingClientRect();
     ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    return ray.intersectObject(sub.root, true).length > 0;
+    return ray.intersectObject(sub.root, true)[0]?.object ?? null;
   };
+  const hits = (x: number, y: number) => !!hitAt(x, y);
   const hint = document.createElement("p");
   hint.className = "st-hint";
   hint.setAttribute("aria-hidden", "true");
@@ -205,14 +229,41 @@ async function start() {
       down.last = e.clientX;
       return;
     }
-    // With a mouse, the hand shows over the subject itself.
-    if (!down && e.pointerType === "mouse" && on && painted >= 0) hero.classList.toggle("st-over", !busy(e.target) && hits(e.clientX, e.clientY));
+    // With a mouse, the hand shows over the subject itself, and the part under it lifts.
+    if (!down && e.pointerType === "mouse" && on && painted >= 0) {
+      const hit = busy(e.target) ? null : hitAt(e.clientX, e.clientY);
+      hero.classList.toggle("st-over", !!hit);
+      sub.hover(hit);
+    }
   });
+  hero.addEventListener("pointerleave", () => sub.hover(null));
+  // The page's own buttons: resting on one turns it to look; the main button sets off its spin.
+  if (!reduced) {
+    let over: Element | null = null;
+    document.addEventListener("pointerover", (e) => {
+      const b = (e.target as Element | null)?.closest?.(".btn, .cta a, .nav a, .nav-links a");
+      if (b === over) return;
+      over = b ?? null;
+      if (!b || !on) return;
+      const r = b.getBoundingClientRect();
+      nudgeT = clamp((r.left + r.width / 2) / innerWidth - 0.5, -0.5, 0.5) * 0.9;
+      wv += 1.4;
+    });
+    document.addEventListener("click", (e) => {
+      if (on && (e.target as Element | null)?.closest?.(".btn-primary")) {
+        pop = 0;
+        kick = 1;
+      }
+    });
+  }
+  // A colourway picked in the 3D explorer section recolours the subject here too.
+  document.addEventListener("subject-paint", (e) => sub.paint((e as CustomEvent<string | null>).detail ?? null));
   const up = (e: PointerEvent) => {
     if (!down || e.pointerId !== down.id) return;
     const tap = !dragging && performance.now() - down.t < 400 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8;
     if (tap && !reduced && hits(e.clientX, e.clientY)) {
       pop = 0;
+      kick = 1;
       hint.classList.add("gone");
     }
     if (dragging) html.classList.remove("st-dragging");
@@ -238,28 +289,45 @@ async function start() {
     }
     let hop = 0;
     let whirl = 0;
+    let squash = 0;
     if (pop >= 0) {
-      pop = Math.min(1, pop + dt / 0.95);
-      whirl = ease(pop) * TAU;
-      hop = Math.sin(Math.PI * Math.min(1, pop * 1.15)) * 0.32;
+      pop = Math.min(1, pop + dt / 1.05);
+      // A crouch before it leaves the floor and a squash as it lands, a stretch in the air.
+      const p = clamp((pop - 0.1) / 0.9);
+      whirl = ease(p) * TAU;
+      hop = Math.sin(Math.PI * Math.min(1, p * 1.12)) * 0.34;
+      squash = pop < 0.1 ? Math.sin((pop / 0.1) * Math.PI) * 0.12 : p > 0.86 ? Math.sin(((p - 0.86) / 0.14) * Math.PI) * 0.09 : -Math.sin(((p) / 0.86) * Math.PI) * 0.04;
       if (pop >= 1) pop = -1;
     }
-    // Turn: three-quarter, round through the first move, all the way round by the end.
-    sub.root.rotation.y = -0.55 + e1 * Math.PI * 0.85 + e2 * Math.PI * 1.15 + mx * 0.25 + spin + whirl;
+    // The scroll's speed and the buttons kick a spring: it rocks forward and back, and settles.
+    wv += (-wob * 90 - wv * 11) * dt;
+    wob += wv * dt;
+    nudge += (nudgeT - nudge) * (1 - Math.exp(-4 * dt));
+    nudgeT *= Math.exp(-0.9 * dt);
+    kick *= Math.exp(-2.2 * dt);
+    // Turn: three-quarter, round through the first move, all the way round by the end; it leans
+    // after the pointer and toward a button the pointer rests on.
+    sub.root.rotation.set(my * 0.14 + wob * 0.35, -0.55 + e1 * Math.PI * 0.85 + e2 * Math.PI * 1.15 + mx * 0.3 + nudge + spin + whirl, -mx * 0.05);
+    sub.root.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6);
     sub.apart(apart);
     sub.tick(dt);
     sub.root.position.y = (reduced ? 0 : Math.sin(t * 0.0011) * 0.025) + hop;
+    sub.life(reduced ? 0 : t / 1000, dt);
+    if (hover) aim(mx, my);
     (blob.material as THREE.MeshBasicMaterial).opacity = (1 - apart * 0.6) * (1 - hop * 1.4);
-    // Particles: out with the first move, round and home with the second.
+    // Particles: out with the first move, round and home with the second (and out in a puff
+    // when it is tapped), tumbling.
     const burst = ease(seg(pd, 0.1, 0.4));
     const home = ease(seg(pd, 0.58, 0.86));
+    const out = Math.max(burst * (1 - home), kick * 0.75);
     for (let i = 0; i < N; i++) {
-      v.copy(from[i]).lerp(to[i], burst * (1 - home));
+      v.copy(from[i]).lerp(to[i], out);
       const a = t * 0.00012 * (i % 2 ? 1 : -1) + pd * 2;
       const c = Math.cos(a);
       const s = Math.sin(a);
       v.set(v.x * c - v.z * s, v.y + (reduced ? 0 : Math.sin(t * 0.001 + i) * 0.03 * burst), v.x * s + v.z * c);
-      const k = Math.min(burst, 1 - home) * (0.6 + (i % 5) * 0.2);
+      const k = Math.max(Math.min(burst, 1 - home), kick) * (0.6 + (i % 5) * 0.2);
+      q.setFromAxisAngle(tumble[i], (reduced ? 0 : t * 0.0015 * (1 + (i % 3))) + i + pd * 6);
       m4.compose(v, q, sc.setScalar(Math.max(0.0001, k)));
       dust.setMatrixAt(i, m4);
     }
@@ -303,8 +371,11 @@ async function start() {
     mx += (tx - mx) * (1 - Math.exp(-3 * dt));
     my += (ty - my) * (1 - Math.exp(-3 * dt));
     if (hp > 0.12) hint.classList.add("gone");
+    // The scroll's speed kicks the wobble spring (progress a second; a hard flick is about 2).
+    if (dt > 0 && !reduced) wv += clamp((pd - prevPd) / dt, -3, 3) * dt * 26;
+    prevPd = pd;
     // The visitor is playing with it: draw every frame until it has settled.
-    const playing = dragging || pop >= 0 || Math.abs(vel) > 0.01 || Math.abs(spin - Math.round(spin / TAU) * TAU) > 1e-3;
+    const playing = dragging || pop >= 0 || Math.abs(vel) > 0.01 || Math.abs(spin - Math.round(spin / TAU) * TAU) > 1e-3 || Math.abs(wv) > 0.01 || kick > 0.01;
     // With reduced motion, draw only when the scroll moves. On phones at rest, every other frame
     // is enough for the slow idle drift, and saves the battery.
     if (!playing && reduced && Math.abs(pd - painted) < 1e-4) return;

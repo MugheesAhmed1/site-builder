@@ -1,4 +1,5 @@
 import Lenis from "lenis";
+import { navBoot } from "./nav";
 import { films, type Film } from "./film";
 import { reel } from "./reel";
 import { backdrop, type Backdrop } from "./shader";
@@ -87,6 +88,8 @@ function splitWords(el: Element, scrub = false) {
 }
 
 function boot() {
+  // The phone menu, the marked nav link, the timeline's line, panels, the scene list (nav.ts).
+  navBoot({ reduced });
   document.querySelectorAll("[data-split]").forEach((el) => splitWords(el));
   document.querySelectorAll("[data-scrub]").forEach((el) => splitWords(el, true));
 
