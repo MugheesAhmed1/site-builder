@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DIRECTIONS } from "@/engine/directions";
 import { buildZip } from "@/engine/export";
+import { renamed } from "@/lib/rename";
 import { LAYOUTS, LAYOUT_IDS, SECTION_NAMES, fitsFor, isLayout, pickLayout, shapeOf, shapeWords, type LayoutId, type SectionId } from "@/engine/layouts";
 import { filmSite } from "@/lib/film-site";
 import { renderSite, sectionsOf } from "@/engine/render";
@@ -125,23 +126,6 @@ function setPath(spec: SiteSpec, path: string, value: string): SiteSpec {
   return out;
 }
 
-/** A new name, carried through every line that used the old one (the opening's sentence, the
- * quote, the footer, the email), so the site still reads as one business. Media and the prompt
- * the site came from are left alone. Whole words only, so "Bean" never touches "Beans". */
-function renamed(spec: SiteSpec, from: string, to: string): SiteSpec {
-  const a = from.trim();
-  const b = to.trim();
-  if (a.length < 2 || !b || a === b) return spec;
-  const re = new RegExp(`(?<![\\p{L}\\p{N}])${a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "gu");
-  const slug = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, "") || "studio";
-  const walk = (v: unknown, key = ""): unknown => {
-    if (typeof v === "string") return key === "email" ? v.replace(`@${slug(a)}.`, `@${slug(b)}.`) : v.replace(re, b);
-    if (Array.isArray(v)) return v.map((x) => walk(x));
-    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ["media", "query", "shoot", "theme"].includes(k) ? x : walk(x, k)]));
-    return v;
-  };
-  return walk(spec) as SiteSpec;
-}
 
 /** A photo from the person's device, scaled to at most 1600 px and saved as JPEG. */
 /** Width over height of a photo or video file, so the layout can fit its frame to it. */
