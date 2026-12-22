@@ -26,3 +26,9 @@ export const tooMany = () => NextResponse.json({ ok: false, kind: "limit", error
 export async function fileResponse(b: Blob, fallbackType: string): Promise<Response> {
   return new Response(await b.arrayBuffer(), { headers: { "content-type": b.type || fallbackType, "cache-control": "no-store" } });
 }
+
+/** A failure from our own GPU (lib/cloud-modal.ts), in the same shape as failure(). */
+export function failed(f: { kind: "quota" | "busy" | "refused" | "limit"; error: string; retryIn?: number }, what: string): NextResponse {
+  console.warn(`cloud ${what}: ${f.kind}: ${f.error.slice(0, 200)}`);
+  return NextResponse.json({ ok: false, kind: f.kind, error: f.error.slice(0, 300), retryIn: f.retryIn }, { status: f.kind === "quota" || f.kind === "limit" ? 429 : f.kind === "busy" ? 503 : 422 });
+}

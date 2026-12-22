@@ -12,6 +12,16 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 
 const EXT: Record<string, string> = { "video/webm": "webm", "video/quicktime": "mov", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
 
+/** A file on this site itself ("/films/coffee/move-1.mp4", our film library): it goes in the zip,
+ * because the downloaded site lives somewhere else. */
+const ours = (src: string) => src.startsWith("/") && !src.startsWith("//");
+
+async function got(src: string): Promise<Blob> {
+  const res = await fetch(src);
+  if (!res.ok) throw new Error(`${src}: ${res.status}`);
+  return res.blob();
+}
+
 /** Every filled slot of the site: its file name and how to put a changed value back. */
 type Real = Exclude<Media, { kind: "shader" }>;
 
@@ -34,7 +44,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
     slotsOf(media).map(async ({ name, m, set }) => {
       if (files.has(m.src)) return;
       try {
-        const data = m.src.startsWith("local:") ? await readFile(m.src) : m.src.startsWith("data:") ? await (await fetch(m.src)).blob() : null;
+        const data = m.src.startsWith("local:") ? await readFile(m.src) : m.src.startsWith("data:") || ours(m.src) ? await got(m.src) : null;
         if (data === null) return; // an address on the web stays as it is
         if (data === undefined) throw new Error("gone");
         if (m.kind === "scene") {
@@ -50,6 +60,21 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
         files.set(m.src, "./" + path);
       } catch {
         set(undefined);
+      }
+    }),
+  );
+  // A film from our library starts on its still until the clip plays: the still goes in too.
+  await Promise.all(
+    slotsOf(media).map(async ({ name, m }) => {
+      const poster = m.kind === "video" ? m.poster : undefined;
+      if (!poster || !ours(poster) || files.has(poster)) return;
+      try {
+        const blob = await got(poster);
+        const path = `images/${name}-poster.${EXT[blob.type] ?? "jpg"}`;
+        zip.file(path, blob);
+        files.set(poster, "./" + path);
+      } catch {
+        // the clip still plays without it
       }
     }),
   );
@@ -82,6 +107,6 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
     "README.txt",
     `${spec.brand.name}\n\nThis folder is your whole website. To put it online for free, drag the folder onto https://app.netlify.com/drop, or upload it to any web host.\nTo change a word, open index.html in a text editor. The motion lives in runtime.js and the 3D in studio.js; your videos, photos, 3D scenes and 3D model are in their own folders.\n`,
   );
-  zip.file("site.json", JSON.stringify(out, (k, v) => (k === "src" && typeof v === "string" ? (files.get(v) ?? v) : v), 2));
+  zip.file("site.json", JSON.stringify(out, (k, v) => ((k === "src" || k === "poster") && typeof v === "string" ? (files.get(v) ?? v) : v), 2));
   return { blob: await zip.generateAsync({ type: "blob", compression: "DEFLATE" }), name: slug(spec.brand.name) + ".zip" };
 }

@@ -4,10 +4,10 @@ import { SpaceError } from "./hf-space";
 import type { SiteSpec } from "@/engine/types";
 
 // "Build with free AI", in the browser. Nothing runs on the person's computer: our Vercel routes
-// do the work (app/api/cloud/*). Gemini rewrites every word; free Hugging Face Spaces paint a
-// still for each scene and film the moves between them with the site's own free allowance. When
-// that allowance is used up for the day, the browser asks the same Spaces itself, on the
-// visitor's own free allowance.
+// do the work (app/api/cloud/*). Gemini rewrites every word; our own free GPU (Modal's monthly
+// credit, gpu/film_app.py) paints a still for each scene and films the moves between them. Without
+// it, or when its month is used up, free Hugging Face Spaces do the same on the site's free
+// allowance, and after that the browser asks the Spaces itself, on the visitor's own allowance.
 
 export interface CloudJob {
   /** Called as each piece is ready: a still for a scene, then a clip that replaces it. */
@@ -32,19 +32,48 @@ export async function cloudCopy(spec: SiteSpec, signal?: AbortSignal): Promise<S
   return applyCopy(spec, j.copy);
 }
 
-/** Asks our route; a file comes back, or the reason it could not be made. */
+/** Asks our route; a file comes back, or the reason it could not be made. A route that hands back
+ * a job (our own GPU, still working on it) is asked again until the file is ready. */
 async function viaServer(url: string, body: BodyInit, json: boolean, signal?: AbortSignal): Promise<Blob | Failure> {
   try {
     const res = await fetch(url, { method: "POST", body, signal, headers: json ? { "content-type": "application/json" } : undefined });
     const type = res.headers.get("content-type") ?? "";
     if (res.ok && !type.includes("json")) return await res.blob();
-    const j = (await res.json().catch(() => ({}))) as Partial<Failure>;
+    const j = (await res.json().catch(() => ({}))) as Partial<Failure> & { job?: unknown };
+    if (res.status === 202 && typeof j.job === "string") return await follow(j.job, signal);
     // Vercel cutting a long call short answers 504 with a page, not our JSON.
     return { ok: false, kind: j.kind ?? "busy", error: j.error ?? `Our server answered ${res.status}`, retryIn: j.retryIn };
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
     return { ok: false, kind: "busy", error: "Can't reach our server" };
   }
+}
+
+/** How long a job on our GPU may take before the free Spaces take over: a cold start and a move. */
+export const JOB_PATIENCE = 20 * 60_000;
+
+/** Asks /api/cloud/job for the job's file until it is ready (each ask waits up to 20 s there). A
+ * dropped connection or two is asked again; the job keeps running on the GPU meanwhile. */
+export async function follow(job: string, signal?: AbortSignal, pause = 1000, patience = JOB_PATIENCE): Promise<Blob | Failure> {
+  const end = Date.now() + patience;
+  let misses = 0;
+  while (Date.now() < end) {
+    try {
+      const res = await fetch(`/api/cloud/job?id=${encodeURIComponent(job)}`, { signal, cache: "no-store" });
+      const type = res.headers.get("content-type") ?? "";
+      if (res.ok && res.status !== 202 && !type.includes("json")) return await res.blob();
+      if (res.status !== 202) {
+        const j = (await res.json().catch(() => ({}))) as Partial<Failure>;
+        // The GPU's own answer is final; a rate limit or a hiccup on the way is asked again.
+        if ((j.kind && j.kind !== "limit") || ++misses > 8) return { ok: false, kind: j.kind ?? "busy", error: j.error ?? `Our server answered ${res.status}`, retryIn: j.retryIn };
+      } else misses = 0;
+    } catch (e) {
+      if ((e as Error).name === "AbortError") throw e;
+      if (++misses > 8) return { ok: false, kind: "busy", error: "Can't reach our server" };
+    }
+    await new Promise((ok) => setTimeout(ok, misses ? pause * 4 : pause));
+  }
+  return { ok: false, kind: "busy", error: "Our GPU took too long" };
 }
 
 /** Server first (the site's allowance), then the visitor's own allowance from the browser. */
@@ -118,7 +147,7 @@ export async function makeCloudMedia(spec: SiteSpec, job: CloudJob): Promise<voi
   const motion = "slow motion, locked-off camera, smooth continuous movement, photorealistic";
   for (let i = 0; i < 2; i++) {
     const prompt = `${shoot.moves[i]}, ${motion}`;
-    const stop = tick(`Filming scene ${i + 1} into scene ${i + 2}, about a minute`);
+    const stop = tick(`Filming scene ${i + 1} into scene ${i + 2}, a few minutes`);
     try {
       const form = () => {
         const f = new FormData();
