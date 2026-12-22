@@ -12,6 +12,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { openAt } from "./frames";
 
 type V3 = [number, number, number];
 type Mat = "glass" | "tint" | "liquid" | "ceramic" | "metal" | "gold" | "matte" | "gloss" | "glow" | "paper";
@@ -545,10 +546,29 @@ function start() {
   resize();
   addEventListener("resize", resize);
 
-  // Where the subject sits on screen in each scene: beside the words, or centred under them.
-  const side = phone ? [0, 0, 0] : [0.22, 0, 0.2];
+  // Where the subject sits on screen in each open scene: beside the words, or centred under them
+  // (the layout's data-place). In a framed scene it stands in the layout's frame box, sized to it.
+  const place = (host.dataset.place ?? "").split(",").map(Number);
+  const side = phone ? [0, 0, 0] : place.length === 3 && place.every(isFinite) ? place : [0.22, 0, 0.2];
+  const frames = hero.dataset.frames ?? "OOO";
+  const box = hero.querySelector<HTMLElement>(".fm-box");
+  let bWhere = 0;
+  let bUp = 0;
+  let bK = 1;
+  const measure = () => {
+    if (!box || !frames.includes("F")) return;
+    const bw = box.offsetWidth || W;
+    const bh = box.offsetHeight || H;
+    bWhere = (box.offsetLeft + bw / 2 - W / 2) / W;
+    bUp = (box.offsetTop + bh / 2 - H / 2) / H;
+    // Fits the box: the subject fills about half the screen's height when the film is open.
+    bK = clamp(Math.min(bh / H, bw / H / 0.8), 0.3, 1);
+  };
+  measure();
+  addEventListener("resize", measure);
   // Positive moves it down the screen: on phones the words take the top half.
-  const lift = phone ? [0.2, 0.1, 0.22] : [0, 0, 0];
+  const own = (host.dataset.lift ?? "").split(",").map(Number);
+  const lift = phone ? [0.2, 0.1, 0.22] : own.length === 3 && own.every(isFinite) ? own : [0, 0, 0];
   let pd = Number(hero.style.getPropertyValue("--hp")) || 0;
   let mx = 0;
   let my = 0;
@@ -595,15 +615,20 @@ function start() {
     const scene2 = seg(pd, 0.3, 0.45) * (1 - seg(pd, 0.55, 0.7));
     const where = pd < 0.5 ? side[0] + (side[1] - side[0]) * ease(scene2) : side[2] + (side[1] - side[2]) * ease(scene2);
     const up = pd < 0.5 ? lift[0] + (lift[1] - lift[0]) * ease(scene2) : lift[2] + (lift[1] - lift[2]) * ease(scene2);
+    // A framed scene puts it in the frame box, smaller; it moves out with the frame as it opens.
+    const open = openAt(pd, frames, reduced);
+    const fw = bWhere + (where - bWhere) * open;
+    const fu = bUp + (up - bUp) * open;
+    const fk = bK + (1 - bK) * open;
     const el = 0.2 + apart * 0.28 + my * 0.08;
-    const dist = (phone ? 12.5 : 8.2) * (1 + apart * 0.32) * (1 - e2 * 0.02 + e1 * 0.02);
+    const dist = ((phone ? 12.5 : 8.2) * (1 + apart * 0.32) * (1 - e2 * 0.02 + e1 * 0.02)) / fk;
     const cy = 1.05 + apart * 0.35;
     camera.position.set(0, cy + Math.sin(el) * dist, Math.cos(el) * dist);
     camera.lookAt(0, cy, 0);
-    camera.setViewOffset(W, H, -where * W, -up * H, W, H);
-    if (painted < 0 || Math.abs(where - (back.userData.w ?? 9)) > 0.01) {
-      back.userData.w = where;
-      paint(where * 0.9);
+    camera.setViewOffset(W, H, -fw * W, -fu * H, W, H);
+    if (painted < 0 || Math.abs(fw - (back.userData.w ?? 9)) > 0.01) {
+      back.userData.w = fw;
+      paint(fw * 0.9);
     }
     renderer.render(scene, camera);
   };

@@ -17,8 +17,8 @@ export type BackdropId = "silk" | "aurora" | "mesh" | "rays" | "grid" | "liquid"
  * A `src` of "local:<id>" is a file kept in this browser (lib/local-media.ts) until the download. */
 export type Media =
   | { kind: "shader"; preset: BackdropId }
-  | { kind: "image"; src: string; alt: string }
-  | { kind: "video"; src: string; poster?: string; alt: string }
+  | { kind: "image"; src: string; alt: string; /** Width over height, read when it was added. */ aspect?: number }
+  | { kind: "video"; src: string; poster?: string; alt: string; aspect?: number }
   | { kind: "scene"; src: string; alt: string };
 
 export interface Stat {
@@ -69,6 +69,8 @@ export interface SiteSpec {
   direction: DirectionId;
   /** The page structure (engine/layouts.ts): the opening and the order of the sections. */
   layout?: LayoutId;
+  /** The person picked the layout themselves: it stays, whatever media they add. */
+  layoutOwn?: boolean;
   /** The sections after the opening, in order, when the person has changed them; the layout's own when unset. */
   sections?: SectionId[];
   /** What to film for each scene (the build prompt's shot list): three stills, the two moves

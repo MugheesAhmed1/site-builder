@@ -1,7 +1,7 @@
 import { DIRECTIONS, accentFor, themed, type Direction } from "./directions";
 import { esc, plain, srcOf, type Ctx, type RenderOptions } from "./kit";
-import { LAYOUTS, type LayoutId, type SectionId } from "./layouts";
-import { opening } from "./openings";
+import { LAYOUTS, type SectionId } from "./layouts";
+import { layoutOf, opening } from "./openings";
 import { SECTION_IDS, section } from "./sections";
 import { LAYOUT_CSS } from "./layout-styles";
 import { KIT_CSS } from "./styles";
@@ -36,10 +36,7 @@ function tokens(d: Direction, accent: string): string {
   return `:root{--bg:${c.bg};--surface:${c.surface};--ink:${c.ink};--muted:${c.muted};--line:${c.line};--line-strong:${d.mode === "dark" ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.2)"};--accent:${accent};--on-accent:${onColor(accent)};--acc-ink:${accInk};--r:${d.radius}px;--f-display:"${d.fonts.display}";--f-accent:"${d.fonts.accent}";--f-body:"${d.fonts.body}";--f-mono:"${d.fonts.mono}";--d-weight:${d.display.weight};--d-track:${d.display.tracking};--d-lead:${d.display.leading};--d-case:${d.display.case};--grain:${d.mode === "dark" ? 0.06 : 0.035};color-scheme:${d.mode}}`;
 }
 
-/** The layout a spec uses: there is one, the scroll film. */
-export function layoutOf(_spec: SiteSpec): LayoutId {
-  return "film";
-}
+export { layoutOf };
 
 /** Where each nav link goes: the first section of its kind the layout has, else the top. */
 function navTargets(sections: SectionId[]): string[] {

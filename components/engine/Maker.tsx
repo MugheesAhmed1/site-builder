@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DIRECTIONS } from "@/engine/directions";
 import { buildZip } from "@/engine/export";
-import { SECTION_NAMES, type SectionId } from "@/engine/layouts";
+import { LAYOUTS, LAYOUT_IDS, SECTION_NAMES, fitsFor, isLayout, pickLayout, shapeOf, shapeWords, type LayoutId, type SectionId } from "@/engine/layouts";
 import { filmSite } from "@/lib/film-site";
 import { renderSite, sectionsOf } from "@/engine/render";
 import { scenesOf } from "@/engine/openings";
@@ -126,6 +126,33 @@ function setPath(spec: SiteSpec, path: string, value: string): SiteSpec {
 }
 
 /** A photo from the person's device, scaled to at most 1600 px and saved as JPEG. */
+/** Width over height of a photo or video file, so the layout can fit its frame to it. */
+async function aspectOf(file: File): Promise<number | undefined> {
+  const url = URL.createObjectURL(file);
+  try {
+    if (file.type.startsWith("image/")) {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img.naturalWidth / img.naturalHeight || undefined;
+    }
+    const v = document.createElement("video");
+    v.muted = true;
+    v.preload = "metadata";
+    v.src = url;
+    await new Promise((ok, no) => {
+      v.onloadedmetadata = ok;
+      v.onerror = no;
+      setTimeout(no, 8000);
+    });
+    return v.videoWidth / v.videoHeight || undefined;
+  } catch {
+    return undefined;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 async function shrink(file: File): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
@@ -192,7 +219,7 @@ export default function Maker() {
         if (s && s.v === 2) {
           // Sites saved before the scroll film was the only opening keep their words and open on it;
           // sites saved before media became the person's own keep only what they added.
-          if (s.layout !== "film") Object.assign(s, { layout: "film", sections: undefined });
+          if (!isLayout(s.layout)) Object.assign(s, { layout: "film", sections: undefined });
           s.media = ownMedia(s.media);
           delete (s as { footage?: boolean }).footage;
           delete (s as { clips?: string[] }).clips;
@@ -210,7 +237,7 @@ export default function Maker() {
   /** Our own builder: the build prompt's plan for an idea (lib/film-site.ts) as an editable site,
    * opening on the scroll film with the prompt's words, fonts and colours. A rewrite keeps the
    * person's own media. */
-  const makeFilm = useCallback(async (text: string, turn = 0, keep?: SiteSpec["media"], local = false) => {
+  const makeFilm = useCallback(async (text: string, turn = 0, keep?: SiteSpec["media"], local = false, ownLayout?: LayoutId) => {
     const q = text.trim();
     if (q.length < 3) return;
     setPhase("working");
@@ -220,6 +247,8 @@ export default function Maker() {
     scrollY.current = 0;
     const made = filmSite(q, turn);
     let next = keep ? { ...made, media: keep } : made;
+    // The layout suits the person's own media too; one they picked themselves stays.
+    if (keep) next = ownLayout ? { ...next, layout: ownLayout, layoutOwn: true } : { ...next, layout: pickLayout(next) };
     if (local) {
       // Our rules draft first, then the model on the person's computer rewrites every word.
       setStep(1);
@@ -396,12 +425,23 @@ export default function Maker() {
     if (!s) return;
     const media = { ...s.media, gallery: [...s.media.gallery], scenes: [...(s.media.scenes ?? [null, null, null])] };
     const backdrop: Media = { kind: "shader", preset: DIRECTIONS[s.direction].backdrop };
-    if (slot === "hero" || slot === "scene.0") media.hero = m ?? backdrop;
-    else if (slot.startsWith("scene.")) media.scenes[Number(slot.split(".")[1])] = m;
+    let next: SiteSpec = { ...s, media };
+    if (slot === "hero" || slot === "scene.0") {
+      media.hero = m ?? backdrop;
+      // A new first shot re-fits the layout to its shape (a tall clip gets a tall frame), unless
+      // the person picked the layout themselves.
+      if (!s.layoutOwn) {
+        const layout = pickLayout(next);
+        if (layout !== (s.layout ?? "film")) {
+          next = { ...next, layout };
+          setNote(`Layout: ${LAYOUTS[layout].name}, to fit ${shapeWords(shapeOf(media.hero))}`);
+        }
+      }
+    } else if (slot.startsWith("scene.")) media.scenes[Number(slot.split(".")[1])] = m;
     else if (slot === "film") media.film = m ?? undefined;
     else if (slot === "feature") media.feature = m ?? undefined;
     else if (slot.startsWith("gallery.")) media.gallery[Number(slot.split(".")[1])] = m ?? backdrop;
-    update({ ...s, media });
+    update(next);
     keepOnly(srcsOf(media));
   };
 
@@ -413,14 +453,15 @@ export default function Maker() {
     const slot = photoSlot.current;
     const alt = s.brand.name;
     try {
-      if (file.type.startsWith("image/")) return putMedia(slot, { kind: "image", src: await shrink(file), alt });
+      if (file.type.startsWith("image/")) return putMedia(slot, { kind: "image", src: await shrink(file), alt, aspect: await aspectOf(file) });
       if (file.type.startsWith("video/")) {
         if (file.size > 200 * 1024 * 1024) return setNote("That video is over 200 MB. Export it shorter or smaller (8 seconds of 1080p is plenty) and add it again.");
         setNote("Adding your video");
         const src = await keepFile(file);
         cache.current.set(src, file);
+        const aspect = await aspectOf(file);
         setNote("");
-        return putMedia(slot, { kind: "video", src, alt });
+        return putMedia(slot, { kind: "video", src, alt, aspect });
       }
       if (/\.html?$/i.test(file.name) || file.type === "text/html") {
         const html = await file.text();
@@ -446,6 +487,24 @@ export default function Maker() {
       files[src.slice(6)] = f;
     }
     if (Object.keys(files).length) win.postMessage({ type: "engine-files", files }, "*");
+  };
+
+  /** Picks a layout; the person's own pick stays whatever they add later. */
+  const setLayout = (layout: LayoutId) => {
+    const s = specRef.current;
+    if (!s) return;
+    update({ ...s, layout, layoutOwn: true });
+  };
+  /** The next layout that suits the site's subject and media (any layout once those run out). */
+  const nextLayout = () => {
+    const s = specRef.current;
+    if (!s) return;
+    const fits = fitsFor(s);
+    const ring = [...fits, ...LAYOUT_IDS.filter((id) => !fits.includes(id))];
+    const at = ring.indexOf(s.layout ?? "film");
+    const layout = ring[(at + 1) % ring.length];
+    setLayout(layout);
+    setNote(`Layout: ${LAYOUTS[layout].name}${fits.includes(layout) ? "" : " (not the closest fit for your media)"}`);
   };
 
   const copy = async (text: string, what: string) => {
@@ -518,8 +577,11 @@ export default function Maker() {
           <span className="mk-hide-sm">New site</span>
         </button>
         <div className="mk-tools">
-          <button onClick={() => makeFilm(spec.query, spec.seed + 1, spec.media)} title="Another take on the same prompt: other words, fonts and colours. Your own media stays.">
+          <button onClick={() => makeFilm(spec.query, spec.seed + 1, spec.media, false, spec.layoutOwn ? spec.layout : undefined)} title="Another take on the same prompt: other words, fonts, colours and layout. Your own media stays.">
             Rewrite
+          </button>
+          <button onClick={() => nextLayout()} title="Another layout that suits your subject and your media">
+            Next layout
           </button>
           <span className="mk-sep" />
           <button className={device === "phone" ? "on" : ""} onClick={() => setDevice(device === "phone" ? "desktop" : "phone")}>
@@ -652,6 +714,18 @@ export default function Maker() {
         )}
         {details && (
           <aside className="mk-edit" aria-label="Edit your site">
+            <div className="mk-group" role="group" aria-label="Layout">
+              <span className="mk-label">Layout</span>
+              <p className="mk-note">Picked to fit {shapeWords(shapeOf(spec.media.hero))}. Marked ones suit it best.</p>
+              <div className="mk-row mk-pick">
+                {LAYOUT_IDS.map((id) => (
+                  <button key={id} aria-pressed={(spec.layout ?? "film") === id} className={(spec.layout ?? "film") === id ? "on" : ""} onClick={() => setLayout(id)} title={LAYOUTS[id].note}>
+                    {LAYOUTS[id].name}
+                    {fitsFor(spec).includes(id) && <em> · suits</em>}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="mk-sections" role="group" aria-label="Sections">
               <span className="mk-label">Sections after the opening</span>
               <ol>
