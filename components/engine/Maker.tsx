@@ -125,6 +125,24 @@ function setPath(spec: SiteSpec, path: string, value: string): SiteSpec {
   return out;
 }
 
+/** A new name, carried through every line that used the old one (the opening's sentence, the
+ * quote, the footer, the email), so the site still reads as one business. Media and the prompt
+ * the site came from are left alone. Whole words only, so "Bean" never touches "Beans". */
+function renamed(spec: SiteSpec, from: string, to: string): SiteSpec {
+  const a = from.trim();
+  const b = to.trim();
+  if (a.length < 2 || !b || a === b) return spec;
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])${a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "gu");
+  const slug = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, "") || "studio";
+  const walk = (v: unknown, key = ""): unknown => {
+    if (typeof v === "string") return key === "email" ? v.replace(`@${slug(a)}.`, `@${slug(b)}.`) : v.replace(re, b);
+    if (Array.isArray(v)) return v.map((x) => walk(x));
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ["media", "query", "shoot", "theme"].includes(k) ? x : walk(x, k)]));
+    return v;
+  };
+  return walk(spec) as SiteSpec;
+}
+
 /** A photo from the person's device, scaled to at most 1600 px and saved as JPEG. */
 /** Width over height of a photo or video file, so the layout can fit its frame to it. */
 async function aspectOf(file: File): Promise<number | undefined> {
@@ -178,6 +196,8 @@ export default function Maker() {
   // A job on the person's own computer (lib/local-ai.ts): what it is doing, and how far it is.
   const [job, setJob] = useState<{ text: string; done: number; total: number; error?: boolean } | null>(null);
   const jobCtl = useRef<AbortController | null>(null);
+  // The name as it was when the person started typing a new one (see renamed()).
+  const nameAt = useRef("");
   const [spec, setSpec] = useState<SiteSpec | null>(null);
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [editing, setEditing] = useState(false);
@@ -504,7 +524,7 @@ export default function Maker() {
     const at = ring.indexOf(s.layout ?? "film");
     const layout = ring[(at + 1) % ring.length];
     setLayout(layout);
-    setNote(`Layout: ${LAYOUTS[layout].name}${fits.includes(layout) ? "" : " (not the closest fit for your media)"}`);
+    setNote(`Layout: ${LAYOUTS[layout].name}${fits.includes(layout) ? "" : ` (not the closest fit for ${shapeWords(shapeOf(s.media.hero))})`}`);
   };
 
   const copy = async (text: string, what: string) => {
@@ -752,7 +772,10 @@ export default function Maker() {
                 onChange={(e) => {
                   const id = e.target.value as SectionId;
                   if (!id) return;
-                  const sections = [...sectionsOf(spec), id];
+                  // A new section goes before the closing contact card, never after it.
+                  const now = sectionsOf(spec);
+                  const end = now.indexOf("cta");
+                  const sections = end < 0 ? [...now, id] : [...now.slice(0, end), id, ...now.slice(end)];
                   update({ ...spec, sections });
                 }}
               >
@@ -768,7 +791,19 @@ export default function Maker() {
               {sectionsOf(spec).includes("film") && spec.media.film?.kind !== "video" && <p className="mk-note">The scroll clip shows once you add its video under Your media.</p>}
             </div>
             <p className="mk-note">Put *stars* around words to set them in the accent face.</p>
-            {field("Name", spec.brand.name, (v) => ({ ...spec, brand: { ...spec.brand, name: v }, quote: { ...spec.quote, name: v } }))}
+            <label className="mk-field">
+              <span>Name</span>
+              <input
+                value={spec.brand.name}
+                onFocus={() => (nameAt.current = spec.brand.name)}
+                onChange={(e) => update({ ...spec, brand: { ...spec.brand, name: e.target.value }, quote: { ...spec.quote, name: e.target.value } })}
+                onBlur={() => {
+                  const s = specRef.current;
+                  if (s && nameAt.current && s.brand.name.trim() && nameAt.current !== s.brand.name) update(renamed({ ...s, brand: { ...s.brand, name: nameAt.current } }, nameAt.current, s.brand.name));
+                  nameAt.current = "";
+                }}
+              />
+            </label>
             {field("Headline", spec.hero.title, (v) => ({ ...spec, hero: { ...spec.hero, title: v } }))}
             {field("Under the headline", spec.hero.sub, (v) => ({ ...spec, hero: { ...spec.hero, sub: v } }), true)}
             {field("Main button", spec.hero.cta, (v) => ({ ...spec, hero: { ...spec.hero, cta: v }, cta: { ...spec.cta, button: v }, nav: { ...spec.nav, cta: v } }))}
