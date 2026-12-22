@@ -302,6 +302,10 @@ html:not(.js) .ex-grid,.ex-off .ex-grid{grid-template-columns:1fr}
 [data-layout=film] .st-hint,[data-layout=editorial] .st-hint,[data-layout=console] .st-hint,[data-layout=portal] .st-hint{bottom:clamp(70px,11vh,104px)}
 .studio-on .st-hint{opacity:1}
 .hero-film.studio-on{touch-action:pan-y}
+/* A 3D subject drawn before the page was shown just shows; one that arrives later fades in, and the
+   backdrop it replaces stays under it until it has (runtime/index.ts html.shown) */
+html:not(.shown) .fm-studio canvas{transition:none}
+html.shown .studio-on .fm-shot:not(:has(img,video,iframe)){transition:visibility 0s 1s}
 .hero-film.st-over .pin-hero{cursor:grab}
 .st-dragging,.st-dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
 /* Cards tilt towards the pointer in 3D (runtime: data-tilt) */

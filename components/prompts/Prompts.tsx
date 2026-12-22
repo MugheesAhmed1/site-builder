@@ -5,24 +5,28 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Stage } from "@/components/engine/Maker";
 import "../engine/maker.css";
 import "./prompts.css";
+import { EMPTY_BRIEF, FEATURES, INDUSTRIES, LIMITS, THEMES, briefReady, briefToIdea, type Brief } from "@/lib/brief-form";
 
-// The home page: write a few lines and build an interactive 3D website from them, free, with our own
+// The home page: fill in the brief form (lib/brief-form.ts) and build an interactive 3D website from them, free, with our own
 // builder (/create?film=, lib/film-site.ts): a scroll film around a 3D subject visitors turn, open
 // up and explore, ready to edit and download. Or get the full scroll-film build prompt first (Gemini
 // through /api/prompt, lib/prompt-gemini.ts, with our rules writer lib/prompt-film-writer.ts as the
 // fallback) and build it here or take it to
 // Claude.
 
-const EXAMPLES = [
-  "A rooftop coffee bar in Lahore that turns into a jazz bar at night. Warm, a bit moody.",
-  "Portfolio for a wedding photographer in Istanbul, film look, lots of white space.",
-  "An AI app that turns voice notes into meeting minutes for small teams.",
-  "A luxury desert resort in Oman with private pools and stargazing.",
-  "An online store for handmade ceramic mugs, playful and colourful.",
+// Filled-in briefs to start from: a tap fills the form.
+const EXAMPLES: { label: string; brief: Brief }[] = [
+  { label: "Rooftop coffee and jazz bar, Lahore", brief: { ...EMPTY_BRIEF, name: "Upstairs", industry: "cafe", kind: "rooftop coffee bar that turns into a jazz bar at night", city: "Lahore", offer: "Single-origin pour-overs and cardamom lattes by day, live jazz trios and mocktails from 9 pm. Seats 60 under string lights.", features: ["menu", "booking", "map"], theme: "dark", colours: "", notes: "Warm, a bit moody." } },
+  { label: "Wedding photographer, Istanbul", brief: { ...EMPTY_BRIEF, name: "Selin Aydın", industry: "photography", city: "Istanbul", offer: "Wedding and elopement photography on 35mm film and digital, Bosphorus and Cappadocia shoots, albums printed by hand.", audience: "couples planning a wedding in Türkiye", features: ["gallery", "pricing", "contact", "reviews"], theme: "editorial", notes: "Film look, lots of white space." } },
+  { label: "AI meeting notes app", brief: { ...EMPTY_BRIEF, name: "Minutely", industry: "ai", offer: "Turns voice notes and calls into clean meeting minutes with action items, owners and deadlines, in 30 seconds.", audience: "small teams of 3 to 30", features: ["pricing", "faq", "reviews"], theme: "techy" } },
+  { label: "Desert resort, Oman", brief: { ...EMPTY_BRIEF, industry: "hotel", kind: "luxury desert resort", city: "Oman", offer: "Twelve villas with private plunge pools, guided stargazing, dune dinners and a spa.", features: ["booking", "gallery", "map"], theme: "luxury" } },
+  { label: "Handmade ceramic mugs shop", brief: { ...EMPTY_BRIEF, name: "Kiln & Co", industry: "product", kind: "handmade ceramic mugs", offer: "Small-batch stoneware mugs glazed by hand, each one a little different, shipped worldwide.", features: ["shop", "reviews", "faq"], theme: "playful" } },
 ];
 
+const SAVED = "sb-brief";
+
 // Gemini takes about a minute for a full prompt, so the steps move on every few seconds.
-const STEPS = ["Reading your idea", "Choosing the film, the type and the colours", "Gemini is writing every scene and section", "Setting the scroll timing and the phone layout", "Checking the prompt is complete (about a minute in all)"];
+const STEPS = ["Reading your brief", "Choosing the film, the type and the colours", "Gemini is writing every scene and section", "Setting the scroll timing and the phone layout", "Checking the prompt is complete (about a minute in all)"];
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
@@ -55,7 +59,21 @@ function slugOf(prompt: string): string {
 }
 
 function Writer() {
-  const [idea, setIdea] = useState("");
+  const [brief, setBrief] = useState<Brief>(EMPTY_BRIEF);
+  const set = <K extends keyof Brief>(k: K, v: Brief[K]) => setBrief((b) => ({ ...b, [k]: v }));
+  // The form is kept in this browser, so a refresh or a trip to the editor loses nothing.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SAVED);
+      if (saved) setBrief({ ...EMPTY_BRIEF, ...JSON.parse(saved) });
+    } catch {}
+  }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem(SAVED, JSON.stringify(brief));
+    } catch {}
+  }, [brief]);
+  const ready = briefReady(brief);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
   const [out, setOut] = useState<{ prompt: string; source: string; note?: string; idea: string; turn: number } | null>(null);
@@ -111,26 +129,25 @@ function Writer() {
 
   const turn = useRef(0);
   /** Straight to the site: our own builder makes it from the idea, in the editor. */
-  const build3d = (text: string) => {
-    const q = text.trim();
-    if (q.length < 8) return;
-    location.assign(`/create?film=${encodeURIComponent(q.slice(0, 1200))}`);
+  const build3d = (b: Brief) => {
+    if (!briefReady(b)) return setError("Pick an industry and say in a few words what you offer.");
+    location.assign(`/create?film=${encodeURIComponent(briefToIdea(b))}`);
   };
-  const write = async (text: string, again = false) => {
-    const q = text.trim();
+  const write = async (b: Brief, again = false) => {
     turn.current = again ? turn.current + 1 : 0;
-    if (q.length < 8 || busy) return;
+    if (busy) return;
+    if (!briefReady(b)) return setError("Pick an industry and say in a few words what you offer.");
     setBusy(true);
     setError("");
     setStep(0);
     const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 9000);
     try {
-      const res = await fetch("/api/prompt", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea: q, turn: turn.current }) });
+      const res = await fetch("/api/prompt", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ brief: b, turn: turn.current }) });
       const data = await res.json();
       if (!data?.ok) throw new Error(data?.error || "Something went wrong");
       // A beat so the steps read as work, not a flash.
       await new Promise((r) => setTimeout(r, 900));
-      setOut({ prompt: data.prompt, source: data.source, note: data.note, idea: q, turn: turn.current });
+      setOut({ prompt: data.prompt, source: data.source, note: data.note, idea: data.idea || briefToIdea(b), turn: turn.current });
       requestAnimationFrame(() => result.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (e) {
       setError((e as Error).message || "Could not write the prompt. Try again.");
@@ -165,36 +182,106 @@ function Writer() {
           <span /> Interactive 3D sites · Free
         </p>
         <h1>
-          Write a few lines.
+          Tell us about your business.
           <br />
           <em>Get a 3D website that moves.</em>
         </h1>
-        <p className="mk-sub">Describe your business in your own words. We build a scroll-film website around a 3D model of what you do: visitors turn it, open it up and explore every part, and the whole page moves as they scroll. Eight layouts, search-ready, yours to edit and download. Add your own 3D model, video or photos any time, or get the full build prompt (written by Gemini, guided by real motionsites-grade prompts) to take to Claude.</p>
+        <p className="mk-sub">Fill in a few fields about your business. We build a scroll-film website around a 3D model of what you do: visitors turn it, open it up and explore every part, and the whole page moves as they scroll. Eight layouts, search-ready, yours to edit and download. Add your own 3D model, video or photos any time, or get the full build prompt (written by Gemini, guided by real motionsites-grade prompts) to take to Claude.</p>
         <form
-          className="pp-form"
+          className="pp-form pp-brief"
           onSubmit={(e) => {
             e.preventDefault();
-            build3d(idea);
+            build3d(brief);
           }}
         >
-          <textarea
-            value={idea}
-            onChange={(e) => setIdea(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) build3d(idea);
-            }}
-            placeholder="A wood-fired pizza place in Karachi. Dark and warm, with the oven glowing. People should be able to book a table and see the menu."
-            aria-label="Describe your website"
-            maxLength={1200}
-            rows={4}
-          />
+          <div className="pp-fields">
+            <label>
+              <span>Business name</span>
+              <input value={brief.name} maxLength={LIMITS.name} onChange={(e) => set("name", e.target.value)} placeholder="Ember & Ash" />
+            </label>
+            <label>
+              <span>
+                Industry <i>required</i>
+              </span>
+              <select value={brief.industry} onChange={(e) => set("industry", e.target.value)} required>
+                <option value="">Choose one</option>
+                {INDUSTRIES.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>City or area</span>
+              <input value={brief.city} maxLength={LIMITS.city} onChange={(e) => set("city", e.target.value)} placeholder="Karachi" />
+            </label>
+            <label>
+              <span>{brief.industry === "other" ? "What kind of business" : "More exactly (optional)"}</span>
+              <input value={brief.kind} maxLength={LIMITS.kind} onChange={(e) => set("kind", e.target.value)} placeholder="Wood-fired pizzeria" />
+            </label>
+            <label className="pp-wide">
+              <span>
+                What you offer <i>required</i>
+              </span>
+              <textarea
+                value={brief.offer}
+                maxLength={LIMITS.offer}
+                rows={3}
+                onChange={(e) => set("offer", e.target.value)}
+                placeholder="Neapolitan pizzas from a 450°C oven, house-made burrata, natural wines. Open 6 pm to midnight, 80 seats."
+              />
+            </label>
+            <label className="pp-wide">
+              <span>Who it is for</span>
+              <input value={brief.audience} maxLength={LIMITS.audience} onChange={(e) => set("audience", e.target.value)} placeholder="Couples and friends looking for a night out" />
+            </label>
+            <fieldset className="pp-wide">
+              <legend>Visitors should be able to see or do</legend>
+              <div className="pp-chipset">
+                {FEATURES.map((f) => {
+                  const on = brief.features.includes(f.id);
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      aria-pressed={on}
+                      className={on ? "on" : ""}
+                      onClick={() => set("features", on ? brief.features.filter((x) => x !== f.id) : [...brief.features, f.id])}
+                    >
+                      {f.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+            <label>
+              <span>Theme</span>
+              <select value={brief.theme} onChange={(e) => set("theme", e.target.value)}>
+                <option value="">Let us choose</option>
+                {THEMES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>Colours</span>
+              <input value={brief.colours} maxLength={LIMITS.colours} onChange={(e) => set("colours", e.target.value)} placeholder="Charcoal and ember orange" />
+            </label>
+            <label className="pp-wide">
+              <span>Notes</span>
+              <textarea value={brief.notes} maxLength={LIMITS.notes} rows={2} onChange={(e) => set("notes", e.target.value)} placeholder="Anything else: the feel, what to avoid, a site you like, prices, opening hours" />
+            </label>
+          </div>
           <div className="pp-formbar">
-            <span>{idea.trim().length < 8 ? "A few words about the business, the feel and what visitors should do" : `${idea.trim().split(/\s+/).length} words`}</span>
+            <span>{ready ? "Ready. Build the site, or get the prompt first." : "Pick an industry and say what you offer"}</span>
             <div className="pp-acts">
-              <button type="button" className="pp-alt" disabled={busy || idea.trim().length < 8} onClick={() => write(idea)} title="A complete scroll-film build prompt, to build here or take to Claude">
+              <button type="button" className="pp-alt" disabled={busy || !ready} onClick={() => write(brief)} title="A complete scroll-film build prompt, written by Gemini, to build here or take to Claude">
                 {busy ? "Writing…" : "Just the prompt"}
               </button>
-              <button type="submit" disabled={busy || idea.trim().length < 8}>
+              <button type="submit" disabled={busy || !ready}>
                 Build my 3D site <span>→</span>
               </button>
             </div>
@@ -203,14 +290,15 @@ function Writer() {
         <div className="mk-examples">
           {EXAMPLES.map((x) => (
             <button
-              key={x}
+              key={x.label}
               type="button"
+              title="Fill the form with this example"
               onClick={() => {
-                setIdea(x);
-                write(x);
+                setBrief(x.brief);
+                setError("");
               }}
             >
-              {x.split(/[.,]/)[0]}
+              {x.label}
             </button>
           ))}
         </div>
@@ -240,7 +328,7 @@ function Writer() {
                 Copy
               </button>
               <button onClick={() => download(`${slugOf(out.prompt)}.md`, out.prompt)}>Download .md</button>
-              <button onClick={() => write(idea, true)} disabled={busy}>
+              <button onClick={() => write(brief, true)} disabled={busy}>
                 Another take
               </button>
               <button

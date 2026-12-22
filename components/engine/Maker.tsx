@@ -16,6 +16,7 @@ import type { Media, SiteSpec } from "@/engine/types";
 import { altFor, seoPass } from "@/engine/seo";
 import { colorways, exploreOf } from "@/engine/explore";
 import { accentFor, themed } from "@/engine/directions";
+import { extractHints } from "@/lib/categories";
 import SeoPanel from "./SeoPanel";
 import "./maker.css";
 
@@ -79,6 +80,15 @@ function scenePrompt(s: SiteSpec): string {
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+/** What the building screen calls the site: the business's own name when the idea gives one, else
+ * the start of the idea, cut short (never the whole idea as a headline). */
+function workingTitle(line: string): { name: string; idea: string } {
+  const name = extractHints(line).name;
+  const first = line.split(/(?<=[.!?])\s/)[0].replace(/\s+/g, " ").trim();
+  const idea = first.length > 120 ? first.slice(0, 117).replace(/\s+\S*$/, "") + "…" : first;
+  return { name, idea };
 }
 
 export function Stage() {
@@ -201,6 +211,10 @@ export default function Maker() {
   const [busy, setBusy] = useState("");
   const [origin, setOrigin] = useState("");
   const [note, setNote] = useState("");
+  // The first build's building screen stays over the editor until the site's first frame has
+  // painted, so the person sees one wait, not a building screen and then an empty editor.
+  const [cover, setCover] = useState<"" | "on" | "out">("");
+  const coverSince = useRef(0);
   useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => setNote(""), 6000);
@@ -259,10 +273,15 @@ export default function Maker() {
   const makeFilm = useCallback(async (text: string, turn = 0, keep?: SiteSpec["media"], local = false, ownLayout?: LayoutId) => {
     const q = text.trim();
     if (q.length < 3) return;
-    setPhase("working");
-    setStep(0);
-    setSteps(local ? LOCAL_STEPS : STEPS);
-    setEditing(false);
+    // A new take on a site already open is made in place: the editor stays, and the new site fades
+    // in over the old one once it has painted. Only the first build shows the building screen.
+    const inPlace = !!keep && !local && !!specRef.current;
+    if (!inPlace) {
+      setPhase("working");
+      setStep(0);
+      setSteps(local ? LOCAL_STEPS : STEPS);
+      setEditing(false);
+    }
     scrollY.current = 0;
     const made = filmSite(q, turn);
     // A rewrite keeps the person's own media and 3D model.
@@ -283,17 +302,17 @@ export default function Maker() {
         }
       } else setJob({ text: `The words stayed our own draft. ${st.error}`, done: 0, total: 0, error: true });
       setStep(3);
-    } else {
-      const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 1100);
-      await new Promise((r) => setTimeout(r, 1500));
-      clearInterval(timer);
+    } else if (!inPlace) {
+      coverSince.current = performance.now();
+      setCover("on");
     }
     // The SEO pass checks every section and fixes what rules can before the site is shown.
     next = seoPass(next).spec;
-    setStep(99);
+    if (local || inPlace) setStep(99);
     setSpec(next);
     save(next);
     setPhase("ready");
+    if (inPlace) setNote("A new take on your idea. Your own media stayed.");
     if (local) setTimeout(() => filmLocally(), 50);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -373,6 +392,27 @@ export default function Maker() {
   // replays the opening (and only at the top); other changes swap in place.
   const [bufs, setBufs] = useState<{ id: number; html: string }[]>([]);
   const [liveId, setLiveId] = useState(0);
+  useEffect(() => {
+    if (cover !== "on") return;
+    const t = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 700);
+    return () => clearInterval(t);
+  }, [cover]);
+  useEffect(() => {
+    if (cover !== "on" || !liveId) return;
+    // Long enough for the steps to read as work, then every step done and the site shows.
+    const wait = Math.max(0, coverSince.current + 1300 - performance.now());
+    const a = setTimeout(() => setStep(99), wait);
+    const b = setTimeout(() => setCover("out"), wait + 320);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [cover, liveId]);
+  useEffect(() => {
+    if (cover !== "out") return;
+    const t = setTimeout(() => setCover(""), 520);
+    return () => clearTimeout(t);
+  }, [cover]);
   const liveRef = useRef(0);
   const lookOf = useRef(new Map<number, string>());
   const bufId = useRef(0);
@@ -412,8 +452,9 @@ export default function Maker() {
         win.postMessage({ type: "engine-scroll", y: scrollY.current, instant: !first && !(newLook && scrollY.current < 40) }, "*");
         if (editingRef.current) win.postMessage({ type: "engine-edit", on: true }, "*");
         if (specRef.current) sendFiles(win, specRef.current);
-        // In case the page never says it has painted.
-        setTimeout(() => promote.current(id), 1400);
+        // In case the page never says it has painted (it waits for fonts and its 3D subject, a few
+        // seconds at most).
+        setTimeout(() => promote.current(id), 5000);
       }
       if (m.type === "engine-painted") promote.current(id);
       if (id !== liveRef.current) return;
@@ -644,35 +685,46 @@ export default function Maker() {
     }
   };
 
-  if (phase !== "ready" || !spec) {
+  // Before this browser's site is read (or while it goes back to the home page when there is none):
+  // a quiet dark screen, never the building screen of a site nobody is building.
+  if (phase === "idle" || (phase === "ready" && !spec)) {
     return (
-      <div className="mk mk-idle">
+      <div className="mk mk-idle mk-wait" aria-busy="true">
+        <span className="mk-spin" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  const working = (extra = "") => {
+    const title = workingTitle(line);
+    return (
+      <div className={`mk mk-idle${extra}`}>
         <Stage />
         <div className="mk-veil" />
         <header className="mk-top">
           <Link href="/" className="mk-logo">
             <span className="mk-mark">S</span>Site Builder
           </Link>
-          <Link href="/" className="mk-link">
-            Write a prompt
-          </Link>
         </header>
-          <main className="mk-hero mk-working" aria-live="polite">
-            <h1>
-              {phase === "working" ? "Building" : "Opening"} <em>{line || "your site"}</em>
-            </h1>
-            <ol className="mk-steps">
-              {steps.map((s, i) => (
-                <li key={s} className={i < step ? "done" : i === step ? "now" : ""}>
-                  <i />
-                  {s}
-                </li>
-              ))}
-            </ol>
-          </main>
+        <main className="mk-hero mk-working" aria-live="polite">
+          <h1>
+            Building <em>{title.name || "your site"}</em>
+          </h1>
+          {title.idea && <p className="mk-idea">{title.idea}</p>}
+          <ol className="mk-steps">
+            {steps.map((s, i) => (
+              <li key={s} className={i < step ? "done" : i === step ? "now" : ""}>
+                <i />
+                {s}
+              </li>
+            ))}
+          </ol>
+        </main>
       </div>
     );
-  }
+  };
+
+  if (phase !== "ready" || !spec) return working();
 
   const set = (path: (s: SiteSpec) => SiteSpec) => update(path(spec));
   const field = (label: string, value: string, put: (v: string) => SiteSpec, long = false) => (
@@ -743,6 +795,12 @@ export default function Maker() {
       <div className="mk-body">
         <div className={`mk-frame ${device}`}>
           <div className="mk-screen">
+            {!liveId && (
+              <p className="mk-loading" aria-live="polite">
+                <span className="mk-spin" aria-hidden="true" />
+                Opening your site
+              </p>
+            )}
             {bufs.map((b) => (
               <iframe
                 key={b.id}
@@ -760,7 +818,7 @@ export default function Maker() {
             ))}
           </div>
           <input ref={fileInput} type="file" accept="video/*,image/*,.html,.htm,.glb,.zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putFile(f); e.target.value = ""; }} />
-          {editing && <p className="mk-hint">Click any words to type over them. Click a scene&apos;s background to add your own video, photo or 3D scene.</p>}
+          {editing && !note && <p className="mk-hint">Click any words to type over them. Click a scene&apos;s background to add your own video, photo or 3D scene.</p>}
         </div>
         {mediaPanel && (
           <aside className="mk-edit" aria-label="Your media">
@@ -965,6 +1023,7 @@ export default function Maker() {
         )}
         {seoOpen && <SeoPanel spec={spec} html={html} update={update} />}
       </div>
+      {cover && working(cover === "out" ? " mk-cover out" : " mk-cover")}
     </div>
   );
 }

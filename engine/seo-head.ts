@@ -86,7 +86,7 @@ function clauseOf(s: SiteSpec): string {
   if (name) q = q.replace(new RegExp(`\\b(?:called|named)?\\s*["“]?${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["”]?`, "ig"), " ");
   q = q.replace(/\b(?:called|named)\s+["“]?[\p{Lu}][\p{L}&' ]*/gu, " ");
   // The first clause that says something ("my startup Ledgerly, finance ops for small teams" -> the second).
-  const parts = q.split(/[,;(:]/).map((x) => x.replace(/\s+/g, " ").trim().replace(FILLER, "").trim());
+  const parts = q.split(/[,;():]/).map((x) => x.replace(/\s+/g, " ").trim().replace(FILLER, "").trim());
   return parts.find((x) => usable(x, 10) && !/^(?:startup|business|company|shop|store|brand)$/i.test(x)) ?? parts[0] ?? "";
 }
 

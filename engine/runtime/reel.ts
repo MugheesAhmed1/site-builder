@@ -53,6 +53,8 @@ interface Clip {
 export interface Reel {
   /** Called every frame with the opening's raw progress; returns true while it is still moving. */
   frame(hp: number, dt: number): boolean;
+  /** Puts the film at a place at once (after a jump), without playing its way there. */
+  snap(hp: number): void;
   resize(): void;
 }
 
@@ -252,8 +254,18 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     requestAnimationFrame(step);
   };
 
+  let hpAt = "";
   const apply = () => {
     fresh = false;
+    // The opening's --hp (and its eased --he) is this smoothed progress, not the raw scroll, so
+    // everything the CSS moves with it (the shots' zoom, a ring, the line) and the 3D subject
+    // (runtime/studio.ts reads it) stay in step with the words and the frame.
+    const hpText = pd.toFixed(4);
+    if (hpText !== hpAt) {
+      hpAt = hpText;
+      hero.style.setProperty("--hp", hpText);
+      hero.style.setProperty("--he", easeInOutCubic(pd).toFixed(4));
+    }
     if (framed) {
       const open = openAt(pd, frames, calm);
       if (Math.abs(open - lastOpen) > 1e-4) {
@@ -319,6 +331,10 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
       if (moving || fresh) apply();
       last = pd;
       return moving;
+    },
+    snap(hp) {
+      pd = last = hp;
+      apply();
     },
     resize() {
       measure();
