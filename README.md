@@ -8,7 +8,8 @@ How the prompt writer works is in [docs/PROMPT-RULES.md](docs/PROMPT-RULES.md); 
 
 - `/`: a few lines in (`components/prompts/Prompts.tsx`): **Build my 3D site** goes straight to the editor with the site built; **Just the prompt** writes the full build prompt (by Gemini, with our own rules writer as the fallback), with **Build it free**, **Open in Claude**, and **Build with Claude** when a key is set.
 - `/create`: the editor (`components/engine/Maker.tsx`) for the site our builder made from the prompt (`/create?film=<idea>&turn=<n>`): words in place, each film scene, sections added, removed and reordered, your own video, photo or 3D scene for each scene (with prompts to make them in Open Higgsfield AI or Claude chat), phone view, download.
-- `/local`: setup and a live check for **Build with my computer**: a local model (Ollama, LM Studio) writes the words, ComfyUI (Z-Image Turbo, Wan 2.2) paints each scene and films the moves between them, all on your own machine.
+- **Build with free AI** on `/` (`/create?film=<idea>&ai=1`): everything in the cloud, nothing to install. Gemini rewrites every word (`/api/cloud/words`), free Hugging Face Spaces paint each scene (Z-Image Turbo, `/api/cloud/still`) and film the moves between them (Wan 2.2, `/api/cloud/clip`) with the site's `HF_TOKEN`; see docs/ENGINE.md.
+- `/local`: setup and a live check for the same AI on your own machine (Ollama or LM Studio for words, ComfyUI for stills and clips), used from the editor's **Your media → Or use AI on your own computer**.
 - `/prompts`: sends you to `/`.
 
 ## Run it

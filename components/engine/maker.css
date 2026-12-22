@@ -207,3 +207,7 @@
 /* The first build's building screen, over the editor until the site has painted, then fading away */
 .mk-cover{z-index:50;transition:opacity .5s var(--mk-ease)}
 .mk-cover.out{opacity:0;pointer-events:none}
+.mk-more{margin:-4px 0 4px}
+.mk-more summary{cursor:pointer;font-size:12px;color:var(--mk-muted);padding:4px 0;list-style-position:inside}
+.mk-more summary:hover,.mk-more[open] summary{color:inherit}
+.mk-more .mk-note{margin:6px 0 10px}
