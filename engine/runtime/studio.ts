@@ -734,6 +734,7 @@ function start() {
 
   const t0 = performance.now();
   let prev = t0;
+  let rest = 0;
   const loop = (now: number) => {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, (now - prev) / 1000);
@@ -744,8 +745,10 @@ function start() {
     pd += (hp - pd) * k;
     mx += (tx - mx) * (1 - Math.exp(-3 * dt));
     my += (ty - my) * (1 - Math.exp(-3 * dt));
-    // With reduced motion, draw only when the scroll moves.
+    // With reduced motion, draw only when the scroll moves. On phones at rest, every other frame
+    // is enough for the slow idle drift, and saves the battery.
     if (reduced && Math.abs(pd - painted) < 1e-4) return;
+    if (phone && Math.abs(hp - pd) < 1e-4 && ++rest % 2) return;
     draw(now - t0);
     painted = pd;
     if (!hero.classList.contains("studio-on")) hero.classList.add("studio-on");

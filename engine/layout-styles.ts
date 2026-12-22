@@ -113,7 +113,7 @@ export const LAYOUT_CSS = String.raw`
 .st-head{margin-bottom:clamp(10px,3svh,30px)}
 .st-item{min-height:min(60svh,540px);display:flex;flex-direction:column;justify-content:center;border-top:1px solid var(--line);opacity:.26;transition:opacity .5s var(--ease)}
 .st-item.on{opacity:1}
-.st-item .num{font:400 12px/1 var(--f-mono),monospace;color:var(--acc-ink)}
+.st-item .num{font:400 12px/1 var(--f-mono),monospace;color:var(--muted)}
 .st-item h3{font-size:clamp(30px,3.6vw,56px);margin:16px 0 14px}
 .st-item p{margin:0;color:var(--muted);font-size:clamp(16px,1.3vw,19px);max-width:40ch}
 @media (max-width:820px){.st-grid{grid-template-columns:1fr;gap:0}.st-media{top:68px;height:38svh;z-index:2}.st-head{margin-top:28px}.st-item{min-height:52svh}}
@@ -272,7 +272,7 @@ export const LAYOUT_CSS = String.raw`
 [data-layout=console] .fm-cue{display:none}
 [data-layout=console] .nav-pill{border-radius:14px}
 [data-layout=console] .sec:not(.quote){background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:72px 72px;background-position:-1px -1px;-webkit-mask:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
-[data-layout=console] .card .num{color:var(--acc-ink)}
+[data-layout=console] .card .num{color:var(--muted)}
 
 /* Section skins: each layout dresses the sections after the film its own way */
 [data-layout=showcase] .nav-pill{border-radius:0;border:0;border-bottom:1px solid var(--line);background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;padding-inline:0}
