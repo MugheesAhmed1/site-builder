@@ -295,8 +295,19 @@ function boot() {
     const s = document.createElement("script");
     s.src = self.replace(/runtime\.js(\?.*)?$/, "studio.js");
     s.async = true;
+    // Nothing to wait for if it cannot load.
+    s.onerror = () => hero?.classList.add("studio-none");
     document.head.append(s);
   }
+  // The opening's 3D subject: the page waits for its first frame (a little), so the words and the
+  // subject arrive together and a builder never shows the opening without it.
+  const studioHost = hero?.querySelector("[data-studio]") ?? null;
+  const studioDrawn = new Promise<void>((ok) => {
+    if (!studioHost || !self) return ok();
+    const until = performance.now() + 2000;
+    const check = () => (hero!.classList.contains("studio-on") || hero!.classList.contains("studio-none") || performance.now() > until ? ok() : setTimeout(check, 40));
+    check();
+  });
   const beats = hero && !film ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-beat")) : [];
   const rail = hero ? Array.from(hero.querySelectorAll<HTMLElement>(".ch-rail li")) : [];
   // The scroll film's shots: the one on screen takes clicks (a photo of your own, while editing).
@@ -428,11 +439,13 @@ function boot() {
     if (hero) {
       // A pinned opening plays while it holds the screen; any other, as it scrolls away.
       const hp = pinned ? clamp(y / Math.max(1, heroH - vh)) : clamp(y / (heroH * 0.9));
-      put(hero, "--hp", hp.toFixed(4));
+      // The scroll film writes its own --hp and --he from its smoothed progress (runtime/reel.ts),
+      // so the CSS, its words and the 3D subject all move on one value, in step.
+      if (!film) put(hero, "--hp", hp.toFixed(4));
       hpNow = hp;
       if (reduced) film?.frame(hp, 1);
       tellScenes(hp, y);
-      if (pinned) put(hero, "--he", (hp < 0.5 ? 4 * hp ** 3 : 1 - (-2 * hp + 2) ** 3 / 2).toFixed(4));
+      if (pinned && !film) put(hero, "--he", (hp < 0.5 ? 4 * hp ** 3 : 1 - (-2 * hp + 2) ** 3 / 2).toFixed(4));
       if (!html.classList.contains("editing"))
         for (const g of lates) {
           const on = hp >= g.at;
@@ -599,8 +612,9 @@ function boot() {
     remeasure();
   };
   const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
-  if (fonts?.ready) Promise.race([fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(() => requestAnimationFrame(go));
-  else go();
+  Promise.race([fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 1200))])
+    .then(() => studioDrawn)
+    .then(() => requestAnimationFrame(go));
   fonts?.addEventListener?.("loadingdone", remeasure);
 
   // The builder's preview: a fresh layout pass, and edit mode, where words are typed in place and
@@ -660,6 +674,8 @@ function boot() {
     else scrollTo(0, y);
     measure();
     scrollFrame(lenis ? lenis.animatedScroll : scrollY);
+    // A jump lands: the film is at its place at once, not playing its way there.
+    film?.snap(hpNow);
     if (instant) {
       // Whatever is on screen now is shown at once; the rest still enters as it scrolls in.
       for (const el of entering()) {
@@ -700,10 +716,19 @@ function boot() {
   });
   addEventListener("scroll", () => post({ type: "engine-at", y: scrollY }), { passive: true });
   post({ type: "engine-ready" });
-  // Painted: fonts in (or given up on) and two frames drawn, so a builder can show this page.
-  Promise.race([fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 900))]).then(() =>
-    requestAnimationFrame(() => requestAnimationFrame(() => post({ type: "engine-painted" }))),
-  );
+  // Painted: fonts in (or given up on), the opening's 3D subject drawn (or given up on) and two
+  // frames drawn, so a builder can show this page. From here on it may be on screen: a 3D subject
+  // that only arrives now fades in (html.shown), one that was already there just shows.
+  Promise.race([fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 900))])
+    .then(() => studioDrawn)
+    .then(() =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          html.classList.add("shown");
+          post({ type: "engine-painted" });
+        }),
+      ),
+    );
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

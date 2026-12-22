@@ -131,7 +131,9 @@ export function briefToIdea(b: Brief): string {
   const what = b.kind || ind?.words || "business";
   const parts: string[] = [];
   const article = /^[aeiou]/i.test(what) ? "An" : "A";
-  parts.push(`${article} ${what}${b.city ? ` in ${b.city}` : ""}${b.name ? ` called ${b.name}` : ""}${b.kind && ind && ind.id !== "other" ? ` (${ind.words})` : ""}.`);
+  // A name that does not start with a capital ("kiln & co") is quoted, so it is still read as the name.
+  const name = b.name && !/^\p{Lu}/u.test(b.name) ? `"${b.name}"` : b.name;
+  parts.push(`${article} ${what}${b.city ? ` in ${b.city}` : ""}${name ? ` called ${name}` : ""}${b.kind && ind && ind.id !== "other" ? ` (${ind.words})` : ""}.`);
   if (b.offer) parts.push(end(b.offer));
   if (b.audience) parts.push(end(`For ${b.audience.replace(/^for\s+/i, "")}`));
   const feats = FEATURES.filter((f) => b.features.includes(f.id)).map((f) => f.words);
