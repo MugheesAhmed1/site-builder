@@ -13,6 +13,8 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   devIndicators: false,
+  // The Gemini prompt writer reads its reference prompts from disk (lib/prompt-gemini.ts).
+  outputFileTracingIncludes: { "/api/prompt": ["./prompts/examples/*.md"] },
   async headers() {
     return [
       { source: "/(.*)", headers },
