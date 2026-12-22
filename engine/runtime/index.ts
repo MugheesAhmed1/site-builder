@@ -367,6 +367,13 @@ function boot() {
   if (reduced) {
     scrubs.forEach(({ words }) => words.forEach((w) => w.classList.add("on")));
     pins.forEach((p) => p.el.style.setProperty("--p", "0"));
+    // Clips stand still on a frame instead of looping (the film turns them per scene).
+    document.querySelectorAll<HTMLVideoElement>("video[autoplay]").forEach((v) => {
+      v.removeAttribute("autoplay");
+      v.loop = false;
+      v.preload = "auto";
+      v.pause();
+    });
   }
 
   // 3D scenes (the person's own HTML page in a frame) hear the scroll: { type: "scroll",

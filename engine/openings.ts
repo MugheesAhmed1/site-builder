@@ -89,7 +89,9 @@ function filmOpening(c: Ctx): string {
   const big = (i: number) => (layout === "arch" && i !== 1 ? `<p class="ar-word" aria-hidden="true">${esc(plain(sc[i].name))}</p>` : "");
   // The 3D studio film fills the scenes until the person adds a film of their own.
   const studio = c.s.media.hero.kind === "shader" && !c.s.studioOff ? c.s.studio : undefined;
-  return `<section class="hero hero-film" data-hero data-pinned data-frames="${L.frames}" id="top">
+  // The person's own photo or clip can be bright anywhere, so the words get a deeper wash.
+  const own = shots.some((m) => m && m.kind !== "shader");
+  return `<section class="hero hero-film" data-hero data-pinned data-frames="${L.frames}"${own ? " data-own" : ""} id="top">
   <div class="pin-hero">
     <i class="fm-box" aria-hidden="true"></i>
     <div class="fm-shots">${studio ? `<div class="fm-studio" data-studio="${esc(studio)}" data-place="${L.place.join(",")}"${L.lift ? ` data-lift="${L.lift.join(",")}"` : ""}${L.size ? ` data-size="${L.size.join(",")}"` : ""} aria-hidden="true"></div>` : ""}${shots.map((m, i) => (i && m && m === c.s.media.hero ? "" : media(m, c, `media fm-shot fm-s${i}`, drops[i], `scene.${i}`))).join("")}</div>

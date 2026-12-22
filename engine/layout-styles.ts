@@ -61,6 +61,8 @@ export const LAYOUT_CSS = String.raw`
 .fm-s2{opacity:clamp(0,calc((var(--hp,0) - .6)*12),1);transform:scale(calc(.94 + var(--hp,0)*.1))}
 .fm-wash{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--bg) 90%,transparent),color-mix(in srgb,var(--bg) 62%,transparent) 40%,transparent 70%),linear-gradient(to top,color-mix(in srgb,var(--bg) 72%,transparent),transparent 30%),linear-gradient(to bottom,color-mix(in srgb,var(--bg) 60%,transparent),transparent 24%)}
 .fm-wash::after{content:"";position:absolute;inset:0;background:radial-gradient(62% 58% at 50% 30%,color-mix(in srgb,var(--bg) 80%,transparent),transparent 78%),linear-gradient(to top,color-mix(in srgb,var(--bg) 70%,transparent),transparent 40%);opacity:clamp(0,min(calc((var(--hp,0) - .28)*12),calc((.7 - var(--hp,0))*12)),1)}
+.hero-film[data-own] .fm-title{text-shadow:0 2px 30px color-mix(in srgb,var(--bg) 70%,transparent)}
+.hero-film[data-own] .fm-sub,.hero-film[data-own] .fm-price,.hero-film[data-own] .fm-eyebrow,.hero-film[data-own] .fm-stats span{text-shadow:0 1px 3px color-mix(in srgb,var(--bg) 75%,transparent),0 0 22px color-mix(in srgb,var(--bg) 90%,transparent)}
 .fm-beats{align-items:start;padding-top:clamp(108px,20svh,210px);padding-bottom:clamp(70px,12svh,130px)}
 .fm-b0,.fm-b2{max-width:min(46%,700px)}
 .fm-b2{align-self:center}
@@ -123,6 +125,8 @@ export const LAYOUT_CSS = String.raw`
 .hero-film[data-frames*=F] .fm-box{top:var(--ft);right:var(--fr);bottom:var(--fb);left:var(--fl)}
 .hero-film[data-frames*=F] .fm-shots{--c:calc(1 - var(--open,0));clip-path:inset(calc(var(--ft)*var(--c)) calc(var(--fr)*var(--c)) calc(var(--fb)*var(--c)) calc(var(--fl)*var(--c)) round calc(var(--frt,var(--frad))*var(--c)) calc(var(--frt,var(--frad))*var(--c)) calc(var(--frb,var(--frad))*var(--c)) calc(var(--frb,var(--frad))*var(--c)))}
 .hero-film[data-frames*=F] .fm-shot>img,.hero-film[data-frames*=F] .fm-shot>video,.hero-film[data-frames*=F] .fm-reel{inset:auto;left:var(--bx,0px);top:var(--by,0px);width:var(--bw,100%);height:var(--bh,100%);scale:calc(1 + (var(--fs,1) - 1)*var(--open,0));translate:calc(var(--fdx,0px)*var(--open,0)) calc(var(--fdy,0px)*var(--open,0))}
+/* The shots' slow push-in scales about the frame's centre, so a framed shot stays centred in it. */
+.hero-film[data-frames*=F] .fm-shot{transform-origin:calc(var(--bx,0px) + var(--bw,100%)/2 + var(--fdx,0px)*var(--open,0)) calc(var(--by,0px) + var(--bh,100%)/2 + var(--fdy,0px)*var(--open,0))}
 .hero-film[data-frames*=F] .pin-hero{background:color-mix(in srgb,var(--bg) 91%,var(--ink))}
 .hero-film[data-frames*=F] .fm-wash{opacity:var(--open,0)}
 .hero-film[data-frames*=F] .fm-beats{width:auto;margin:0;inset:0 var(--gut)}
@@ -161,6 +165,7 @@ export const LAYOUT_CSS = String.raw`
 [data-layout=cinema] .fm-shots{top:var(--bar);bottom:var(--bar)}
 [data-layout=cinema] .fm-wash{background:linear-gradient(to top,color-mix(in srgb,var(--bg) 82%,transparent),transparent 46%)}
 [data-layout=cinema] .fm-wash::after{background:radial-gradient(60% 50% at 50% 50%,color-mix(in srgb,var(--bg) 70%,transparent),transparent 80%)}
+[data-layout=cinema] .hero-film[data-own] .fm-wash{background:linear-gradient(to top,color-mix(in srgb,var(--bg) 94%,transparent),color-mix(in srgb,var(--bg) 78%,transparent) 34%,color-mix(in srgb,var(--bg) 30%,transparent) 56%,transparent 72%)}
 [data-layout=cinema] .fm-beats{padding-top:calc(var(--bar) + 30px);padding-bottom:calc(var(--bar) + clamp(22px,4svh,44px))}
 [data-layout=cinema] .fm-b0,[data-layout=cinema] .fm-b2{align-self:end;justify-self:center;text-align:center;max-width:min(980px,100%)}
 [data-layout=cinema] .fm-b2{align-self:end}
@@ -230,11 +235,11 @@ export const LAYOUT_CSS = String.raw`
 [data-layout=arch] .nav-links{text-transform:uppercase;letter-spacing:.14em;font-size:12px}
 
 /* Editorial: a magazine spread, masthead, a tall picture beside the column, captions and rules */
-[data-layout=editorial] .hero-film{--ft:calc(max(84px,10svh) + min(11vw,20svh) + 26px);--fl:var(--gut);--fr:max(52vw,calc(100% - var(--gut) - 1240px*.48));--fb:max(18px,4svh);--frad:2px}
+[data-layout=editorial] .hero-film{--ft:calc(max(84px,10svh) + min(11vw,20svh) + 26px);--fl:var(--gut);--fb:max(18px,4svh);--fw:min(calc(48vw - var(--gut)),calc((100svh - var(--ft) - var(--fb)) * .8),600px);--fr:calc(100% - var(--gut) - var(--fw));--frad:2px}
 .ed-mast{position:absolute;z-index:2;left:var(--gut);right:var(--gut);top:max(84px,10svh);margin:0;padding-bottom:14px;border-bottom:1px solid var(--ink);font:var(--d-weight) min(11vw,20svh,calc(170vw / var(--n,8)))/.86 var(--f-display),serif;letter-spacing:-.035em;text-transform:var(--d-case);white-space:nowrap;overflow:hidden;opacity:calc(1 - var(--open,0)*2.5);translate:0 calc(var(--open,0)*-30px);pointer-events:none}
 .ed-fig{position:absolute;z-index:2;right:var(--gut);bottom:var(--fb);margin:0;font:400 12px/1.4 var(--f-mono),monospace;letter-spacing:.06em;color:var(--muted);opacity:calc(1 - var(--open,0)*3)}
 .ed-fig b{color:var(--ink);font-weight:500;margin-right:8px}
-[data-layout=editorial] .fm-b0,[data-layout=editorial] .fm-b2{align-self:start;justify-self:end;width:calc(100% - var(--fr) + var(--gut) - clamp(28px,4vw,72px));margin-top:calc(var(--ft) + 40px - clamp(108px,20svh,210px));border-top:1px solid var(--line);padding-top:22px}
+[data-layout=editorial] .fm-b0,[data-layout=editorial] .fm-b2{align-self:start;justify-self:end;width:min(calc(100% - var(--fw) - clamp(28px,4vw,72px)),720px);margin-top:calc(var(--ft) + 40px - clamp(108px,20svh,210px));border-top:1px solid var(--line);padding-top:22px}
 [data-layout=editorial] .ch-beat.fm-b0 .fm-title,[data-layout=editorial] .ch-beat.fm-b2 .fm-title{font-size:clamp(38px,4.4vw,80px);max-width:calc(13ch + 13 * var(--d-track))}
 [data-layout=editorial] .fm-eyebrow{font-family:var(--f-accent),serif;font-style:italic;text-transform:none;letter-spacing:0;font-size:18px;color:var(--ink)}
 [data-layout=editorial] .fm-count{left:auto;right:var(--gut);top:calc(var(--ft) + 14px);bottom:auto}

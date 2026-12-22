@@ -47,7 +47,7 @@ export function films(): Film[] {
     let near = false;
     let visible = false;
     const run = () => {
-      if (near && visible) video.play().catch(() => {});
+      if (near && visible && !reduced) video.play().catch(() => {});
       else if (!video.paused) video.pause();
     };
     video.addEventListener("loadeddata", () => video.classList.add("ok"), { once: true });

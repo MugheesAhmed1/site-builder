@@ -97,6 +97,9 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     clips.push({ video, canvas, ctx, a, b, drawn: -1, frames: [], n: 0, w: 0, h: 0 });
   });
   const scrub = clips.length > 0;
+  // With reduced motion a clip does not play: each scene shows a still from its own part of it.
+  const still = calm ? shots[0]?.querySelector<HTMLVideoElement>("video") ?? null : null;
+  let stillAt = -1;
   let pd = 0;
   let last = -1;
   let fresh = false;
@@ -280,6 +283,10 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
       beats[n]?.classList.toggle("live", top > 0.5);
     });
     rail.forEach((li, i) => li.classList.toggle("on", i === scene));
+    if (still && scene !== stillAt && still.readyState >= 1 && isFinite(still.duration)) {
+      stillAt = scene;
+      still.currentTime = still.duration * (0.05 + scene * 0.45);
+    }
     if (consoleUrl && consoleUrl.textContent !== names[scene]) consoleUrl.textContent = names[scene] ?? "";
     // The shot on screen takes clicks (a photo of your own, while editing).
     const own = scene - [...shots.slice(0, scene + 1)].reverse().findIndex((el) => el);
@@ -288,6 +295,10 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     if (cue) cue.style.opacity = String(1 - seg(pd, 0, 0.04));
     if (!counted && pd >= 0.47) countUp();
   };
+  still?.addEventListener("loadedmetadata", () => {
+    stillAt = -1;
+    apply();
+  });
   const sceneAt = () => (calm ? (pd < 0.33 ? 0 : pd < 0.66 ? 1 : 2) : pd < 0.275 ? 0 : pd < 0.725 ? 1 : 2);
 
   addEventListener("resize", () => {
