@@ -32,7 +32,8 @@ async function start() {
   const id = host.dataset.studio ?? "any";
   const pal = palette();
   const renderer = makeRenderer(pal, phone);
-  if (!renderer) return;
+  // No WebGL: the page stops waiting for the subject (runtime/index.ts) and keeps its backdrops.
+  if (!renderer) return hero.classList.add("studio-none");
   const canvas = renderer.domElement;
   const { scene, paint, back } = makeStage(renderer, pal);
   const sub = await subjectFor(host, id);
@@ -299,7 +300,9 @@ async function start() {
     prev = now;
     if (!on || document.hidden) return;
     const hp = Number(hero.style.getPropertyValue("--hp")) || 0;
-    const k = reduced ? 1 : 1 - Math.exp(-6 * dt);
+    // The scroll film (runtime/reel.ts) already smooths --hp, and the frame and the words follow
+    // that same value: the subject takes it as it is, so it never drifts against them.
+    const k = reduced || hero.classList.contains("reel") ? 1 : 1 - Math.exp(-6 * dt);
     pd += (hp - pd) * k;
     mx += (tx - mx) * (1 - Math.exp(-3 * dt));
     my += (ty - my) * (1 - Math.exp(-3 * dt));
@@ -318,7 +321,8 @@ async function start() {
 }
 
 function boot() {
-  start();
+  // Whatever goes wrong, the page stops waiting for the subject.
+  start().catch(() => document.querySelector("[data-studio]")?.closest("[data-hero]")?.classList.add("studio-none"));
   // The 3D explorer sections start when they come near the screen.
   const near = new IntersectionObserver(
     (entries) =>

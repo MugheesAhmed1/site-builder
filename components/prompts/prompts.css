@@ -135,3 +135,6 @@
 .pp .pp-chipset button:focus-visible{outline:2px solid var(--mk-acc);outline-offset:2px}
 @media (hover:hover){.pp .pp-chipset button:not(.on):hover{border-color:rgba(255,255,255,.32);color:var(--mk-ink)}}
 @media (max-width:700px){.pp-fields{grid-template-columns:1fr;padding:18px 14px 4px}}
+/* The moving backdrop stays with the screen while the form scrolls over it: drawn at the screen's
+   size, not the whole page's, so scrolling and typing stay smooth */
+.pp-hero>.mk-stage,.pp-hero>.mk-veil{position:fixed}

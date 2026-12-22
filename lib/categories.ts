@@ -497,7 +497,11 @@ const NAME = String.raw`([A-Z][\w'’&-]*(?:\s+(?:&|and|of|de|la|le|el|[A-Z][\w'
  * Casa Lucia", "my bakery Crumb House in Lahore", or a name that opens the idea ("Bluebird
  * Florist in Brighton, ..."). Never a guess: plain openings like "Italian restaurant" are not names. */
 export function extractHints(query: string): { name: string; city: string } {
-  const called = /(?:called|named)\s+["“]?([A-Z][\w&' ]{1,40}?)["”]?(?:\s+(?:in|at|for)\b|[,.]|$)/.exec(query);
+  // A quoted name is taken as written; an unquoted one starts with a capital (any alphabet: "Selin
+  // Aydın") and ends at "in/at/for", a stop, a comma or a bracket ("called Upstairs (café)").
+  const called =
+    /(?:called|named)\s+["“]([^"”\n]{1,40})["”]/.exec(query) ??
+    /(?:called|named)\s+(\p{Lu}[\p{L}\p{N}&'’ -]{1,40}?)(?=\s+(?:in|at|for)\b|\s*[,.;:!?()]|\s+[-–—]\s|$)/u.exec(query);
   const city = /\b(?:in|from|based in)\s+([A-Z][a-zA-Z]+(?:\s[A-Z][a-zA-Z]+)?)/.exec(query);
   const said = new RegExp(String.raw`\b(?:[Oo]ur|[Mm]y|[Tt]he|[Ii]ts|[Tt]heir)\s+(?:business\s+|brand\s+|company\s+|shop\s+|studio\s+)?name\s+(?:is|will be)\s+["“]?` + NAME).exec(query);
   // "my startup Ledgerly, ..." or "my bakery Crumb House in Lahore": a capitalised name
