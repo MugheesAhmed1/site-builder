@@ -118,4 +118,10 @@ export interface SiteSpec {
   look: { photo: string; video: string; mood: string };
   /** Search settings from the editor's SEO panel (engine/seo-head.ts); rules fill in what is unset. */
   seo?: SeoSettings;
+  /** The 3D explorer section (engine/explore.ts): its words, the three parts its pins name, and the
+   * colourways its swatches offer (the first is the site's own). Made from the subject when unset. */
+  explore?: { kicker: string; title: string; sub: string; spots: Item[]; colors?: string[] };
+  /** The person's own 3D model (a .glb file): it stands in for our built subject in the opening's
+   * 3D film and the explorer. A `src` of "local:<id>" is kept in this browser until the download. */
+  model?: { src: string; name: string };
 }

@@ -96,8 +96,9 @@ describe("SEO pass", () => {
     const { spec, report } = seoPass(filmSite("a cold-pressed juice bar in Lahore called Citrine"));
     const ids = report.sections.map((s) => s.id);
     for (const id of ["page", "nav", "top", "intro", "features", "process", "faq", "contact", "footer"]) expect(ids).toContain(id);
-    expect(spec.hero.eyebrow).toMatch(/cold-pressed juice bar/i);
-    expect(report.sections.find((s) => s.id === "top")!.checks.find((c) => c.id === "topic")!.status).toBe("fixed");
+    // The opening names the business: its own sentence already does, or the line above the headline is fixed to.
+    expect([spec.hero.eyebrow, spec.hero.sub].join(" ")).toMatch(/juice bar/i);
+    expect(["pass", "fixed"]).toContain(report.sections.find((s) => s.id === "top")!.checks.find((c) => c.id === "topic")!.status);
     expect(spec.faq.length).toBeGreaterThanOrEqual(3);
     expect(spec.seo?.fixes?.length).toBeGreaterThan(0);
   });

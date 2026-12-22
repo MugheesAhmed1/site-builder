@@ -244,6 +244,70 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .js .media.intro{opacity:0}
 .js.ready .media.intro{animation:intro 2.2s var(--ease) both}
 @keyframes intro{0%{opacity:0;scale:1.14}55%{opacity:1}100%{opacity:1;scale:1}}
+/* The 3D explorer (sections.ts "explore", runtime/explore.ts) */
+.ex-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px);align-items:center}
+.ex-copy .lead{margin-top:-4px}
+.ex-list{list-style:none;margin:clamp(26px,3vw,40px) 0 0;padding:0;border-top:1px solid var(--line)}
+.ex-item{border-bottom:1px solid var(--line);padding:16px 0 18px}
+.ex-item h3{margin:0;font:inherit}
+.ex-go{display:flex;gap:16px;align-items:baseline;width:100%;text-align:left;font:var(--d-weight) clamp(20px,1.7vw,26px)/1.1 var(--f-display),sans-serif;letter-spacing:var(--d-track);text-transform:var(--d-case);transition:color .3s,translate .4s var(--ease)}
+.ex-go .num{font:400 12px/1 var(--f-mono),monospace;letter-spacing:.08em;color:var(--muted);flex:none;width:2.4ch;transition:color .3s}
+.ex-live .ex-go:hover{translate:6px 0}
+.ex-item p{margin:8px 0 0 calc(16px + 2.4ch);color:var(--muted);font-size:15px;line-height:1.55;max-width:44ch}
+.ex-item.on .ex-go,.ex-item.on .ex-go .num{color:var(--acc-ink)}
+.ex-tools{display:none;flex-wrap:wrap;gap:16px 26px;align-items:center;margin-top:26px}
+.ex-live .ex-tools{display:flex}
+.ex-whole .ex-apart,.ex-plain .ex-colors{display:none}
+.ex-apart{display:flex;align-items:center;gap:14px;font:500 12px/1 var(--f-mono),monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ex-apart input{width:clamp(130px,14vw,190px);accent-color:var(--accent);cursor:pointer}
+.ex-colors{display:flex;gap:10px}
+.ex-colors button{width:28px;height:28px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),0 0 0 2px var(--bg),0 0 0 3px transparent;transition:box-shadow .3s,scale .2s var(--ease)}
+.ex-colors button:hover{scale:1.08}
+.ex-colors button[aria-checked=true]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.ex-stage{position:relative;min-height:clamp(420px,72svh,760px);border-radius:calc(var(--r) * 1.4);overflow:hidden;isolation:isolate;background:radial-gradient(70% 60% at 50% 42%,color-mix(in srgb,var(--bg) 78%,#fff),var(--bg) 70%,color-mix(in srgb,var(--bg) 82%,#000));border:1px solid var(--line)}
+.ex-stage::before{content:"";position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--ink);animation:ex-spin 1s linear infinite;transition:opacity .4s}
+.ex-live .ex-stage::before{opacity:0;animation:none}
+html:not(.js) .ex-stage,.ex-off .ex-stage{display:none}
+html:not(.js) .ex-grid,.ex-off .ex-grid{grid-template-columns:1fr}
+@keyframes ex-spin{to{transform:rotate(1turn)}}
+.ex-view{position:absolute;inset:0;cursor:grab;touch-action:pan-y;outline-offset:-4px;border-radius:inherit}
+.ex-view.grab{cursor:grabbing}
+.ex-view canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .8s}
+.ex-live .ex-view canvas{opacity:1}
+.ex-pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ex-pin{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--ink);color:var(--bg);font:600 12px/30px var(--f-mono),monospace;text-align:center;pointer-events:auto;cursor:pointer;opacity:0;box-shadow:0 0 0 6px color-mix(in srgb,var(--ink) 16%,transparent),0 6px 18px rgba(0,0,0,.25);transition:opacity .35s,background-color .3s,color .3s,box-shadow .3s;will-change:transform}
+.ex-pin::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid var(--ink);opacity:0;animation:ex-ping 2.4s var(--ease) infinite}
+.ex-live .ex-pin{opacity:1}
+.ex-live .ex-pin.back{opacity:.3}
+.ex-pin.on{background:var(--accent);color:var(--on-accent);box-shadow:0 0 0 8px color-mix(in srgb,var(--accent) 30%,transparent),0 6px 18px rgba(0,0,0,.25)}
+.ex-pin.on::after{border-color:var(--accent)}
+@keyframes ex-ping{0%{opacity:.7;transform:scale(.8)}70%,100%{opacity:0;transform:scale(1.9)}}
+.ex-hud{position:absolute;right:14px;bottom:14px;display:none;gap:6px}
+.ex-live .ex-hud{display:flex}
+.ex-hud button{height:36px;min-width:36px;padding:0 13px;border-radius:999px;font:500 13px/1 var(--f-body),sans-serif;color:var(--ink);background:color-mix(in srgb,var(--bg) 60%,transparent);border:1px solid var(--line-strong);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:background-color .3s}
+.ex-hud button:hover{background:color-mix(in srgb,var(--bg) 85%,transparent)}
+.ex-hud [data-ex=in],.ex-hud [data-ex=out]{padding:0;font-size:18px}
+.ex-hud [aria-pressed]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;background:var(--muted);vertical-align:1px}
+.ex-hud [aria-pressed=true]::before{background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.ex-hint,.st-hint{display:flex;gap:10px;align-items:center;padding:9px 14px;border-radius:999px;font:500 11px/1 var(--f-mono),monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:color-mix(in srgb,var(--bg) 55%,transparent);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:none;transition:opacity .6s,translate .6s var(--ease);margin:0}
+.ex-hint{position:absolute;left:14px;top:14px;opacity:0}
+.ex-live .ex-hint{opacity:1}
+.ex-hint.gone,.st-hint.gone{opacity:0!important;translate:0 6px}
+.ex-hint i,.st-hint i{position:relative;width:20px;height:2px;border-radius:2px;background:color-mix(in srgb,currentColor 35%,transparent)}
+.ex-hint i::after,.st-hint i::after{content:"";position:absolute;top:-3px;left:0;width:8px;height:8px;border-radius:50%;background:currentColor;animation:st-nudge 1.8s ease-in-out infinite}
+@keyframes st-nudge{50%{transform:translateX(12px)}}
+@media (max-width:900px){.ex-grid{grid-template-columns:1fr}.ex-copy{display:contents}.ex-copy>.kicker,.ex-copy>.h2,.ex-copy>.lead{order:0}.ex-stage{order:1;min-height:min(64svh,520px)}.ex-list{order:2;margin-top:0}.ex-tools{order:3;margin-top:0}.ex-hud button[data-ex=turn]{display:none}}
+/* The opening's 3D subject is the visitor's to turn (runtime/studio.ts) */
+.st-hint{position:absolute;left:50%;bottom:clamp(18px,4.5vh,40px);z-index:6;transform:translateX(-50%);opacity:0}
+.studio-on .st-hint{opacity:1}
+.hero-film.studio-on{touch-action:pan-y}
+.hero-film.st-over .pin-hero{cursor:grab}
+.st-dragging,.st-dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+/* Cards tilt towards the pointer in 3D (runtime: data-tilt) */
+.bento,.hs-track,.cta{perspective:1400px}
+[data-tilt]{rotate:var(--tx,0) var(--ty,1) 0 var(--ta,0deg);transform-style:preserve-3d}
+[data-tilt]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:var(--glare,0);background:radial-gradient(600px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.16),transparent 45%);transition:opacity .5s;z-index:3}
+
 /* A re-render in the builder shows the page as it was, without replaying anything on screen */
 .instant *,.instant *::before,.instant *::after{transition:none!important}
 .instant .media.intro{animation:none;opacity:1}

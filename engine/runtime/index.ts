@@ -12,6 +12,8 @@ import { backdrop, type Backdrop } from "./shader";
 //   data-count    numbers count up
 //   data-magnetic buttons lean toward the pointer (eased, with the label leaning further)
 //   data-spot     cards light up under the pointer
+//   data-tilt     cards lean towards the pointer in 3D, with a glare (the most they lean, in degrees)
+//   data-explore  a 3D explorer section: loads the 3D runtime (studio.js, runtime/explore.ts)
 //   data-hero     sets --hp (0 to 1) as the opening scrolls away
 //   data-pinned   on the opening: it holds the screen and --hp runs while it does (--he eased)
 //   data-late     inside the opening: shows (and its words enter) once --hp passes its value
@@ -174,6 +176,8 @@ function boot() {
   // still apply on top.
   type Magnet = { el: HTMLElement; labels: HTMLElement[]; x: number; y: number; tx: number; ty: number };
   const magnets: Magnet[] = [];
+  type Tilt = { el: HTMLElement; max: number; x: number; y: number; tx: number; ty: number };
+  const tilts: Tilt[] = [];
   if (fine && !reduced) {
     document.querySelectorAll<HTMLElement>("[data-magnetic]").forEach((el) => {
       const m: Magnet = { el, labels: Array.from(el.querySelectorAll<HTMLElement>(":scope > span")), x: 0, y: 0, tx: 0, ty: 0 };
@@ -184,6 +188,23 @@ function boot() {
       });
       el.addEventListener("pointerleave", () => ((m.tx = 0), (m.ty = 0)));
       magnets.push(m);
+    });
+    // Cards tilt towards the pointer in 3D, a glare following it (data-tilt: the most it leans, in degrees).
+    document.querySelectorAll<HTMLElement>("[data-tilt]").forEach((el) => {
+      const t: Tilt = { el, max: Number(el.dataset.tilt) || 6, x: 0, y: 0, tx: 0, ty: 0 };
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        t.tx = (e.clientX - r.left) / r.width - 0.5;
+        t.ty = (e.clientY - r.top) / r.height - 0.5;
+        el.style.setProperty("--mx", e.clientX - r.left + "px");
+        el.style.setProperty("--my", e.clientY - r.top + "px");
+        put(el, "--glare", "1");
+      });
+      el.addEventListener("pointerleave", () => {
+        t.tx = t.ty = 0;
+        put(el, "--glare", "0");
+      });
+      tilts.push(t);
     });
     document.querySelectorAll<HTMLElement>("[data-spot]").forEach((el) =>
       el.addEventListener("pointermove", (e) => {
@@ -269,7 +290,7 @@ function boot() {
   const film = hero && pinned && hero.classList.contains("hero-film") ? reel(hero, { reduced, phone, editing: () => html.classList.contains("editing") }) : null;
   let hpNow = 0;
   // An opening with a 3D studio film loads it; its scenes' backdrops rest once it is up.
-  const studio = hero?.querySelector("[data-studio]");
+  const studio = hero?.querySelector("[data-studio]") ?? document.querySelector("[data-explore]");
   if (studio && self) {
     const s = document.createElement("script");
     s.src = self.replace(/runtime\.js(\?.*)?$/, "studio.js");
@@ -518,6 +539,18 @@ function boot() {
         put(peek.el, "rotate", `${peek.tilt.toFixed(2)}deg`);
       }
 
+      const tk = damp(8, dt);
+      for (const t of tilts) {
+        t.x += (t.tx - t.x) * tk;
+        t.y += (t.ty - t.y) * tk;
+        if (Math.abs(t.x) < 0.001 && Math.abs(t.y) < 0.001 && !t.tx && !t.ty) (t.x = 0), (t.y = 0);
+        // Leaning away under the pointer: round the axis across it, by how far it is from the middle.
+        const lean = Math.hypot(t.x, t.y) * 2 * t.max;
+        put(t.el, "--tx", (-t.y).toFixed(4));
+        put(t.el, "--ty", t.x.toFixed(4));
+        put(t.el, "--ta", lean < 0.02 ? "0deg" : lean.toFixed(2) + "deg");
+      }
+
       const mk = damp(11, dt);
       for (const m of magnets) {
         m.x += (m.tx - m.x) * mk;
@@ -649,6 +682,13 @@ function boot() {
         if (!f) return;
         if (el instanceof HTMLIFrameElement) {
           el.srcdoc = typeof f === "string" ? f : "";
+          return;
+        }
+        // The person's own 3D model: the 3D runtime waits for it (runtime/subject.ts modelOf).
+        if ("model" in el.dataset) {
+          el.dataset.model = typeof f === "string" ? f : URL.createObjectURL(f);
+          el.removeAttribute("data-local");
+          el.dispatchEvent(new Event("model"));
           return;
         }
         const url = typeof f === "string" ? f : URL.createObjectURL(f);

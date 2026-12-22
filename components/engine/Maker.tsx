@@ -14,6 +14,8 @@ import { comfyStatus, llmStatus, loadSettings, makeMedia, writeCopy } from "@/li
 import { backdrop } from "@/engine/runtime/shader";
 import type { Media, SiteSpec } from "@/engine/types";
 import { altFor, seoPass } from "@/engine/seo";
+import { colorways, exploreOf } from "@/engine/explore";
+import { accentFor, themed } from "@/engine/directions";
 import SeoPanel from "./SeoPanel";
 import "./maker.css";
 
@@ -32,8 +34,11 @@ const KEY = "engine:site:v1";
 
 type Phase = "idle" | "working" | "ready";
 
-/** Every address the site's media uses. */
-const srcsOf = (m: SiteSpec["media"]) => [m.hero, m.feature, m.film, ...m.gallery, ...(m.scenes ?? [])].flatMap((x) => (x && x.kind !== "shader" ? [x.src] : []));
+/** Every address the site's media uses, and its own 3D model's. */
+const srcsOf = (m: SiteSpec["media"], model?: SiteSpec["model"]) => [
+  ...[m.hero, m.feature, m.film, ...m.gallery, ...(m.scenes ?? [])].flatMap((x) => (x && x.kind !== "shader" ? [x.src] : [])),
+  ...(model ? [model.src] : []),
+];
 
 /** Media a site saved before this version fetched for itself (stock clips, found photos) is
  * dropped: only the person's own files and the light backdrops stay. */
@@ -47,6 +52,9 @@ function ownMedia(m: SiteSpec["media"]): SiteSpec["media"] {
     scenes: m.scenes?.map((x) => own(x) ?? null),
   };
 }
+
+/** The accent colour a site wears (its theme's, its own pick, or its look's). */
+const accentOf = (s: SiteSpec) => accentFor(themed(DIRECTIONS[s.direction] ?? DIRECTIONS.nocturne, s.theme), s.theme && !s.accent ? 0 : s.seed, s.accent);
 
 const KINDS: Record<Media["kind"], string> = { shader: "Light backdrop", image: "Your photo", video: "Your video", scene: "Your 3D scene" };
 
@@ -232,6 +240,8 @@ export default function Maker() {
           delete (s as { clips?: string[] }).clips;
           // Sites saved before the SEO tool get its pass once.
           if (!s.seo) Object.assign(s, seoPass(s).spec);
+          // Sites saved before the 3D explorer get its words, so they can be edited in place.
+          if (!s.explore && (s.studio || s.model)) s.explore = exploreOf(s);
           setSpec(s);
           setLine(s.query);
           setPhase("ready");
@@ -255,7 +265,8 @@ export default function Maker() {
     setEditing(false);
     scrollY.current = 0;
     const made = filmSite(q, turn);
-    let next = keep ? { ...made, media: keep } : made;
+    // A rewrite keeps the person's own media and 3D model.
+    let next = keep ? { ...made, media: keep, model: specRef.current?.model } : made;
     // The layout suits the person's own media too; one they picked themselves stays.
     if (keep) next = ownLayout ? { ...next, layout: ownLayout, layoutOwn: true } : { ...next, layout: pickLayout(next) };
     if (local) {
@@ -453,7 +464,7 @@ export default function Maker() {
     else if (slot === "feature") media.feature = m ?? undefined;
     else if (slot.startsWith("gallery.")) media.gallery[Number(slot.split(".")[1])] = m ?? backdrop;
     update(next);
-    keepOnly(srcsOf(media));
+    keepOnly(srcsOf(media, s.model));
   };
 
   /** A file from the person's device: a photo (made small and kept in the site), a video or a 3D
@@ -464,6 +475,7 @@ export default function Maker() {
     const slot = photoSlot.current;
     const alt = altFor(s, slot);
     try {
+      if (slot === "model") return putModel(file);
       if (file.type.startsWith("image/")) return putMedia(slot, { kind: "image", src: await shrink(file), alt, aspect: await aspectOf(file) });
       if (file.type.startsWith("video/")) {
         if (file.size > 200 * 1024 * 1024) return setNote("That video is over 200 MB. Export it shorter or smaller (8 seconds of 1080p is plenty) and add it again.");
@@ -487,11 +499,54 @@ export default function Maker() {
     }
   };
 
+  /** The person's own 3D model (.glb): it stands in for our built subject in the opening's 3D film
+   * and the 3D explorer, kept in this browser until the download. */
+  const putModel = async (file: File) => {
+    const s = specRef.current;
+    if (!s) return;
+    if (!/\.glb$/i.test(file.name)) return setNote("Add a 3D model as one .glb file (in Blender: File, Export, glTF 2.0, format glTF Binary).");
+    if (file.size > 60 * 1024 * 1024) return setNote("That model is over 60 MB, too heavy for a web page. Export it smaller (fewer polygons, 1K or 2K textures) and add it again.");
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    if (String.fromCharCode(...head) !== "glTF") return setNote("That file is not a glTF Binary model. Export it again as .glb.");
+    setNote("Adding your 3D model");
+    const src = await keepFile(file);
+    cache.current.set(src, file);
+    const name = file.name.replace(/\.glb$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 60);
+    const next: SiteSpec = { ...s, model: { src, name }, studioOff: s.media.hero.kind === "shader" ? false : s.studioOff };
+    update(next);
+    keepOnly(srcsOf(next.media, next.model));
+    setNote(`${s.media.hero.kind === "shader" ? "The opening and the 3D explorer" : "The 3D explorer"} now show your 3D model`);
+  };
+  const dropModel = () => {
+    const s = specRef.current;
+    if (!s) return;
+    const next = { ...s, model: undefined };
+    update(next);
+    keepOnly(srcsOf(next.media));
+  };
+  /** One colourway swatch of the 3D explorer, changed. */
+  const setColor = (i: number, color: string) => {
+    const s = specRef.current;
+    if (!s) return;
+    const x = exploreOf(s);
+    const colors = [...(x.colors?.length ? x.colors : colorways(accentOf(s)))];
+    colors[i] = color;
+    update({ ...s, explore: { ...x, colors } });
+  };
+  /** The 3D explorer section on or off. */
+  const toggleExplore = () => {
+    const s = specRef.current;
+    if (!s) return;
+    const list = sectionsOf(s);
+    const sections: SectionId[] = list.includes("explore") ? list.filter((x) => x !== "explore") : [...list.slice(0, 2), "explore", ...list.slice(2)];
+    update({ ...s, sections });
+  };
+
   // The person's own files, read once from this browser and handed to each new preview frame.
   const cache = useRef(new Map<string, Blob | string>());
   const sendFiles = async (win: Window, s: SiteSpec) => {
     const files: Record<string, Blob | string> = {};
-    for (const src of srcsOf(s.media).filter(isLocal)) {
+    for (const src of srcsOf(s.media, s.model).filter(isLocal)) {
       const f = cache.current.get(src) ?? (await readFile(src));
       if (f === undefined) continue;
       cache.current.set(src, f);
@@ -657,7 +712,7 @@ export default function Maker() {
               />
             ))}
           </div>
-          <input ref={fileInput} type="file" accept="video/*,image/*,.html,.htm" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putFile(f); e.target.value = ""; }} />
+          <input ref={fileInput} type="file" accept="video/*,image/*,.html,.htm,.glb" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) putFile(f); e.target.value = ""; }} />
           {editing && <p className="mk-hint">Click any words to type over them. Click a scene&apos;s background to add your own video, photo or 3D scene.</p>}
         </div>
         {mediaPanel && (
@@ -670,15 +725,39 @@ export default function Maker() {
                 <button onClick={rewriteLocally} disabled={!!jobCtl.current}>Rewrite the words</button>
               </div>
             </div>
-            {spec.studio && (
-              <div className="mk-group mk-media">
-                <span className="mk-label">3D studio film</span>
-                <p className="mk-note">Until you add a film of your own, your subject is built in 3D and filmed as you scroll: it turns, comes apart and comes back together. Your own video or photo for scene 1 replaces it.</p>
-                <div className="mk-row">
-                  <button aria-pressed={!spec.studioOff} onClick={() => update({ ...spec, studioOff: !spec.studioOff })}>{spec.studioOff ? "Turn it on" : "Turn it off"}</button>
-                </div>
+            <div className="mk-group mk-media mk-3d">
+              <span className="mk-label">
+                Your subject in 3D <em>{spec.model ? `Your model: ${spec.model.name}` : spec.studio ? "Built for you" : "Add a model"}</em>
+              </span>
+              <p className="mk-note">
+                Visitors drag it round in the opening (a tap spins it), and the 3D explorer section lets them turn it, zoom in, take it apart and read what each numbered part does. Your own 3D model (.glb) takes its place everywhere: export one from Blender (free) or any 3D app.
+              </p>
+              <div className="mk-row">
+                <button onClick={() => pick("model", ".glb,model/gltf-binary")}>{spec.model ? "Change 3D model" : "Add 3D model (.glb)"}</button>
+                {spec.model && <button onClick={dropModel}>Remove model</button>}
+                {(spec.studio || spec.model) && (
+                  <button aria-pressed={!spec.studioOff} onClick={() => update({ ...spec, studioOff: !spec.studioOff })} title="The 3D subject in the opening, until you add a film of your own for scene 1">
+                    {spec.studioOff ? "3D opening: off" : "3D opening: on"}
+                  </button>
+                )}
+                {(spec.studio || spec.model) && (
+                  <button aria-pressed={sectionsOf(spec).includes("explore")} onClick={toggleExplore}>
+                    {sectionsOf(spec).includes("explore") ? "3D explorer: on" : "3D explorer: off"}
+                  </button>
+                )}
               </div>
-            )}
+              {(spec.studio || spec.model) && sectionsOf(spec).includes("explore") && !spec.model && (
+                <div className="mk-row mk-swatches" role="group" aria-label="Colourways in the 3D explorer">
+                  <span className="mk-note">Colourways</span>
+                  {(exploreOf(spec).colors?.length ? exploreOf(spec).colors! : colorways(accentOf(spec))).map((c, i) => (
+                    <label key={i} className="mk-swatch" style={{ background: c }} title={i ? `Colourway ${i + 1}` : "Your site's own colour"}>
+                      <input type="color" value={c} onChange={(e) => setColor(i, e.target.value)} aria-label={i ? `Colourway ${i + 1}` : "Your site's own colour"} />
+                    </label>
+                  ))}
+                </div>
+              )}
+              {spec.media.hero.kind !== "shader" && <p className="mk-note">Scene 1 has your own video or photo, so the opening shows that; the 3D explorer still shows the 3D subject.</p>}
+            </div>
             <p className="mk-note">
               Nothing is fetched for you: every shot is yours. Copy a scene&apos;s video prompt into Open Higgsfield AI (open source, on GitHub) or any image-to-video tool, or copy the 3D prompt into Claude chat, which gives you one HTML file. Then add what you made here.
             </p>

@@ -146,6 +146,8 @@ export function seoTitle(s: SiteSpec): string {
   const tries = [
     what && !mentions(name, topic) ? `${name} | ${what}${where}` : "",
     long && long.toLowerCase() !== topic.toLowerCase() ? `${name} | ${upperFirst(long)}${s.city && !mentions(long, s.city) ? ` in ${s.city}` : ""}` : "",
+    // The same with a colon, a few characters shorter, for a long phrase that only just misses.
+    long && long.toLowerCase() !== topic.toLowerCase() ? `${name}: ${upperFirst(long)}` : "",
     what && !mentions(name, topic) ? `${name} | ${what}` : "",
     where ? `${name} | ${upperFirst(topic || tag)}${where}` : "",
     tag && !GENERIC_TAG.test(tag) ? `${name} | ${tag}` : "",
@@ -158,9 +160,17 @@ export function seoTitle(s: SiteSpec): string {
   if (fits) return fits;
   const fitting = (withTopic.length ? withTopic : fitAll).sort((a, b) => b.length - a.length);
   const short = fitting[0] ?? clip(tries[0], LIMITS.title[1]);
-  // Too short: add the tagline (when it says something), else the services, else the main action.
+  // Too short: add the tagline (when it says something), else the idea's own phrase cut where a
+  // new clause starts ("AI app that turns voice notes | into meeting minutes"), else the services,
+  // else the main action.
   if (short.length < TITLE_AIM) {
     if (tag && !GENERIC_TAG.test(tag) && !short.includes(tag) && `${short} | ${tag}`.length <= LIMITS.title[1]) return `${short} | ${tag}`;
+    const ws = long.split(/\s+/);
+    for (let n = ws.length - 1; n >= 2; n--) {
+      if (!/^(?:into|in|for|to|with|from|and|on|at|by|of|so|while|across|through)$/i.test(ws[n])) continue;
+      const t = `${name} | ${upperFirst(ws.slice(0, n).join(" "))}`;
+      if (t.length <= LIMITS.title[1] && t.length >= TITLE_AIM && (!topic || mentions(t, topic))) return t;
+    }
     const services = s.features.items.map((x) => plain(x.title).trim().toLowerCase()).filter((x) => x && !short.toLowerCase().includes(x));
     for (let n = Math.min(3, services.length); n >= 1; n--) {
       const list = services.slice(0, n);

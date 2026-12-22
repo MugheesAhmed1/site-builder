@@ -12,7 +12,7 @@ export function renamed(spec: SiteSpec, from: string, to: string): SiteSpec {
   const walk = (v: unknown, key = ""): unknown => {
     if (typeof v === "string") return key === "email" ? v.replace(`@${slug(a)}.`, `@${slug(b)}.`) : v.replace(re, b);
     if (Array.isArray(v)) return v.map((x) => walk(x));
-    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ["media", "query", "shoot", "theme"].includes(k) ? x : walk(x, k)]));
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ["media", "query", "shoot", "theme", "model"].includes(k) ? x : walk(x, k)]));
     return v;
   };
   return walk(spec) as SiteSpec;

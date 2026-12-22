@@ -15,12 +15,13 @@ export type LayoutId = "film" | "showcase" | "horizon" | "cinema" | "portal" | "
 
 /** The sections that can follow the film, in any order. */
 export type SectionId =
-  | "marquee" | "intro" | "film" | "bento" | "rows" | "sticky" | "gallery" | "process" | "stats" | "quote" | "faq" | "cta";
+  | "marquee" | "intro" | "explore" | "film" | "bento" | "rows" | "sticky" | "gallery" | "process" | "stats" | "quote" | "faq" | "cta";
 
 /** What each section is called in the maker's section list. */
 export const SECTION_NAMES: Record<SectionId, string> = {
   marquee: "Word strip",
   intro: "Statement",
+  explore: "3D explorer",
   film: "Scroll clip",
   bento: "Services grid",
   rows: "Services list",
@@ -65,7 +66,7 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     id: "film",
     name: "Full-screen film",
     note: "The film fills the screen; words on the left, numbers in the middle",
-    sections: ["marquee", "intro", "bento", "gallery", "process", "quote", "faq", "cta"],
+    sections: ["marquee", "intro", "explore", "bento", "gallery", "process", "quote", "faq", "cta"],
     frames: "OOO",
     subjects: [...FOOD, "car", "fitness", "ai", "craft"],
     shapes: ["none", "landscape", "wide", "scene"],
@@ -75,7 +76,7 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     id: "showcase",
     name: "Showcase",
     note: "Words in a column, the product in a big panel that opens to the whole screen",
-    sections: ["intro", "sticky", "stats", "quote", "faq", "cta"],
+    sections: ["intro", "explore", "sticky", "stats", "quote", "faq", "cta"],
     frames: "FOF",
     subjects: ["sneaker", "skincare", "candle", "fashion", "honey", "juice", "finance", "tech", "music", "dental", "pets"],
     shapes: ["none", "square", "tall", "landscape"],
@@ -85,7 +86,7 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     id: "horizon",
     name: "Horizon",
     note: "The film rises under a curved horizon, then fills the screen",
-    sections: ["intro", "gallery", "rows", "process", "quote", "faq", "cta"],
+    sections: ["intro", "gallery", "rows", "explore", "process", "quote", "faq", "cta"],
     frames: "FOO",
     subjects: ["hotel", "property", "flowers", "tea", "health", "education", "car", "cocktail", "construction", "pets", "juice"],
     shapes: ["none", "landscape", "wide", "scene"],
@@ -95,7 +96,7 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     id: "cinema",
     name: "Widescreen",
     note: "A widescreen film with bars, subtitles and a slate",
-    sections: ["marquee", "quote", "film", "rows", "stats", "faq", "cta"],
+    sections: ["marquee", "quote", "film", "explore", "rows", "stats", "faq", "cta"],
     frames: "OOO",
     subjects: ["car", "photo", "music", "cocktail", "sushi", "fitness", "hotel", "burger"],
     shapes: ["wide", "landscape", "scene", "none"],
@@ -107,7 +108,7 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     id: "portal",
     name: "Portal",
     note: "The film in a round portal between the words, opening to the whole screen",
-    sections: ["intro", "process", "bento", "quote", "faq", "cta"],
+    sections: ["intro", "explore", "process", "bento", "quote", "faq", "cta"],
     frames: "FOF",
     subjects: ["skincare", "health", "tea", "dental", "candle", "flowers", "ai", "dessert", "coffee", "honey", "photo", "craft"],
     shapes: ["none", "square", "landscape"],
@@ -117,7 +118,7 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     id: "arch",
     name: "Arch poster",
     note: "A tall arch in the middle, a giant word across it, words in the corners",
-    sections: ["marquee", "rows", "stats", "gallery", "quote", "cta"],
+    sections: ["marquee", "rows", "explore", "stats", "gallery", "quote", "cta"],
     frames: "FOF",
     subjects: ["sneaker", "fitness", "burger", "music", "fashion", "construction", "pizza", "pets", "cocktail"],
     shapes: ["none", "tall", "square"],
@@ -127,7 +128,7 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     id: "editorial",
     name: "Editorial",
     note: "A magazine spread: masthead, a tall picture beside the column, captions and rules",
-    sections: ["intro", "rows", "quote", "gallery", "faq", "cta"],
+    sections: ["intro", "rows", "explore", "quote", "gallery", "faq", "cta"],
     frames: "FOF",
     subjects: ["fashion", "bakery", "photo", "education", "property", "flowers", "coffee", "dessert", "tea", "sushi", "skincare", "craft"],
     shapes: ["none", "tall", "square"],
@@ -137,7 +138,7 @@ export const LAYOUTS: Record<LayoutId, Layout> = {
     id: "console",
     name: "Product window",
     note: "The film in an app window rising from the bottom, tabs for each scene",
-    sections: ["marquee", "bento", "process", "stats", "quote", "faq", "cta"],
+    sections: ["marquee", "bento", "explore", "process", "stats", "quote", "faq", "cta"],
     frames: "FOO",
     subjects: ["tech", "ai", "finance", "education", "music", "car", "dental"],
     shapes: ["none", "landscape", "wide", "scene"],

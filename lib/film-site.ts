@@ -1,5 +1,6 @@
 import type { Scene, SiteSpec, Theme } from "@/engine/types";
 import { pickLayout } from "@/engine/layouts";
+import { exploreOf } from "@/engine/explore";
 import { filmPlan, stillLook, type FilmPlan } from "./prompt-film-writer";
 
 // Our own builder (no AI service, no cost): the same plan that writes the build prompt
@@ -58,6 +59,8 @@ export function filmSite(idea: string, turn = 0): SiteSpec {
     nav: { links: p.navLinks, cta: p.ctaNav },
     hero: { ...s.hero, title: said[0], sub: sentence(s.hero.sub), stats: p.stats.map(([value, label]) => ({ value, label })) },
   };
+  // The 3D explorer's words: the subject's three numbered parts, ready to edit in place.
+  site.explore = exploreOf(site);
   // The layout suits the subject (and later the person's own media): sites differ in structure,
   // not just in words and colours.
   return { ...site, layout: pickLayout(site) };

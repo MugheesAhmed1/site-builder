@@ -83,7 +83,8 @@ export function renderSite(spec: SiteSpec, o: RenderOptions): string {
   const s = spec;
   const c: Ctx = { s, d, accent, o };
   // The scroll clip needs footage; without it the next section moves up.
-  const sections = sectionsOf(s).filter((x) => x !== "film" || s.media.film?.kind === "video");
+  // The 3D explorer needs a subject: ours (studio) or the person's own model.
+  const sections = sectionsOf(s).filter((x) => (x !== "film" || s.media.film?.kind === "video") && (x !== "explore" || !!(s.studio || s.model)));
   const targets = navTargets(sections);
   const navHref = (_: string, i: number) => targets[i] ?? "#top";
   const year = new Date().getFullYear();
