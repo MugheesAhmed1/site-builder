@@ -87,6 +87,7 @@ export async function explore(el: HTMLElement) {
   let vel = 0;
   let idle = 0;
   let turning = !reduced && auto?.getAttribute("aria-pressed") !== "false";
+  auto?.setAttribute("aria-pressed", String(turning));
   let dirty = true;
   let on = false;
   let picked = -1;

@@ -6,9 +6,10 @@ import { Stage } from "@/components/engine/Maker";
 import "../engine/maker.css";
 import "./prompts.css";
 
-// The home page: write a few lines and get a full scroll-film build prompt (our own rules writer,
-// lib/prompt-film-writer.ts, through /api/prompt), then build it free with our own builder
-// (/create?film=, lib/film-site.ts) into a site you can edit and download, or take the prompt to
+// The home page: write a few lines and build an interactive 3D website from them, free, with our own
+// builder (/create?film=, lib/film-site.ts): a scroll film around a 3D subject visitors turn, open
+// up and explore, ready to edit and download. Or get the full scroll-film build prompt first (our
+// own rules writer, lib/prompt-film-writer.ts, through /api/prompt) and build it here or take it to
 // Claude.
 
 const EXAMPLES = [
@@ -107,6 +108,12 @@ function Writer() {
   }, [flash]);
 
   const turn = useRef(0);
+  /** Straight to the site: our own builder makes it from the idea, in the editor. */
+  const build3d = (text: string) => {
+    const q = text.trim();
+    if (q.length < 8) return;
+    location.assign(`/create?film=${encodeURIComponent(q.slice(0, 1200))}`);
+  };
   const write = async (text: string, again = false) => {
     const q = text.trim();
     turn.current = again ? turn.current + 1 : 0;
@@ -153,26 +160,26 @@ function Writer() {
       </header>
       <div className="pp-intro">
         <p className="mk-pill">
-          <span /> Prompt writer · Free
+          <span /> Interactive 3D sites · Free
         </p>
         <h1>
           Write a few lines.
           <br />
-          <em>Get a prompt that moves.</em>
+          <em>Get a 3D website that moves.</em>
         </h1>
-        <p className="mk-sub">Describe your website in your own words. We turn it into a complete scroll-film build prompt: the three scenes and two moves to film, every asset to make, fonts, colour tokens, the layer stack, exact copy, scroll timing, phones and an acceptance checklist. Build it here for free with our own builder, or paste it into Claude for its take.</p>
+        <p className="mk-sub">Describe your business in your own words. We build a scroll-film website around a 3D model of what you do: visitors turn it, open it up and explore every part, and the whole page moves as they scroll. Eight layouts, search-ready, yours to edit and download. Add your own 3D model, video or photos any time, or get the full build prompt to take to Claude.</p>
         <form
           className="pp-form"
           onSubmit={(e) => {
             e.preventDefault();
-            write(idea);
+            build3d(idea);
           }}
         >
           <textarea
             value={idea}
             onChange={(e) => setIdea(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) write(idea);
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) build3d(idea);
             }}
             placeholder="A wood-fired pizza place in Karachi. Dark and warm, with the oven glowing. People should be able to book a table and see the menu."
             aria-label="Describe your website"
@@ -181,9 +188,14 @@ function Writer() {
           />
           <div className="pp-formbar">
             <span>{idea.trim().length < 8 ? "A few words about the business, the feel and what visitors should do" : `${idea.trim().split(/\s+/).length} words`}</span>
-            <button type="submit" disabled={busy || idea.trim().length < 8}>
-              {busy ? "Writing…" : "Write my prompt"} <span>→</span>
-            </button>
+            <div className="pp-acts">
+              <button type="button" className="pp-alt" disabled={busy || idea.trim().length < 8} onClick={() => write(idea)} title="A complete scroll-film build prompt, to build here or take to Claude">
+                {busy ? "Writing…" : "Just the prompt"}
+              </button>
+              <button type="submit" disabled={busy || idea.trim().length < 8}>
+                Build my 3D site <span>→</span>
+              </button>
+            </div>
           </div>
         </form>
         <div className="mk-examples">

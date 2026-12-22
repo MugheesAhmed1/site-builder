@@ -1,12 +1,12 @@
 # Site Builder
 
-One flow: describe your website in a few lines, get a complete scroll-film build prompt, press **Build it free**, and edit the site it makes, then download it to host anywhere. No account. You can also take the prompt to Claude.
+One flow: describe your business in a few lines and press **Build my 3D site**. Our own free builder makes an interactive 3D website from it: a scroll film around a 3D subject visitors can drag round, a 3D explorer section where they turn it, zoom in, take it apart and read what each numbered part does, and cards that lean in 3D, in one of eight layouts, checked for search. Edit every word, add your own 3D model (.glb), video or photos, then download it to host anywhere. No account. You can also get the complete scroll-film build prompt first and take it to Claude.
 
 How the prompt writer works is in [docs/PROMPT-RULES.md](docs/PROMPT-RULES.md); how the builder, the editor and the page engine work is in [docs/ENGINE.md](docs/ENGINE.md).
 
 ## Pages
 
-- `/`: the prompt writer (`components/prompts/Prompts.tsx`): a few lines in, a full build prompt out, written by our own rules. **Build it free**, **Open in Claude**, and **Build with Claude** when a key is set.
+- `/`: a few lines in (`components/prompts/Prompts.tsx`): **Build my 3D site** goes straight to the editor with the site built; **Just the prompt** writes the full build prompt by our own rules, with **Build it free**, **Open in Claude**, and **Build with Claude** when a key is set.
 - `/create`: the editor (`components/engine/Maker.tsx`) for the site our builder made from the prompt (`/create?film=<idea>&turn=<n>`): words in place, each film scene, sections added, removed and reordered, your own video, photo or 3D scene for each scene (with prompts to make them in Open Higgsfield AI or Claude chat), phone view, download.
 - `/local`: setup and a live check for **Build with my computer**: a local model (Ollama, LM Studio) writes the words, ComfyUI (Z-Image Turbo, Wan 2.2) paints each scene and films the moves between them, all on your own machine.
 - `/prompts`: sends you to `/`.
