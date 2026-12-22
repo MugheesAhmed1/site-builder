@@ -41,7 +41,8 @@ roughly 70 to 120 films a month.
 ## Setting it up (once)
 
 1. Sign up at [modal.com](https://modal.com) (a GitHub sign-in works). The Starter plan is free
-   and includes the monthly credit.
+   and includes the monthly credit. If it asks for a card, set the spend limit to $0 on
+   **Settings -> Usage & Billing**: Modal then stops any work that would cost more than the credit.
 2. In Modal, **Settings -> API Tokens -> New Token**. In GitHub, open this repository's
    **Settings -> Secrets and variables -> Actions** and add two repository secrets:
    `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`, with the two values Modal shows.
@@ -49,7 +50,8 @@ roughly 70 to 120 films a month.
    The first run downloads the models into a Modal Volume and fuses the video model (about 30 to
    45 minutes, on CPU, a few cents of credit). The last step prints the web address, like
    `https://<workspace>--site-builder-film.modal.run`.
-4. In Modal, **Settings -> Proxy Auth Tokens -> New token**. It shows a token ID and a secret.
+4. In Modal, **Settings -> Proxy Auth Tokens** (modal.com/settings/proxy-auth-tokens), create a
+   token. It shows a token ID and a secret.
    The web API refuses every call without them.
 5. In Vercel, **Project -> Settings -> Environment Variables**, add `MODAL_FILM_URL` (the address
    from step 3), `MODAL_KEY` (the proxy token ID) and `MODAL_SECRET` (the proxy token secret), then
