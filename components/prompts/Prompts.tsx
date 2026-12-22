@@ -6,8 +6,8 @@ import { Stage } from "@/components/engine/Maker";
 import "../engine/maker.css";
 import "./prompts.css";
 
-// The home page: write a few lines and get a full scroll-film build prompt (our own rules writer,
-// lib/prompt-film-writer.ts, through /api/prompt), then build it free with our own builder
+// The home page: write a few lines and get a full scroll-film build prompt (Gemini through
+// /api/prompt, lib/prompt-gemini.ts, with our rules writer lib/prompt-film-writer.ts as the fallback), then build it free with our own builder
 // (/create?film=, lib/film-site.ts) into a site you can edit and download, or take the prompt to
 // Claude.
 
@@ -19,7 +19,8 @@ const EXAMPLES = [
   "An online store for handmade ceramic mugs, playful and colourful.",
 ];
 
-const STEPS = ["Reading your idea", "Choosing the film and the type", "Writing every scene and section", "Setting the scroll timing"];
+// Gemini takes about a minute for a full prompt, so the steps move on every few seconds.
+const STEPS = ["Reading your idea", "Choosing the film, the type and the colours", "Gemini is writing every scene and section", "Setting the scroll timing and the phone layout", "Checking the prompt is complete (about a minute in all)"];
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
@@ -55,7 +56,7 @@ function Writer() {
   const [idea, setIdea] = useState("");
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
-  const [out, setOut] = useState<{ prompt: string; source: string; idea: string; turn: number } | null>(null);
+  const [out, setOut] = useState<{ prompt: string; source: string; note?: string; idea: string; turn: number } | null>(null);
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
   const result = useRef<HTMLDivElement>(null);
@@ -114,14 +115,14 @@ function Writer() {
     setBusy(true);
     setError("");
     setStep(0);
-    const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 260);
+    const timer = setInterval(() => setStep((s) => Math.min(STEPS.length - 1, s + 1)), 9000);
     try {
       const res = await fetch("/api/prompt", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idea: q, turn: turn.current }) });
       const data = await res.json();
       if (!data?.ok) throw new Error(data?.error || "Something went wrong");
       // A beat so the steps read as work, not a flash.
       await new Promise((r) => setTimeout(r, 900));
-      setOut({ prompt: data.prompt, source: data.source, idea: q, turn: turn.current });
+      setOut({ prompt: data.prompt, source: data.source, note: data.note, idea: q, turn: turn.current });
       requestAnimationFrame(() => result.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (e) {
       setError((e as Error).message || "Could not write the prompt. Try again.");
@@ -160,7 +161,7 @@ function Writer() {
           <br />
           <em>Get a prompt that moves.</em>
         </h1>
-        <p className="mk-sub">Describe your website in your own words. We turn it into a complete scroll-film build prompt: the three scenes and two moves to film, every asset to make, fonts, colour tokens, the layer stack, exact copy, scroll timing, phones and an acceptance checklist. Build it here for free with our own builder, or paste it into Claude for its take.</p>
+        <p className="mk-sub">Describe your website in your own words. Gemini, guided by real motionsites-grade prompts, turns it into a complete scroll-film build prompt: the three scenes and two moves to film, every asset to make, fonts, colour tokens, the layer stack, exact copy, scroll timing, phones and an acceptance checklist. Build it here for free with our own builder, or paste it into Claude for its take.</p>
         <form
           className="pp-form"
           onSubmit={(e) => {
@@ -216,7 +217,9 @@ function Writer() {
         <div className="pp-result" ref={result}>
           <div className="pp-resbar">
             <b>Your prompt</b>
-            <span className="pp-src">{out.prompt.split(/\s+/).length.toLocaleString("en-US")} words</span>
+            <span className="pp-src" title={out.note || undefined}>
+              {out.prompt.split(/\s+/).length.toLocaleString("en-US")} words · {out.source === "gemini" ? "written by Gemini" : "written by our rules"}
+            </span>
             <div className="pp-actions">
               <button
                 onClick={async () => setFlash((await copy(out.prompt)) ? "Copied" : "Select the text to copy it")}

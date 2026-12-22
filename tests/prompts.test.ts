@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { existsSync, readdirSync } from "node:fs";
 import { briefFromLine, withDirection } from "@/engine/brief";
 import { DIRECTIONS } from "@/engine/directions";
@@ -62,12 +62,15 @@ describe("prompt writer", () => {
     expect(filmPrompt("An AI startup that reads contracts")).toContain("| `--ink` | `#FFFFFF`");
   });
 
-  it("answers from /api/prompt by rules, with no AI service", async () => {
+  it("answers from /api/prompt by rules when there is no Gemini key", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "");
     const res = await POST(new Request("http://x/api/prompt", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `t-${Math.random()}` }, body: JSON.stringify({ idea: "A matcha cafe in Seoul with a menu" }) }));
     const data = await res.json();
     expect(data.ok).toBe(true);
     expect(data.source).toBe("rules");
     expect(looksComplete(data.prompt)).toBe(true);
+    vi.unstubAllEnvs();
   });
 
   it("keeps the Claude builder off without a key, and caps the sites a day", async () => {

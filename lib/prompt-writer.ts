@@ -1,6 +1,6 @@
 // The prompt writer on the home page: a few lines about a website in, a complete build prompt out.
-// It is our own rules system, no AI service: filmPrompt() (lib/prompt-film-writer.ts) writes the
-// prompt in the shape set out in docs/PROMPT-RULES.md. This file holds the kinds of business the
+// Gemini writes it (lib/prompt-gemini.ts); our own rules system, filmPrompt() (lib/prompt-film-writer.ts),
+// is the fallback and the plan Gemini builds on, in the shape set out in docs/PROMPT-RULES.md. This file holds the kinds of business the
 // writer tells apart and how an idea is sorted into one.
 
 export const MAX_IDEA = 1200;
