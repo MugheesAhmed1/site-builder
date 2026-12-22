@@ -7,8 +7,14 @@
 //   numbered pins   sit on its parts and follow them; a pin or its line in the list turns the
 //                   subject to that part, moves in, opens it up a little and lights the line
 //   Take it apart   a slider from whole to an exploded view
-//   colourways      swatches recolour its painted parts (our subjects only)
+//   colourways      swatches recolour its painted parts (our subjects only), here and in the
+//                   opening's 3D film
 //   Auto-turn       turns slowly when left alone (not with reduced motion)
+//   the pointer     the part under it lifts (a hand over a numbered part); a click on a part
+//                   opens its number, on any other part it bobs; the key light follows the
+//                   pointer, so highlights and the shadow move over the subject
+//
+// Between all that it lives a little on its own (forms.ts live and fx: a record turns, steam rises).
 //
 // It draws only while on screen and while something moves. Without WebGL the section still reads
 // as words: its list of parts and what each one does.
@@ -26,9 +32,9 @@ export async function explore(el: HTMLElement) {
   const pal = palette();
   const renderer = makeRenderer(pal, phone);
   if (!renderer) return void el.classList.add("ex-off");
-  const { scene, paint, key } = makeStage(renderer, pal);
+  const { scene, paint, key } = makeStage(renderer, pal, phone);
   const sub = await subjectFor(el, el.dataset.explore || "any");
-  scene.add(sub.root);
+  scene.add(sub.root, sub.fx);
   const shadow = makeShadow(Math.max(sub.size.x, sub.size.z) * 1.5 + 0.6);
   scene.add(shadow);
   view.append(renderer.domElement);
@@ -106,10 +112,53 @@ export async function explore(el: HTMLElement) {
   const pointers = new Map<number, { x: number; y: number }>();
   let pinch = 0;
   let dragged = false;
+  let downAt = 0;
+  // The light leans toward the pointer over the viewer, and the part under it lifts.
+  let lx = 0;
+  let ly = 0;
+  let lxT = 0;
+  let lyT = 0;
+  let overPart = -1;
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const partAt = (x: number, y: number) => {
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObject(sub.root, true)[0]?.object;
+    return hit ? sub.pieceOf(hit) : -1;
+  };
+  /** The numbered part a piece is, or -1. */
+  const spotOf = (piece: number) => (piece < 0 ? -1 : sub.anchors.findIndex((a) => a.obj === sub.pieces[piece].obj));
+  const lifted = () => {
+    const i = overPart >= 0 ? overPart : picked >= 0 ? sub.pieces.findIndex((p) => p.obj === sub.anchors[picked]?.obj) : -1;
+    sub.hover(i >= 0 ? sub.pieces[i].obj : null);
+    dirty = true;
+  };
+  view.addEventListener("pointermove", (e) => {
+    if (pointers.size || e.pointerType !== "mouse") return;
+    const r = view.getBoundingClientRect();
+    lxT = (e.clientX - r.left) / r.width - 0.5;
+    lyT = (e.clientY - r.top) / r.height - 0.5;
+    const i = partAt(e.clientX, e.clientY);
+    if (i !== overPart) {
+      overPart = i;
+      view.classList.toggle("ex-point", spotOf(i) >= 0);
+      lifted();
+    }
+    dirty = true;
+  });
+  view.addEventListener("pointerleave", () => {
+    lxT = lyT = 0;
+    overPart = -1;
+    view.classList.remove("ex-point");
+    lifted();
+  });
   view.addEventListener("pointerdown", (e) => {
     if (document.documentElement.classList.contains("editing")) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragged = false;
+    downAt = performance.now();
     if (pointers.size === 2) {
       const [a, b] = Array.from(pointers.values());
       pinch = Math.hypot(a.x - b.x, a.y - b.y);
@@ -144,9 +193,21 @@ export async function explore(el: HTMLElement) {
     touched();
   });
   const release = (e: PointerEvent) => {
+    const single = pointers.size === 1;
     pointers.delete(e.pointerId);
     pinch = 0;
     if (!pointers.size) view.classList.remove("grab");
+    // A click (not a drag) on a numbered part opens its number; on another part, it bobs.
+    if (e.type === "pointerup" && single && !dragged && performance.now() - downAt < 450) {
+      const i = partAt(e.clientX, e.clientY);
+      const n = spotOf(i);
+      if (n >= 0) pick(picked === n ? -1 : n);
+      else if (i >= 0 && !reduced) {
+        sub.hover(sub.pieces[i].obj);
+        dirty = true;
+        setTimeout(lifted, 380);
+      }
+    }
   };
   view.addEventListener("pointerup", release);
   view.addEventListener("pointercancel", (e) => (release(e), (vel = 0)));
@@ -206,7 +267,9 @@ export async function explore(el: HTMLElement) {
   swatches.forEach((b, i) =>
     b.addEventListener("click", () => {
       swatches.forEach((x) => x.setAttribute("aria-checked", String(x === b)));
-      sub.paint(i === 0 ? null : (b.dataset.c ?? null));
+      const c = i === 0 ? null : (b.dataset.c ?? null);
+      sub.paint(c);
+      document.dispatchEvent(new CustomEvent("subject-paint", { detail: c }));
       touched();
     }),
   );
@@ -224,6 +287,7 @@ export async function explore(el: HTMLElement) {
     goes.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
     pins.forEach((b, j) => b.classList.toggle("on", j === i));
     el.querySelectorAll(".ex-item").forEach((li, j) => li.classList.toggle("on", j === i));
+    lifted();
     if (i < 0 || !sub.anchors[i]) return;
     // Where the part sits round the subject's axis, with the subject as it will be.
     const now = apartT;
@@ -250,9 +314,10 @@ export async function explore(el: HTMLElement) {
 
   const look = new THREE.Vector3();
   const toCam = new THREE.Vector3();
-  const draw = () => {
+  const draw = (t: number, dt: number) => {
     const a = ease(apart);
     sub.apart(a);
+    sub.life(reduced ? 0 : t, dt);
     look.lerpVectors(whole.mid, opened.mid, a);
     look.x = look.z = 0;
     const d = (whole.r + (opened.r - whole.r) * a) * fitK * zoom;
@@ -292,18 +357,28 @@ export async function explore(el: HTMLElement) {
     }
     const k = reduced ? 1 : damp(7, dt);
     const moving =
-      Math.abs(azT - az) > 1e-4 || Math.abs(tiltT - tilt) > 1e-4 || Math.abs(zoomT - zoom) > 1e-4 || Math.abs(apartT - apart) > 1e-4 || Math.abs(vel) > 1e-3;
-    if (!moving && !dirty && !(turning && idle > 2.5) && !sub.animated) return;
+      Math.abs(azT - az) > 1e-4 ||
+      Math.abs(tiltT - tilt) > 1e-4 ||
+      Math.abs(zoomT - zoom) > 1e-4 ||
+      Math.abs(apartT - apart) > 1e-4 ||
+      Math.abs(vel) > 1e-3 ||
+      Math.abs(lxT - lx) > 1e-3 ||
+      Math.abs(lyT - ly) > 1e-3 ||
+      sub.pieces.some((p) => Math.abs(p.lift - p.liftT) > 1e-3);
+    if (!moving && !dirty && !(turning && idle > 2.5) && !(sub.animated && !reduced)) return;
     az += (azT - az) * k;
     tilt += (tiltT - tilt) * k;
     zoom += (zoomT - zoom) * k;
     apart += (apartT - apart) * (reduced ? 1 : damp(4.5, dt));
     sub.tick(dt);
-    // The key light leans with the turn, so the highlights travel over the surface.
-    key.position.set(-3 * Math.cos(az * 0.3) - 1, 5, 4);
+    // The key light leans with the turn and toward the pointer, so the highlights and the
+    // shadow travel over the surface.
+    lx += (lxT - lx) * (reduced ? 1 : damp(5, dt));
+    ly += (lyT - ly) * (reduced ? 1 : damp(5, dt));
+    key.position.set(-3 * Math.cos(az * 0.3) - 1 + lx * 6, 5 - ly * 2.4, 4);
     const glow = Math.sin(az) * 0.08;
     if (Math.abs(glow - lit) > 0.004) paint((lit = glow), -tilt * 0.05);
-    draw();
+    draw(now / 1000, dt);
     dirty = false;
   };
   requestAnimationFrame(loop);
