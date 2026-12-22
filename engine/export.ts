@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import { readFile } from "@/lib/local-media";
 import { renderSite } from "./render";
+import { robotsTxt, sitemapXml } from "./seo-head";
 import type { Media, SiteSpec } from "./types";
 
 // The download: one index.html, the motion runtime and the person's own files (photos, videos, 3D
@@ -57,6 +58,10 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   // The 3D studio film, for an opening that plays one.
   if (spec.studio && !spec.studioOff && spec.media.hero.kind === "shader") zip.file("studio.js", await (await fetch("/engine/studio.js")).text());
   zip.file("index.html", renderSite({ ...spec, media }, { runtime: "./runtime.js", mapSrc: (s) => files.get(s) ?? s }));
+  // For search engines: everything may be crawled; the sitemap once the site's address is set (SEO panel).
+  zip.file("robots.txt", robotsTxt(spec));
+  const sitemap = sitemapXml(spec);
+  if (sitemap) zip.file("sitemap.xml", sitemap);
   zip.file(
     "README.txt",
     `${spec.brand.name}\n\nThis folder is your whole website. To put it online for free, drag the folder onto https://app.netlify.com/drop, or upload it to any web host.\nTo change a word, open index.html in a text editor. The motion lives in runtime.js; your videos, photos and 3D scenes are in their own folders.\n`,

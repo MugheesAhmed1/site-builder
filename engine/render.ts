@@ -5,6 +5,7 @@ import { layoutOf, opening } from "./openings";
 import { SECTION_IDS, section } from "./sections";
 import { LAYOUT_CSS } from "./layout-styles";
 import { KIT_CSS } from "./styles";
+import { seoHead } from "./seo-head";
 import type { SiteSpec } from "./types";
 
 export { rich } from "./kit";
@@ -86,17 +87,13 @@ export function renderSite(spec: SiteSpec, o: RenderOptions): string {
   const targets = navTargets(sections);
   const navHref = (_: string, i: number) => targets[i] ?? "#top";
   const year = new Date().getFullYear();
-  const title = `${plain(s.brand.name)} | ${plain(s.brand.tagline)}`;
 
   return `<!doctype html>
 <html lang="en" data-dir="${d.id}" data-mode="${d.mode}" data-layout="${layout.id}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(plain(s.hero.sub))}">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(plain(s.hero.sub))}">
+${seoHead(s, { accent, onAccent: onColor(accent), mapSrc: o.mapSrc })}
 <meta name="theme-color" content="${d.colors.bg}">
 <script>document.documentElement.classList.add("js");setTimeout(function(){var h=document.documentElement;if(!h.classList.contains("ready")){h.classList.add("ready");document.querySelectorAll("[data-split],[data-reveal],[data-clip]").forEach(function(e){e.classList.add("in")})}},4000)</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

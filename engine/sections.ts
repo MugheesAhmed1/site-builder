@@ -139,7 +139,7 @@ const SECTIONS: Record<SectionId, (c: Ctx, first: boolean) => string> = {
   },
 
   stats: ({ s }) => `<section class="sec" id="numbers"><div class="wrap">
-  <p class="kicker" data-reveal>In numbers</p>
+  <h2 class="kicker" data-reveal>${esc(plain(s.brand.name))} in numbers</h2>
   <div class="stats">${s.stats.slice(0, 3).map(stat).join("")}</div>
 </div></section>`,
 
