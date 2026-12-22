@@ -33,6 +33,8 @@ export async function explore(el: HTMLElement) {
   scene.add(shadow);
   view.append(renderer.domElement);
   el.classList.add("ex-live");
+  // The builder names the explorer's parts after the person's own model.
+  if (sub.names && parent !== window) parent.postMessage({ type: "engine-model-parts", names: sub.names }, "*");
   if (!sub.splits) el.classList.add("ex-whole");
   if (!sub.paints) el.classList.add("ex-plain");
 
@@ -42,6 +44,7 @@ export async function explore(el: HTMLElement) {
   const swatches = Array.from(el.querySelectorAll<HTMLButtonElement>(".ex-colors button"));
   const auto = el.querySelector<HTMLButtonElement>('[data-ex="turn"]');
   const hint = el.querySelector<HTMLElement>(".ex-hint");
+  if (hint && !matchMedia("(hover: hover) and (pointer: fine)").matches) hint.innerHTML = "<i></i>Swipe to turn · tap a number";
 
   // The camera orbits the subject: a turn (az), a tilt (tilt) and a distance, each eased to its
   // target so every input glides.

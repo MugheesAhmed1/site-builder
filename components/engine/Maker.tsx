@@ -423,6 +423,18 @@ export default function Maker() {
         update(setPath(specRef.current, m.key, m.value));
       }
       if (m.type === "engine-photo" && m.slot) pick(m.slot);
+      // The person's own model is in the 3D explorer: its numbered parts take the model's own
+      // names, once per model (after that the words are the person's).
+      const names = (e.data as { names?: unknown }).names;
+      if (m.type === "engine-model-parts" && Array.isArray(names) && specRef.current?.model) {
+        const s = specRef.current;
+        const x = exploreOf(s);
+        if (x.from === s.model!.src) return;
+        const LINES = ["Turn it round to see this part from every side.", "Open it up to see how this part fits with the rest.", "Look closer: every detail here is part of the design."];
+        const spots = names.slice(0, 3).map((n, i) => ({ title: typeof n === "string" && n ? n : `Part ${i + 1}`, body: LINES[i] }));
+        update({ ...s, explore: { ...x, spots, from: s.model!.src } });
+        setNote("The 3D explorer's numbered parts are named after your model. Click their words on the page to rename them.");
+      }
     };
     addEventListener("message", on);
     return () => removeEventListener("message", on);

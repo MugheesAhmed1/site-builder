@@ -202,7 +202,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "shop",
     label: "Shop or brand",
-    keywords: ["shop", "store", "boutique", "clothing", "fashion", "brand", "jewelry", "jewellery", "handmade", "crafts", "furniture", "online store", "ecommerce"],
+    keywords: ["shop", "store", "boutique", "clothing", "fashion", "brand", "jewelry", "jewellery", "handmade", "by hand", "crafts", "furniture", "online store", "ecommerce"],
     physical: false,
     pricing: false,
     primaryCta: "Shop now",
@@ -402,7 +402,7 @@ export const CATEGORIES: Category[] = [
   {
     id: "auto",
     label: "Car service or dealer",
-    keywords: ["car", "cars", "garage", "mechanic", "auto", "workshop", "car wash", "dealer", "dealership", "detailing", "tyres", "tires", "car rental"],
+    keywords: ["car", "cars", "garage", "mechanic", "auto", "car workshop", "car wash", "dealer", "dealership", "detailing", "tyres", "tires", "car rental"],
     physical: true,
     pricing: true,
     primaryCta: "Book a service",

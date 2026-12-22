@@ -46,6 +46,9 @@ export interface Subject {
   fit: number;
   /** The explorer's pins, in order: a point that moves with its part. */
   anchors: { obj: THREE.Object3D; local: THREE.Vector3 }[];
+  /** For the person's own model: what its pinned parts are called in the file ("" when the file
+   * gives them no real name), so the editor can name the explorer's parts after them. */
+  names?: string[];
   /** Particles' colours. */
   dust: [string, string];
   /** Whether it can come apart at all (a single-piece model cannot). */
@@ -208,24 +211,19 @@ function settle(subject: THREE.Group) {
   return { fit, minY: bounds.min.y, size: size.multiplyScalar(fit) };
 }
 
-/** The centre of an object's own geometry (or of its copies), in its parent's space at rest. */
-function centreOf(obj: THREE.Object3D): THREE.Vector3 {
-  const box = new THREE.Box3();
-  if (obj instanceof THREE.InstancedMesh) {
-    const m = new THREE.Matrix4();
-    const g = new THREE.Box3();
-    obj.geometry.computeBoundingBox();
-    for (let i = 0; i < obj.count; i++) {
-      obj.getMatrixAt(i, m);
-      box.union(g.copy(obj.geometry.boundingBox!).applyMatrix4(m));
-    }
-    return box.getCenter(new THREE.Vector3());
-  }
-  if (obj instanceof THREE.Mesh) {
-    obj.geometry.computeBoundingBox();
-    return obj.geometry.boundingBox!.getCenter(new THREE.Vector3());
-  }
-  return new THREE.Vector3();
+/** Where a numbered pin sits on a part: on the outside of the part (not its middle, where
+ * nested parts such as a drink in its glass would share one spot), round the side the explorer
+ * first looks from, each number a little further round, so the pins never sit on top of each other.
+ * In the part's own space, so the pin follows it when it comes apart. Call with the subject still
+ * unscaled at the origin. */
+function pinOn(obj: THREE.Object3D, n: number): THREE.Vector3 {
+  obj.updateWorldMatrix(true, false);
+  const box = new THREE.Box3().setFromObject(obj);
+  const mid = box.getCenter(new THREE.Vector3());
+  const half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+  const a = -0.6 + (n - 2) * 0.7;
+  const at = new THREE.Vector3(mid.x + Math.sin(a) * half.x * 0.92, mid.y + (2 - n) * half.y * 0.18, mid.z + Math.cos(a) * half.z * 0.92);
+  return obj.worldToLocal(at);
 }
 
 function finish(root: THREE.Group, subject: THREE.Group, pieces: Piece[], extra: Partial<Subject> & Pick<Subject, "anchors" | "dust" | "paint" | "paints" | "splits">): Subject {
@@ -274,7 +272,7 @@ export function buildForm(id: string, pal: Palette): Subject {
     obj.rotation.set(...(p.rot ?? [0, 0, 0]));
     obj.userData.part = i;
     subject.add(obj);
-    if (p.spot) anchors.push({ obj, local: centreOf(obj), n: p.spot });
+    if (p.spot) anchors.push({ obj, local: new THREE.Vector3(), n: p.spot });
     return { obj, home: obj.position.clone(), rot: obj.rotation.clone(), out: p.out ?? [0, 0, 0], spin: p.spin ?? [0, 0, 0] };
   });
   // Forms that name fewer than three spots get the rest on their biggest parts.
@@ -285,10 +283,12 @@ export function buildForm(id: string, pal: Palette): Subject {
       .sort((a, b) => b.v.x * b.v.y * b.v.z - a.v.x * a.v.y * a.v.z);
     for (const { x } of sized) {
       if (anchors.length >= 3) break;
-      anchors.push({ obj: x.obj, local: centreOf(x.obj), n: anchors.length + 1 });
+      anchors.push({ obj: x.obj, local: new THREE.Vector3(), n: anchors.length + 1 });
     }
   }
   anchors.sort((a, b) => a.n - b.n);
+  subject.updateMatrixWorld(true);
+  for (const a of anchors) a.local.copy(pinOn(a.obj, a.n));
   const built = finish(root, subject, pieces, {
     anchors,
     dust: form.dust.map((c) => (c === "accent" ? pal.accent : c)) as [string, string],
@@ -304,6 +304,32 @@ export function buildForm(id: string, pal: Palette): Subject {
     root.add(built.light);
   }
   return built;
+}
+
+/** A part's name as the 3D app saved it, made readable ("Lantern_Pole.001" -> "Lantern pole"), or
+ * "" for the names apps give by themselves ("Mesh_12", "Cube.003", "node0"). */
+function partName(obj: THREE.Object3D): string {
+  for (let o: THREE.Object3D | null = obj, i = 0; o && i < 2; o = o.parent, i++) {
+    const n = (o.name || "")
+      .replace(/([a-z])([A-Z])/g, "$1 $2")
+      .replace(/[_\-.:]+/g, " ")
+      .replace(/\b\d+\b/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (n.length >= 3 && n.length <= 28 && /[a-z]{3}/i.test(n) && !/^(mesh|object|obj|node|group|geometry|geom|primitive|prim|cube|sphere|cylinder|plane|cone|torus|poly ?surface|default|untitled|scene|root|model|gltf|material|mat|shape|body)( ?(mesh|node|primitive|group|shape|obj))?$/i.test(n))
+      return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
+  }
+  return "";
+}
+
+/** Part names without the words they all start with ("Lantern pole body", "Lantern pole chain"
+ * -> "Body", "Chain"). */
+function shortNames(names: string[]): string[] {
+  const words = names.map((n) => n.split(" "));
+  if (names.length < 2 || !names.every(Boolean)) return names;
+  let k = 0;
+  while (words.every((w) => w.length > k + 1 && w[k].toLowerCase() === words[0][k].toLowerCase())) k++;
+  return k ? words.map((w) => w.slice(k).join(" ").replace(/^./, (c) => c.toUpperCase())) : names;
 }
 
 const loaded = new Map<string, Promise<THREE.Group & { animations?: THREE.AnimationClip[] }>>();
@@ -361,7 +387,6 @@ export async function buildModel(url: string, pal: Palette): Promise<Subject> {
     return { obj, home: obj.position.clone(), rot: obj.rotation.clone(), out: [dir.x, dir.y, dir.z], spin: [0, (i % 3) * 0.2 - 0.2, 0] };
   });
   // The pins sit on the three biggest parts, or round the whole model when it is one piece.
-  const local = (obj: THREE.Object3D, world: THREE.Vector3) => obj.worldToLocal(world.clone());
   const anchors = parts.length
     ? parts
         .map((obj) => ({ obj, box: new THREE.Box3().setFromObject(obj) }))
@@ -371,14 +396,15 @@ export async function buildModel(url: string, pal: Palette): Promise<Subject> {
           return vb.x * vb.y * vb.z - va.x * va.y * va.z;
         })
         .slice(0, 3)
-        .map(({ obj, box }) => ({ obj, local: local(obj, box.getCenter(new THREE.Vector3())) }))
+        .map(({ obj }, i) => ({ obj, local: pinOn(obj, i + 1), name: partName(obj) }))
     : [
         new THREE.Vector3(mid.x, whole.max.y - (whole.max.y - whole.min.y) * 0.12, mid.z),
         new THREE.Vector3(mid.x, mid.y, whole.max.z),
         new THREE.Vector3(whole.max.x, whole.min.y + (whole.max.y - whole.min.y) * 0.3, mid.z),
-      ].map((w) => ({ obj: subject as THREE.Object3D, local: w }));
+      ].map((w, i) => ({ obj: subject as THREE.Object3D, local: w, name: ["Up top", "The front", "The side"][i] }));
   const built = finish(root, subject, pieces, {
     anchors,
+    names: shortNames(anchors.map((a) => a.name)),
     dust: [pal.accent, "#ffffff"],
     splits: pieces.length >= 2,
     paints: false,

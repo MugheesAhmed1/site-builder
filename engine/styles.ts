@@ -246,7 +246,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @keyframes intro{0%{opacity:0;scale:1.14}55%{opacity:1}100%{opacity:1;scale:1}}
 /* The 3D explorer (sections.ts "explore", runtime/explore.ts) */
 .ex-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px);align-items:center}
-.ex-copy .lead{margin-top:-4px}
+.ex-copy .h2{margin:0 0 20px}
 .ex-list{list-style:none;margin:clamp(26px,3vw,40px) 0 0;padding:0;border-top:1px solid var(--line)}
 .ex-item{border-bottom:1px solid var(--line);padding:16px 0 18px}
 .ex-item h3{margin:0;font:inherit}
@@ -299,6 +299,7 @@ html:not(.js) .ex-grid,.ex-off .ex-grid{grid-template-columns:1fr}
 @media (max-width:900px){.ex-grid{grid-template-columns:1fr}.ex-copy{display:contents}.ex-copy>.kicker,.ex-copy>.h2,.ex-copy>.lead{order:0}.ex-stage{order:1;min-height:min(64svh,520px)}.ex-list{order:2;margin-top:0}.ex-tools{order:3;margin-top:0}.ex-hud button[data-ex=turn]{display:none}}
 /* The opening's 3D subject is the visitor's to turn (runtime/studio.ts) */
 .st-hint{position:absolute;left:50%;bottom:clamp(18px,4.5vh,40px);z-index:6;transform:translateX(-50%);opacity:0}
+[data-layout=film] .st-hint,[data-layout=editorial] .st-hint,[data-layout=console] .st-hint,[data-layout=portal] .st-hint{bottom:clamp(70px,11vh,104px)}
 .studio-on .st-hint{opacity:1}
 .hero-film.studio-on{touch-action:pan-y}
 .hero-film.st-over .pin-hero{cursor:grab}
