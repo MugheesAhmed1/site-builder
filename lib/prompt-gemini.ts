@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { filmPlan } from "./prompt-film-writer";
 import { callGemini } from "./gemini";
+import { briefLines, type Brief } from "./brief-form";
 
 // The Gemini prompt writer behind the home page (app/api/prompt). Gemini gets:
 //  - PROMPT_SYSTEM: who it is, the house rules distilled from the motionsites-style rebuild prompts
@@ -122,7 +123,7 @@ export function planNotes(idea: string, turn = 0): string {
  * per answer, so a prompt is written in two halves: half 1 is the title, the opening paragraph and
  * sections 1 to 6; half 2 gets half 1 back and writes sections 7 to 12 to match it.
  */
-export function writerUser(idea: string, turn = 0, half: 1 | 2 = 1, first = ""): string {
+export function writerUser(idea: string, turn = 0, half: 1 | 2 = 1, first = "", brief?: Brief): string {
   const ex = examples()
     .map((e, i) => `===== REFERENCE ${i + 1} (${e.name}): another brand, study the depth only =====\n\n${e.text}`)
     .join("\n\n");
@@ -134,8 +135,15 @@ export function writerUser(idea: string, turn = 0, half: 1 | 2 = 1, first = ""):
 OUR ENGINE'S PLAN FOR THIS IDEA
 ${planNotes(idea, turn)}
 
-THE OWNER'S IDEA (their own words; keep every fact in it)
-"""${idea}"""
+${
+    brief
+      ? `THE OWNER'S BRIEF (they filled in a form; keep every fact in it. Their theme sets the look, their colours win over the plan's, and every feature they ticked gets its own section after the film)
+${briefLines(brief)}
+
+The same brief in one line: """${idea}"""`
+      : `THE OWNER'S IDEA (their own words; keep every fact in it)
+"""${idea}"""`
+  }
 ${turn > 0 ? `\nThis is take ${turn + 1}: the owner asked for another take, so choose a different angle for the copy, the scene descriptions and the sections after the film than an obvious first take would.\n` : ""}
 The whole prompt has these twelve headings, in this order, with nothing renamed, merged or left out (the references order their sections differently; follow this list, not theirs):
 ${list(1, 12)}
@@ -198,12 +206,12 @@ export function geminiComplete(text: string): boolean {
  * The whole prompt from Gemini: half 1, then half 2 written against it, joined and checked.
  * Throws (with `skipped`) when no model gives a usable half in time.
  */
-export async function geminiPrompt(idea: string, turn: number, key: string, deadline: number): Promise<{ prompt: string; models: string[]; skipped: string[] }> {
+export async function geminiPrompt(idea: string, turn: number, key: string, deadline: number, brief?: Brief): Promise<{ prompt: string; models: string[]; skipped: string[] }> {
   const base = { temperature: turn > 0 ? 0.95 : 0.8, maxTokens: 12_000, thinking: 1024, timeout: 90_000 };
   // Half 1 may use most of the time; half 2 needs about 30 s of it.
-  const one = await callGemini(PROMPT_SYSTEM, writerUser(idea, turn, 1), key, { ...base, deadline: deadline - 35_000, accept: firstHalfComplete });
+  const one = await callGemini(PROMPT_SYSTEM, writerUser(idea, turn, 1, "", brief), key, { ...base, deadline: deadline - 35_000, accept: firstHalfComplete });
   const first = halfOne(one.text);
-  const two = await callGemini(PROMPT_SYSTEM, writerUser(idea, turn, 2, first), key, { ...base, temperature: 0.7, deadline, accept: secondHalfComplete });
+  const two = await callGemini(PROMPT_SYSTEM, writerUser(idea, turn, 2, first, brief), key, { ...base, temperature: 0.7, deadline, accept: secondHalfComplete });
   const prompt = `${first}\n\n${halfTwo(two.text)}`;
   if (!geminiComplete(prompt)) throw Object.assign(new Error("incomplete"), { skipped: [...one.skipped, ...two.skipped, "joined prompt incomplete"] });
   return { prompt, models: [one.model, two.model], skipped: [...one.skipped, ...two.skipped] };
