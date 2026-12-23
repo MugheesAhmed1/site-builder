@@ -35,7 +35,7 @@ export function modalConf(env: Record<string, string | undefined> = process.env)
     return null;
   }
   // Only Modal's own web addresses, so a wrong setting can't send the key anywhere else.
-  if (u.protocol !== "https:" || !/^[a-z0-9-]+\.modal\.run$/i.test(u.hostname) || u.pathname.replace(/\/+$/, "") || u.search) return null;
+  if (u.protocol !== "https:" || !/^[a-z0-9-]+(\.[a-z0-9-]+)?\.modal\.run$/i.test(u.hostname) || u.pathname.replace(/\/+$/, "") || u.search) return null;
   return { url: `https://${u.hostname}`, headers: { "Modal-Key": key, "Modal-Secret": secret } };
 }
 
