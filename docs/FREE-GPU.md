@@ -26,7 +26,7 @@ Spaces itself.
 
 ## Cost guard
 
-`BUDGET_SECONDS` in `gpu/film_app.py` (12 GPU hours a month, about $24 at an L40S's ~$2 an hour)
+`BUDGET_SECONDS` in `gpu/film_app.py` (9 GPU hours a month, about $24: an L40S hour with its CPU and memory costs about $2.60)
 counts every second the GPUs work, model loading included, in a Modal Dict. Once the month's budget
 is used, new jobs are refused (the site falls back to the free Spaces) until the 1st. `JOBS_PER_DAY`
 (400) is a second guard against a flood. `GET /health` on the Modal address shows what is used.
@@ -34,9 +34,10 @@ Each GPU class runs at most one container (`max_containers=1`) and shuts down af
 seconds without work, so nothing runs while nobody is making a film.
 
 Measured on 2026-12-23: a still takes about 40 s from a cold GPU and 4 s warm; a 5 s move at
-480p takes about 2 minutes from cold, model loading included. One site's film (3 stills, 2 moves,
-cold starts and idle waits) is about 6 to 8 GPU minutes, $0.20 to $0.27, so the budget covers
-roughly 90 to 120 films a month.
+480p takes about 2 minutes from cold, model loading included, and 90 s warm. One site's film
+(3 stills, 2 moves, cold starts and idle waits) is about 6 to 8 GPU minutes, $0.26 to $0.35, so
+the budget covers roughly 70 to 90 films a month. Filming 29 library subjects in one run (87
+stills, 58 moves, GPUs kept warm) took 100 minutes and about $4.50 of the credit.
 
 GPU memory: the two fp8 experts hold 26.6 GiB of the L40S's 44.4 GiB. The text encoder (11 GB in
 bf16) waits on the CPU and visits the GPU only to read the prompt, and PyTorch runs with
@@ -93,6 +94,15 @@ MODAL_FILM_URL=... MODAL_KEY=... MODAL_SECRET=... node scripts/film-library.mjs 
 
 `--direct` talks to the Modal app itself with a proxy token, before the site has its settings.
 Behind an HTTPS proxy, run Node with `NODE_USE_ENV_PROXY=1`.
+
+Look at every still before committing. With guidance off, Z-Image does not read "no logos" in
+the look, and the first run drew a real sportswear swoosh on the sneakers, a carmaker's crest on
+the car and a nameplate on the camera. Say what the surface is instead ("unbranded", "blank smooth
+side panels", "an original electric concept coupe with a seamless body") in the subject's shot
+list in `lib/prompt-films.ts`, then film that subject again with `--only`.
+
+Sites of a filmed subject open on a landscape clip, so the three layouts made for tall or square
+shots (arch, editorial, index) only appear for sites without a library film.
 
 ## Checks
 

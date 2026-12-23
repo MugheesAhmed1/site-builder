@@ -43,10 +43,11 @@ LORA_FILE = "Lightx2v/lightx2v_I2V_14B_480p_cfg_step_distill_rank128_bf16.safete
 # Wan 2.2 with the LoRA fused in, saved once by prepare() so a cold start only loads it.
 FUSED = f"{ROOT}/wan22-i2v-lightx2v"
 
-# Modal's Starter plan gives $30 of credit a month and an L40S costs about $2 an hour, so 12 GPU
-# hours (about $24) leaves room for the web API and the CPU. Each GPU start (loading and its final
-# idle wait) and each still or clip adds its time; new jobs are refused once the month's budget is used.
-BUDGET_SECONDS = 12 * 3600
+# Modal's Starter plan gives $30 of credit a month. An L40S hour is $1.99, and its container's CPU
+# and memory bring a busy hour to about $2.60 (measured while filming the library), so 9 GPU hours
+# (about $24) leaves room for the web API. Each GPU start (loading and its final idle wait) and each
+# still or clip adds its time; new jobs are refused once the month's budget is used.
+BUDGET_SECONDS = 9 * 3600
 # A second guard against a flood of requests: at most this many jobs a day.
 JOBS_PER_DAY = 400
 
@@ -252,7 +253,8 @@ class Still:
             spend(time.time() - t0)
 
 
-@app.cls(image=gpu_image, gpu=GPU, volumes={ROOT: volume}, memory=65_536, timeout=1800, scaledown_window=CLIP_IDLE, max_containers=1)
+# 32 GiB of RAM: the text encoder (11 GB in bf16) waits there between moves. Memory is billed too.
+@app.cls(image=gpu_image, gpu=GPU, volumes={ROOT: volume}, memory=32_768, timeout=1800, scaledown_window=CLIP_IDLE, max_containers=1)
 class Clip:
     @modal.enter()
     def load(self):

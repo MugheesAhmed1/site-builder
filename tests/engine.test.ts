@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { accentWords, briefFromLine, withDirection } from "@/engine/brief";
 import { DIRECTION_IDS } from "@/engine/directions";
 import { LAYOUTS, LAYOUT_IDS } from "@/engine/layouts";
 import { renderSite, rich } from "@/engine/render";
 import { filmSite } from "@/lib/film-site";
+
+// These tests cover sites with no library film (the 3D opening, the person's own media); the
+// filmed library has its own tests in film-library.test.ts.
+vi.mock("@/lib/film-library.json", () => ({ default: { films: {} } }));
 
 const LINES = ["A dentist clinic in Islamabad", "An AI startup that reads contracts", "A fire-cooked restaurant in Lahore", "Portfolio for a motion designer", "my bakery Crumb House in Lahore", "x"];
 

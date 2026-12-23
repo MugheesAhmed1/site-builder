@@ -1,10 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { analyzeSeo } from "seord";
 import { renderSite } from "@/engine/render";
 import { auditHtml, fixSite, readPage, seoPass } from "@/engine/seo";
 import { mentions, openingHours, robotsTxt, seoDescription, seoTitle, sitemapXml, structuredData, topicOf } from "@/engine/seo-head";
 import type { SiteSpec } from "@/engine/types";
 import { filmSite } from "@/lib/film-site";
+
+// These tests cover sites with no library film (the 3D opening, the person's own media); the
+// filmed library has its own tests in film-library.test.ts.
+vi.mock("@/lib/film-library.json", () => ({ default: { films: {} } }));
 
 // The SEO tool (engine/seo.ts, engine/seo-head.ts): every generated site leaves the pass with no
 // section needing a fix, only the details the person alone knows (their address and real contact
