@@ -12,3 +12,7 @@ public/lib/
 public/vendor/
 public/engine/
 public/prompts/
+
+# Python checks of the Modal app (gpu/)
+__pycache__/
+.pytest_cache/

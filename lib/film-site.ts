@@ -2,13 +2,15 @@ import type { Scene, SiteSpec, Theme } from "@/engine/types";
 import { pickLayout } from "@/engine/layouts";
 import { exploreOf } from "@/engine/explore";
 import { filmPlan, stillLook, type FilmPlan } from "./prompt-film-writer";
+import { libraryMedia } from "./film-library";
 
 // Our own builder (no AI service, no cost): the same plan that writes the build prompt
 // (lib/prompt-film-writer.ts) becomes an editable site. It opens on a layout picked for its subject
 // (engine/layouts.ts pickLayout: a panel, a portal, an arch, a horizon, widescreen...), three held
 // scenes with the prompt's headlines, sentences, numbers and price, set in the prompt's fonts and
-// colour tokens. The site fetches no media: each scene says what to film, and the person adds
-// their own clip, photo or 3D scene to it in the maker (made in Open Higgsfield AI, Claude or anywhere).
+// colour tokens. A subject in our film library opens on its AI film (lib/film-library.ts); every
+// scene also says what to film, and the person can make their own film ("Build with free AI") or
+// add their own clip, photo or 3D scene to it in the maker.
 // Every word, scene, photo, look and section stays editable in the maker, because the result is a
 // site spec, not a page of code: a change edits the design's parts and the design stays whole.
 
@@ -59,6 +61,10 @@ export function filmSite(idea: string, turn = 0): SiteSpec {
     nav: { links: p.navLinks, cta: p.ctaNav },
     hero: { ...s.hero, title: said[0], sub: sentence(s.hero.sub), stats: p.stats.map(([value, label]) => ({ value, label })) },
   };
+  // A subject with a film in our library opens on it (real AI footage, scrubbed by the scroll);
+  // the 3D subject stays for the explorer and comes back if the person removes the film.
+  const film = libraryMedia(p.film.id, site.shoot!);
+  if (film) site.media = { ...site.media, hero: film.hero, scenes: film.scenes };
   // The 3D explorer's words: the subject's three numbered parts, ready to edit in place.
   site.explore = exploreOf(site);
   // The layout suits the subject (and later the person's own media): sites differ in structure,

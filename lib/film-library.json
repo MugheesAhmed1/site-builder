@@ -1,0 +1,4 @@
+{
+  "note": "Made by scripts/film-library.mjs: the AI film each subject opens on. Files under public/films/<id>/.",
+  "films": {}
+}

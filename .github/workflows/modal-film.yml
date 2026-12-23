@@ -1,0 +1,43 @@
+# Puts our free AI film GPU (gpu/film_app.py) on Modal. Run it by hand from the Actions tab:
+# "Deploy the film GPU" -> Run workflow. Tick "prepare" the first time (or after a model change):
+# it downloads the models into Modal and fuses the video model, about 30 minutes, once.
+# Needs two repository secrets from Modal (Settings -> API Tokens): MODAL_TOKEN_ID, MODAL_TOKEN_SECRET.
+name: Deploy the film GPU
+
+on:
+  workflow_dispatch:
+    inputs:
+      prepare:
+        description: "Download and prepare the models first (the first time, about 30 minutes)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "modal==1.7.1" "fastapi==0.115.12" httpx pillow numpy "imageio==2.37.0" "imageio-ffmpeg==0.6.0" pytest
+      - name: Check the app (no GPU needed)
+        run: python -m pytest gpu -q
+      - name: Check the Modal key is set
+        run: |
+          if [ -z "$MODAL_TOKEN_ID" ] || [ -z "$MODAL_TOKEN_SECRET" ]; then
+            echo "::error::Add MODAL_TOKEN_ID and MODAL_TOKEN_SECRET in Settings -> Secrets and variables -> Actions (see docs/FREE-GPU.md)."
+            exit 1
+          fi
+      - name: Prepare the models (once)
+        if: ${{ inputs.prepare }}
+        run: modal run --detach gpu/film_app.py::prepare
+      - name: Deploy
+        run: modal deploy gpu/film_app.py

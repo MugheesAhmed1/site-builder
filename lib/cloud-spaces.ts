@@ -12,7 +12,7 @@ export const STILL_SPACE = "Tongyi-MAI/Z-Image-Turbo";
  * image-to-video Wan 2.2 when the first is down. */
 export const CLIP_SPACES = ["r3gm/wan2-2-fp8da-aoti-preview", "zerogpu-aoti/wan2-2-fp8da-aoti-faster"] as const;
 
-export const CREDITS = "Stills: Z-Image Turbo by Tongyi-MAI (Apache 2.0). Clips: Wan 2.2 by Wan-AI (Apache 2.0). Run free on Hugging Face ZeroGPU.";
+export const CREDITS = "Stills: Z-Image Turbo by Tongyi-MAI (Apache 2.0). Clips: Wan 2.2 by Wan-AI (Apache 2.0) with the Lightx2v step-distill LoRA. Run on our own free GPU (Modal) or free on Hugging Face ZeroGPU.";
 
 // The Wan Spaces' own default negative prompt (Wan's recommended one), plus words and logos.
 const NEGATIVE =

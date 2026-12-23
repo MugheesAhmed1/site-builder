@@ -43,9 +43,9 @@ const srcsOf = (m: SiteSpec["media"], model?: SiteSpec["model"]) => [
 ];
 
 /** Media a site saved before this version fetched for itself (stock clips, found photos) is
- * dropped: only the person's own files and the light backdrops stay. */
+ * dropped: only the person's own files, our film library's films and the light backdrops stay. */
 function ownMedia(m: SiteSpec["media"]): SiteSpec["media"] {
-  const own = (x: Media | null | undefined) => (x && (x.kind === "shader" || isLocal(x.src) || x.src.startsWith("data:")) ? x : undefined);
+  const own = (x: Media | null | undefined) => (x && (x.kind === "shader" || isLocal(x.src) || x.src.startsWith("data:") || x.src.startsWith("/films/")) ? x : undefined);
   return {
     hero: own(m.hero) ?? { kind: "shader", preset: m.hero.kind === "shader" ? m.hero.preset : "silk" },
     feature: own(m.feature),
@@ -880,10 +880,10 @@ export default function Maker() {
                   ))}
                 </div>
               )}
-              {spec.media.hero.kind !== "shader" && <p className="mk-note">Scene 1 has your own video or photo, so the opening shows that; the 3D explorer still shows the 3D subject.</p>}
+              {spec.media.hero.kind !== "shader" && <p className="mk-note">Scene 1 has a film or photo, so the opening shows that; the 3D explorer still shows the 3D subject. Remove it to open on the 3D subject.</p>}
             </div>
             <p className="mk-note">
-              Nothing is fetched for you: every shot is yours. Copy a scene&apos;s video prompt into Open Higgsfield AI (open source, on GitHub) or any image-to-video tool, or copy the 3D prompt into Claude chat, which gives you one HTML file. Then add what you made here.
+              Every shot can be your own. Copy a scene&apos;s video prompt into Open Higgsfield AI (open source, on GitHub) or any image-to-video tool, or copy the 3D prompt into Claude chat, which gives you one HTML file. Then add what you made here.
             </p>
             {scenesOf(spec).map((sc, i) => {
               const slot = `scene.${i}`;
