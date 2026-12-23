@@ -232,7 +232,7 @@ export const FILMS: Film[] = [
     ["the drop falls and bursts into a slow crown splash among the petals", "the splash rises and gathers into the bottle, the dropper cap lowering onto it"],
     ["Drop", "Bloom", "Bottle"]),
   f("sneaker", /\b(sneaker|sneakers|shoe|shoes|footwear|trainers|running|boots)\b/i, "a sneaker", ["electric red", "#D7263D"],
-    ["the parts of an unbranded sneaker floating apart in an exploded view: sole, an upper with blank smooth side panels, laces, centred", "the parts flying together in slow motion, the laces whipping through the air, the side panels plain and unmarked", "the finished unbranded sneaker with blank smooth side panels hovering at a three-quarter angle at two thirds of the width, a soft shadow below"],
+    ["the parts of an unbranded sneaker floating apart in an exploded view: sole, an upper with blank smooth side panels, laces, centred", "the parts flying together in slow motion, the laces whipping through the air, the side panels plain and unmarked", "the finished unbranded sneaker with blank smooth side panels and a plain smooth midsole with no lettering, hovering at a three-quarter angle at two thirds of the width, a soft shadow below"],
     ["the sole, upper and laces fly together and lock into one shoe", "the shoe turns a half revolution and lands softly, the laces settling"],
     ["Parts", "Build", "Shoe"]),
   f("fashion", /\b(fashion|clothing|clothes|apparel|knitwear|denim|boutique|tailor|tailoring|label|garment|garments|jewelry|jewellery|rings|watch|watches|dress|dresses|bridal|streetwear|hoodies|t-shirts|accessories|handbags|bags|leather|eyewear|sunglasses)\b/i, "a folded garment", ["warm stone", "#D9D2C7"],
