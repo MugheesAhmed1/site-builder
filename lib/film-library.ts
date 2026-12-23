@@ -25,7 +25,7 @@ export interface LibraryFilm {
   made: string;
 }
 
-const FILMS_MADE = (LIBRARY as { films: Record<string, LibraryFilm> }).films;
+const FILMS_MADE = (LIBRARY as unknown as { films: Record<string, LibraryFilm> }).films;
 
 /** What to film for each subject: its own shot list on its own backdrop, as a site with no
  * light or dark wish and no fruit named gets it (lib/prompt-film-writer.ts filmPlan). */

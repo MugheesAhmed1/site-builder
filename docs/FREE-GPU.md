@@ -26,23 +26,31 @@ Spaces itself.
 
 ## Cost guard
 
-`BUDGET_SECONDS` in `gpu/film_app.py` (12 GPU hours a month, about $24 at an L40S's ~$2 an hour)
+`BUDGET_SECONDS` in `gpu/film_app.py` (9 GPU hours a month, about $24: an L40S hour with its CPU and memory costs about $2.60)
 counts every second the GPUs work, model loading included, in a Modal Dict. Once the month's budget
 is used, new jobs are refused (the site falls back to the free Spaces) until the 1st. `JOBS_PER_DAY`
 (400) is a second guard against a flood. `GET /health` on the Modal address shows what is used.
 Each GPU class runs at most one container (`max_containers=1`) and shuts down after 90 to 120
 seconds without work, so nothing runs while nobody is making a film.
 
-Rough cost of one site's film (an estimate until the first real runs are measured): 3 stills of a
-few seconds each, 2 moves of 1.5 to 3 minutes each at 480p, plus a cold start of 1 to 3 minutes
-when the GPU has been idle. About 6 to 10 GPU minutes, $0.20 to $0.35, so the budget covers
-roughly 70 to 120 films a month.
+Measured on 2026-12-23: a still takes about 40 s from a cold GPU and 4 s warm; a 5 s move at
+480p takes about 2 minutes from cold, model loading included, and 90 s warm. One site's film
+(3 stills, 2 moves, cold starts and idle waits) is about 6 to 8 GPU minutes, $0.26 to $0.35, so
+the budget covers roughly 70 to 90 films a month. Filming 29 library subjects in one run (87
+stills, 58 moves, GPUs kept warm) took 100 minutes and about $4.50 of the credit.
+
+GPU memory: the two fp8 experts hold 26.6 GiB of the L40S's 44.4 GiB. The text encoder (11 GB in
+bf16) waits on the CPU and visits the GPU only to read the prompt, and PyTorch runs with
+`expandable_segments`; with the encoder kept on the GPU the first move ran out of memory.
 
 ## Setting it up (once)
 
 1. Sign up at [modal.com](https://modal.com) (a GitHub sign-in works). The Starter plan is free
-   and includes the monthly credit. If it asks for a card, set the spend limit to $0 on
-   **Settings -> Usage & Billing**: Modal then stops any work that would cost more than the credit.
+   and includes the monthly credit, but Modal starts no GPU (L40S, L4 or A10G) until the workspace
+   has a payment method. Add a card on **Settings -> Usage & Billing** and set the **spend limit to
+   $0** there: Modal then stops all work once the credit is used, so the card is never charged.
+   Volume storage keeps accruing past the limit, but the first 1 TiB a month is free and the
+   models take about 110 GB.
 2. In Modal, **Settings -> API Tokens -> New Token**. In GitHub, open this repository's
    **Settings -> Secrets and variables -> Actions** and add two repository secrets:
    `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`, with the two values Modal shows.
@@ -60,7 +68,8 @@ roughly 70 to 120 films a month.
 Never paste these keys into a chat, an issue or the code; they live only in GitHub's and Vercel's
 settings.
 
-Without GitHub Actions, the same from any computer with Python:
+Without GitHub Actions, the same from any computer with Python (a Modal proxy token needs the
+`main` environment allowed: `modal workspace proxy-tokens allow <wk-id> main`):
 
 ```
 pip install modal==1.7.1
@@ -80,7 +89,20 @@ site's routes, into `public/films/<id>/` and `lib/film-library.json`. A new site
 node scripts/film-library.mjs                    # every subject not made yet
 node scripts/film-library.mjs --only coffee,tea  # just these
 node scripts/film-library.mjs --size 720p        # sharper, about 3x the GPU time
+MODAL_FILM_URL=... MODAL_KEY=... MODAL_SECRET=... node scripts/film-library.mjs --direct
 ```
+
+`--direct` talks to the Modal app itself with a proxy token, before the site has its settings.
+Behind an HTTPS proxy, run Node with `NODE_USE_ENV_PROXY=1`.
+
+Look at every still before committing. With guidance off, Z-Image does not read "no logos" in
+the look, and the first run drew a real sportswear swoosh on the sneakers, a carmaker's crest on
+the car and a nameplate on the camera. Say what the surface is instead ("unbranded", "blank smooth
+side panels", "an original electric concept coupe with a seamless body") in the subject's shot
+list in `lib/prompt-films.ts`, then film that subject again with `--only`.
+
+Sites of a filmed subject open on a landscape clip, so the three layouts made for tall or square
+shots (arch, editorial, index) only appear for sites without a library film.
 
 ## Checks
 

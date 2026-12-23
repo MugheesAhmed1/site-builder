@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FORMS } from "@/engine/runtime/forms";
 import { SPOTS, colorways, exploreOf } from "@/engine/explore";
 import { renderSite } from "@/engine/render";
@@ -7,6 +7,10 @@ import { filmSite } from "@/lib/film-site";
 import { renamed } from "@/lib/rename";
 import { FILMS } from "@/lib/prompt-films";
 import type { SiteSpec } from "@/engine/types";
+
+// These tests cover sites with no library film (the 3D opening, the person's own media); the
+// filmed library has its own tests in film-library.test.ts.
+vi.mock("@/lib/film-library.json", () => ({ default: { films: {} } }));
 
 // The interactive 3D layer: every site's subject can be turned, opened up and explored in the 3D
 // explorer section, its numbered parts named in words that match the pins on the 3D subject.

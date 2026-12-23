@@ -43,7 +43,9 @@ describe("our own GPU on Modal", () => {
     expect(modalConf(ENV)).toEqual({ url: URL_OK, headers: { "Modal-Key": "wk-test", "Modal-Secret": "ws-test" } });
     expect(modalConf({ ...ENV, MODAL_FILM_URL: URL_OK + "/" })?.url).toBe(URL_OK);
     expect(modalConf({ ...ENV, MODAL_FILM_URL: "http://mughees--site-builder-film.modal.run" })).toBeNull();
+    expect(modalConf({ ...ENV, MODAL_FILM_URL: "https://mughees--site-builder-film.us-east.modal.run" })?.url).toBe("https://mughees--site-builder-film.us-east.modal.run");
     expect(modalConf({ ...ENV, MODAL_FILM_URL: "https://modal.run.example.com" })).toBeNull();
+    expect(modalConf({ ...ENV, MODAL_FILM_URL: "https://evil.com/.modal.run" })).toBeNull();
     expect(modalConf({ ...ENV, MODAL_FILM_URL: "https://x.modal.run/still" })).toBeNull();
     expect(modalConf({ ...ENV, MODAL_SECRET: "" })).toBeNull();
     expect(modalConf({})).toBeNull();

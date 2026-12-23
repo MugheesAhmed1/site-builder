@@ -1,5 +1,10 @@
+import { existsSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { LAYOUTS, LAYOUT_IDS } from "@/engine/layouts";
+import { renderSite } from "@/engine/render";
+import { seoPass } from "@/engine/seo";
 import { libraryJobs, libraryMedia, type LibraryFilm } from "@/lib/film-library";
+import LIBRARY from "@/lib/film-library.json";
 import { FILMS } from "@/lib/prompt-films";
 import { filmPlan, stillLook } from "@/lib/prompt-film-writer";
 import { filmSite } from "@/lib/film-site";
@@ -54,5 +59,44 @@ describe("film library", () => {
     if (s.media.hero.kind === "video") expect(s.media.hero.src).toMatch(/^\/films\/coffee\//);
     else expect(s.media.hero.kind).toBe("shader");
     expect(s.studio).toBe("coffee");
+  });
+
+  it("has every file it lists, small enough for a page", () => {
+    const films = (LIBRARY as unknown as { films: Record<string, LibraryFilm> }).films;
+    for (const [id, f] of Object.entries(films)) {
+      for (const src of [...f.files.stills, ...f.files.moves]) {
+        expect(src.startsWith(`/films/${id}/`), src).toBe(true);
+        expect(existsSync(`public${src}`), src).toBe(true);
+        expect(statSync(`public${src}`).size, src).toBeLessThan(3_000_000);
+      }
+    }
+  });
+
+  it("opens a filmed subject's site on its film and keeps the 3D explorer", () => {
+    const films = (LIBRARY as unknown as { films: Record<string, LibraryFilm> }).films;
+    if (!films.coffee) return;
+    const s = filmSite("A specialty coffee roaster in Karachi");
+    expect(s.media.hero).toMatchObject({ kind: "video", src: films.coffee.files.moves[0], poster: films.coffee.files.stills[0] });
+    const html = renderSite(s, { runtime: "/r.js" });
+    expect(html).toContain(`src="${films.coffee.files.moves[0]}"`);
+    expect(html).not.toContain("data-studio");
+    expect(html).toContain('id="explore"');
+    const { report } = seoPass(s);
+    expect(["pass", "fixed"]).toContain(report.sections.find((x) => x.id === "top")!.checks.find((c) => c.id === "topic")!.status);
+  });
+
+  it("spreads filmed sites over every layout that takes a landscape film", () => {
+    const ideas = [
+      "Ember Roasters, specialty coffee in Lahore", "Kinetic running shoes", "Salt and Cedar boutique hotel", "Voltra electric car dealership",
+      "Clearview Dental clinic", "Ironside boxing gym", "Morrow sourdough bakery", "Ledgerline finance software for startups",
+      "Petalwick candles", "Mara Lind wedding photographer", "Nightjar cocktail bar", "Haven therapy clinic", "Koji omakase sushi", "Citrine juice bar",
+      "Atlas pet grooming", "Bloom flower shop", "Signal AI agents for support", "Northbound architecture studio", "Halden residences real estate",
+      "Ridgeback construction", "Sable clothing label", "Orbit headphones", "Still Water yoga", "Tidepool crypto exchange", "Morrow pizza",
+      "Golden hive honey", "Verde tea house", "Lumen skincare", "Atelier pottery craft", "Brightpath tutoring school", "Echo recording studio music",
+    ];
+    const sites = ideas.flatMap((i) => [0, 1, 2].map((turn) => filmSite(i, turn))).filter((s) => s.media.hero.kind === "video");
+    if (sites.length < 30) return;
+    const used = new Set(sites.map((s) => s.layout));
+    for (const id of LAYOUT_IDS.filter((x) => LAYOUTS[x].shapes.includes("landscape"))) expect(used.has(id), id).toBe(true);
   });
 });

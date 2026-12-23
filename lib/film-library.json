@@ -1,4 +1,755 @@
 {
   "note": "Made by scripts/film-library.mjs: the AI film each subject opens on. Files under public/films/<id>/.",
-  "films": {}
+  "films": {
+    "ai": {
+      "stills": [
+        "a small sphere of liquid light floating in mid-air, centred, a faint glow on the floor",
+        "the sphere unfolding into thousands of fine light threads that weave into a lattice",
+        "the lattice folded into a calm glowing orb at two thirds of the width, a soft halo, the left 45% empty"
+      ],
+      "moves": [
+        "the sphere pulses and unravels into flowing threads of light",
+        "the threads weave into a lattice that folds into a calm, steady orb"
+      ],
+      "look": "studio product photograph, seamless pure black backdrop (#000000), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/ai/still-1.webp",
+          "/films/ai/still-2.webp",
+          "/films/ai/still-3.webp"
+        ],
+        "moves": [
+          "/films/ai/move-1.mp4",
+          "/films/ai/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "bakery": {
+      "stills": [
+        "a mound of flour with a cracked egg and a pat of butter, centred, flour dust hanging in the light",
+        "dough rising and folding in mid-air, flour bursting outward in a soft cloud",
+        "a golden crusty loaf torn open to show its crumb, steam rising, at two thirds of the width, the left 45% empty"
+      ],
+      "moves": [
+        "the flour, egg and butter swirl together into a ball of dough that stretches and folds",
+        "the dough rises, scores itself and bakes golden in one continuous turn, steam curling off it"
+      ],
+      "look": "studio product photograph, seamless warm flour cream backdrop (#E9DCC6), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/bakery/still-1.webp",
+          "/films/bakery/still-2.webp",
+          "/films/bakery/still-3.webp"
+        ],
+        "moves": [
+          "/films/bakery/move-1.mp4",
+          "/films/bakery/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "burger": {
+      "stills": [
+        "every layer of a burger floating apart in a vertical stack, centred, bun on top",
+        "the layers dropping together in slow motion, sauce and sesame seeds flying, a flash of flame underneath",
+        "the finished burger, glossy and stacked high, at two thirds of the width, a few fries beside it"
+      ],
+      "moves": [
+        "the patty sears in a burst of flame while the cheese melts over its edge",
+        "the layers fall into place one by one, the top bun lands and sesame seeds bounce"
+      ],
+      "look": "studio product photograph, seamless deep charcoal backdrop (#141110), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/burger/still-1.webp",
+          "/films/burger/still-2.webp",
+          "/films/burger/still-3.webp"
+        ],
+        "moves": [
+          "/films/burger/move-1.mp4",
+          "/films/burger/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "candle": {
+      "stills": [
+        "a block of wax and a curl of dried flowers floating in mid-air, centred",
+        "the wax melting into a slow glossy pour, petals sinking into it",
+        "a lit candle in a ceramic vessel at two thirds of the width, its flame steady, a little smoke curling"
+      ],
+      "moves": [
+        "the wax softens and pours in a slow ribbon while the petals drift into it",
+        "the pour fills a vessel, a wick rises through it and a flame lights"
+      ],
+      "look": "studio product photograph, seamless dusky taupe backdrop (#8C7B6B), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/candle/still-1.webp",
+          "/films/candle/still-2.webp",
+          "/films/candle/still-3.webp"
+        ],
+        "moves": [
+          "/films/candle/move-1.mp4",
+          "/films/candle/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "car": {
+      "stills": [
+        "a single alloy wheel spinning slowly in mid-air under a strip light, centred",
+        "the body panels of a sleek original electric concept coupe flying together around the chassis in slow motion, sparks of light along the seams",
+        "the finished car, a sleek original electric concept coupe with a seamless body and a thin light bar across its smooth nose, at a three-quarter front angle at two thirds of the width, light bars reflected along its body"
+      ],
+      "moves": [
+        "light sweeps across the wheel and the chassis assembles behind it",
+        "the panels lock into place and the headlights flick on"
+      ],
+      "look": "studio product photograph, seamless gunmetal studio backdrop (#16181C), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/car/still-1.webp",
+          "/films/car/still-2.webp",
+          "/films/car/still-3.webp"
+        ],
+        "moves": [
+          "/films/car/move-1.mp4",
+          "/films/car/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "cocktail": {
+      "stills": [
+        "a single sphere of clear ice and a citrus twist floating in mid-air, centred, a faint glow behind",
+        "liquor pouring in a glossy arc around the ice in slow motion, droplets frozen in the air",
+        "a crystal glass with the drink and the ice sphere, at two thirds of the width, a twist of peel on the rim"
+      ],
+      "moves": [
+        "the ice turns slowly while an amber pour wraps around it",
+        "the pour gathers into a glass that forms around the ice, the surface settling with a tiny ripple"
+      ],
+      "look": "studio product photograph, seamless midnight blue backdrop (#0E1424), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/cocktail/still-1.webp",
+          "/films/cocktail/still-2.webp",
+          "/films/cocktail/still-3.webp"
+        ],
+        "moves": [
+          "/films/cocktail/move-1.mp4",
+          "/films/cocktail/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "coffee": {
+      "stills": [
+        "a handful of glossy roasted coffee beans floating in mid-air, centred, a soft oval shadow low in the frame",
+        "the beans bursting into fine grounds and a frozen arc of dark coffee splashing upward, crema droplets suspended",
+        "a ceramic cup full of coffee with a perfect crema, standing at two thirds of the width, a few beans resting beside it, the left 45% empty"
+      ],
+      "moves": [
+        "the beans tremble, crack and burst into grounds while a ribbon of coffee pours out of the burst",
+        "the coffee arcs down and fills a cup that forms beneath it, the crema settling into a swirl"
+      ],
+      "look": "studio product photograph, seamless deep espresso brown backdrop (#2B1A12), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/coffee/still-1.webp",
+          "/films/coffee/still-2.webp",
+          "/films/coffee/still-3.webp"
+        ],
+        "moves": [
+          "/films/coffee/move-1.mp4",
+          "/films/coffee/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "construction": {
+      "stills": [
+        "a single steel bolt and a wrench floating in mid-air, centred, a hard work light",
+        "beams and bricks flying together in slow motion, dust bursting off them",
+        "a hard hat resting on a stack of timber at two thirds of the width, dust settling in a shaft of light"
+      ],
+      "moves": [
+        "the wrench turns the bolt and beams swing in around it",
+        "the beams and bricks lock together and a hard hat lands on top"
+      ],
+      "look": "studio product photograph, seamless safety orange backdrop (#E8651A), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/construction/still-1.webp",
+          "/films/construction/still-2.webp",
+          "/films/construction/still-3.webp"
+        ],
+        "moves": [
+          "/films/construction/move-1.mp4",
+          "/films/construction/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "craft": {
+      "stills": [
+        "a smooth glass sculpture, a looping knot, floating in mid-air, centred, light bending through it",
+        "the knot unwinding into ribbons of light that spiral outward, a few fine sparks suspended",
+        "the sculpture whole again on a low stone plinth at two thirds of the width, a soft reflection under it, the left 45% empty"
+      ],
+      "moves": [
+        "the knot turns and unwinds into ribbons of light that spiral out",
+        "the ribbons wind back into the knot, which settles onto a plinth that rises beneath it"
+      ],
+      "look": "studio product photograph, seamless soft graphite backdrop (#1C1D21), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/craft/still-1.webp",
+          "/films/craft/still-2.webp",
+          "/films/craft/still-3.webp"
+        ],
+        "moves": [
+          "/films/craft/move-1.mp4",
+          "/films/craft/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "dental": {
+      "stills": [
+        "a glossy white tooth model floating in mid-air, centred, a soft shadow below",
+        "a gentle wave of clear water sweeping around the tooth with tiny bubbles",
+        "a toothbrush and a glass of water standing beside the tooth at two thirds of the width, everything clean and bright"
+      ],
+      "moves": [
+        "a ribbon of clear water sweeps around the tooth and it brightens",
+        "the water settles into a glass, a toothbrush lands beside it and the tooth turns to face us"
+      ],
+      "look": "studio product photograph, seamless calm teal backdrop (#1BA39C), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/dental/still-1.webp",
+          "/films/dental/still-2.webp",
+          "/films/dental/still-3.webp"
+        ],
+        "moves": [
+          "/films/dental/move-1.mp4",
+          "/films/dental/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "dessert": {
+      "stills": [
+        "the raw ingredients of the dessert floating in mid-air: a cracked chocolate bar, berries and a swirl of cream, centred",
+        "melted chocolate and cream twisting together in a frozen splash, berries tumbling through it",
+        "the finished dessert on a small plate at two thirds of the width, a drip of sauce running down its side"
+      ],
+      "moves": [
+        "the chocolate melts and the cream spirals into it while the berries orbit",
+        "the swirl sets into the finished dessert that lands on a plate, one berry dropping on top"
+      ],
+      "look": "studio product photograph, seamless soft blush pink backdrop (#F2C6C2), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/dessert/still-1.webp",
+          "/films/dessert/still-2.webp",
+          "/films/dessert/still-3.webp"
+        ],
+        "moves": [
+          "/films/dessert/move-1.mp4",
+          "/films/dessert/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "education": {
+      "stills": [
+        "a closed hardback book floating in mid-air, centred, a pencil beside it",
+        "the book falling open and its pages fanning in a slow wave, small paper shapes lifting off them",
+        "the open book on a desk at two thirds of the width, a paper plane resting on it"
+      ],
+      "moves": [
+        "the cover swings open and the pages fan out in a wave",
+        "a page folds itself into a paper plane that glides down onto the book"
+      ],
+      "look": "studio product photograph, seamless chalkboard green backdrop (#24443A), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/education/still-1.webp",
+          "/films/education/still-2.webp",
+          "/films/education/still-3.webp"
+        ],
+        "moves": [
+          "/films/education/move-1.mp4",
+          "/films/education/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "fashion": {
+      "stills": [
+        "a spool of thread and a swatch of fabric floating in mid-air, centred",
+        "the fabric unfurling in a long slow wave, thread weaving through it",
+        "the finished piece hanging on an invisible line at two thirds of the width, moving gently"
+      ],
+      "moves": [
+        "the thread unspools and weaves the swatch into a flowing sheet of fabric",
+        "the sheet folds and shapes itself into the finished piece, which settles with a soft sway"
+      ],
+      "look": "studio product photograph, seamless warm stone backdrop (#D9D2C7), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/fashion/still-1.webp",
+          "/films/fashion/still-2.webp",
+          "/films/fashion/still-3.webp"
+        ],
+        "moves": [
+          "/films/fashion/move-1.mp4",
+          "/films/fashion/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "finance": {
+      "stills": [
+        "one gold coin standing on its edge in mid-air, centred, a hard rim light",
+        "the coin spinning and splitting into a cascade of thin gold plates",
+        "a brushed-metal card at a slight angle at two thirds of the width, the plates settling behind it as a soft gold glow"
+      ],
+      "moves": [
+        "the coin spins faster and splits into a cascade of plates",
+        "the plates press together into a single brushed-metal card that turns to face us"
+      ],
+      "look": "studio product photograph, seamless deep navy backdrop (#0E1B2C), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/finance/still-1.webp",
+          "/films/finance/still-2.webp",
+          "/films/finance/still-3.webp"
+        ],
+        "moves": [
+          "/films/finance/move-1.mp4",
+          "/films/finance/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "fitness": {
+      "stills": [
+        "a kettlebell hanging in mid-air, chalk dust drifting around it, centred, a hard rim light",
+        "a burst of chalk exploding outward as the kettlebell swings through the frame",
+        "the kettlebell resting on a rubber floor at two thirds of the width, chalk settling, sweat-like droplets on it"
+      ],
+      "moves": [
+        "chalk explodes as the weight swings in a heavy arc",
+        "the swing slows and the weight lands on the floor, the chalk cloud drifting down"
+      ],
+      "look": "studio product photograph, seamless deep graphite backdrop (#1A1B1E), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/fitness/still-1.webp",
+          "/films/fitness/still-2.webp",
+          "/films/fitness/still-3.webp"
+        ],
+        "moves": [
+          "/films/fitness/move-1.mp4",
+          "/films/fitness/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "flowers": {
+      "stills": [
+        "a single closed bud floating in mid-air, centred, a dew drop on it",
+        "the bud blooming in slow motion, petals unfurling and a few drifting away",
+        "a loose hand-tied bouquet at two thirds of the width, petals scattered at its base"
+      ],
+      "moves": [
+        "the bud opens petal by petal in a slow bloom",
+        "more stems gather around it into a bouquet tied with a ribbon"
+      ],
+      "look": "studio product photograph, seamless blush petal backdrop (#E9B7B4), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/flowers/still-1.webp",
+          "/films/flowers/still-2.webp",
+          "/films/flowers/still-3.webp"
+        ],
+        "moves": [
+          "/films/flowers/move-1.mp4",
+          "/films/flowers/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "health": {
+      "stills": [
+        "one fresh green leaf floating in mid-air, centred, a drop of water on it",
+        "the water drop falling and rippling outward in slow motion across a still surface",
+        "a calm still-life: a smooth stone, the leaf and a glass of water at two thirds of the width, soft daylight"
+      ],
+      "moves": [
+        "the drop slides off the leaf and falls into still water, rippling",
+        "the ripples calm and the still-life rises from the water, the leaf settling on the stone"
+      ],
+      "look": "studio product photograph, seamless soft sage backdrop (#B9C9B4), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/health/still-1.webp",
+          "/films/health/still-2.webp",
+          "/films/health/still-3.webp"
+        ],
+        "moves": [
+          "/films/health/move-1.mp4",
+          "/films/health/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "honey": {
+      "stills": [
+        "a honeycomb fragment floating in mid-air, centred, light glowing through its cells",
+        "a thick ribbon of honey folding over itself in slow motion, a dipper turning through it",
+        "a glass jar of honey with a wooden dipper resting on it, at two thirds of the width, a drip on its side"
+      ],
+      "moves": [
+        "the comb cracks and honey begins to pour from it in a slow ribbon",
+        "the ribbon folds down into a jar that forms around it, the dipper settling across the top"
+      ],
+      "look": "studio product photograph, seamless warm amber backdrop (#C98A2B), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/honey/still-1.webp",
+          "/films/honey/still-2.webp",
+          "/films/honey/still-3.webp"
+        ],
+        "moves": [
+          "/films/honey/move-1.mp4",
+          "/films/honey/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "hotel": {
+      "stills": [
+        "a room key on a leather tag floating in mid-air, centred, sunlight across it",
+        "linen sheets billowing in a slow wave as if caught by a sea breeze",
+        "a crisp made bed with a folded towel and the key on it at two thirds of the width, sunlight and a sliver of sea through a window"
+      ],
+      "moves": [
+        "the key turns and a breeze lifts white linen into a slow billowing wave",
+        "the linen settles onto the bed, folding itself, and the key lands on top"
+      ],
+      "look": "studio product photograph, seamless sun-bleached sand backdrop (#E7DCC8), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/hotel/still-1.webp",
+          "/films/hotel/still-2.webp",
+          "/films/hotel/still-3.webp"
+        ],
+        "moves": [
+          "/films/hotel/move-1.mp4",
+          "/films/hotel/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "juice": {
+      "stills": [
+        "one whole ripe fruit floating in mid-air, centred, a soft oval floor shadow low in the frame",
+        "the fruit split into two halves flying apart with a frozen splash of juice, droplets and small fragments, the top third empty",
+        "a clear glass bottle of juice with a white cap at two thirds of the width, a ring of juice around its base, one fruit half on each side, the left 45% empty"
+      ],
+      "moves": [
+        "the fruit trembles, a crack runs round its middle, and it splits while juice bursts out between the halves",
+        "the splash gathers and spins up into a column that becomes the bottle, a cap drops onto it and the halves drift to rest beside it"
+      ],
+      "look": "studio product photograph, seamless saturated turquoise backdrop (#0B8F8A), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/juice/still-1.webp",
+          "/films/juice/still-2.webp",
+          "/films/juice/still-3.webp"
+        ],
+        "moves": [
+          "/films/juice/move-1.mp4",
+          "/films/juice/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "music": {
+      "stills": [
+        "a vinyl record standing on its edge in mid-air, centred, its grooves catching a rim light",
+        "the record spinning and sound waves rippling out of it as rings of light",
+        "a turntable with the record playing at two thirds of the width, the tonearm down"
+      ],
+      "moves": [
+        "the record spins and rings of light ripple outward from its grooves",
+        "the record drops onto a turntable that forms beneath it and the needle lowers"
+      ],
+      "look": "studio product photograph, seamless deep plum backdrop (#2A1530), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/music/still-1.webp",
+          "/films/music/still-2.webp",
+          "/films/music/still-3.webp"
+        ],
+        "moves": [
+          "/films/music/move-1.mp4",
+          "/films/music/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "pets": {
+      "stills": [
+        "a tennis ball floating in mid-air, centred, a soft floor shadow",
+        "the ball bouncing in slow motion while a happy dog leaps into frame to catch it",
+        "the dog sitting proudly with the ball at its paws at two thirds of the width, tail mid-wag"
+      ],
+      "moves": [
+        "the ball drops and bounces high while a dog leaps up after it",
+        "the dog lands with the ball and sits, looking straight at us"
+      ],
+      "look": "studio product photograph, seamless sunny yellow backdrop (#F4C542), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/pets/still-1.webp",
+          "/films/pets/still-2.webp",
+          "/films/pets/still-3.webp"
+        ],
+        "moves": [
+          "/films/pets/move-1.mp4",
+          "/films/pets/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "photo": {
+      "stills": [
+        "an unbranded vintage film camera with a blank smooth top plate floating in mid-air, centred, a soft rim light",
+        "the shutter firing in slow motion with prints flying out like cards",
+        "the prints laid out in a loose fan at two thirds of the width, the same silver vintage film camera with a blank smooth top plate resting beside them"
+      ],
+      "moves": [
+        "the shutter clicks open and photographs fly out like a deck of cards",
+        "the prints drift down and fan out on a surface beside the camera"
+      ],
+      "look": "studio product photograph, seamless darkroom red backdrop (#3A0F10), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/photo/still-1.webp",
+          "/films/photo/still-2.webp",
+          "/films/photo/still-3.webp"
+        ],
+        "moves": [
+          "/films/photo/move-1.mp4",
+          "/films/photo/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "pizza": {
+      "stills": [
+        "a ball of dough with tomatoes, basil and mozzarella floating around it, centred",
+        "the dough spinning flat in mid-air with sauce spiralling onto it and cheese falling like snow",
+        "a blistered wood-fired pizza with one slice pulling away in a long cheese stretch, at two thirds of the width"
+      ],
+      "moves": [
+        "the dough spins open into a round base while the toppings orbit and drop onto it",
+        "flames lick up from below, the crust blisters, and one slice lifts away with a long cheese pull"
+      ],
+      "look": "studio product photograph, seamless charred terracotta backdrop (#7A2E1C), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/pizza/still-1.webp",
+          "/films/pizza/still-2.webp",
+          "/films/pizza/still-3.webp"
+        ],
+        "moves": [
+          "/films/pizza/move-1.mp4",
+          "/films/pizza/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "property": {
+      "stills": [
+        "a single block of white architectural foam floating in mid-air, centred, hard sunlight raking across it",
+        "the block splitting into floors that slide out and stack in slow motion",
+        "the finished scale model of the building with tiny trees beside it at two thirds of the width, golden-hour shadows"
+      ],
+      "moves": [
+        "the block slices into floors that slide apart and stack upward",
+        "windows and terraces press out of the stack and the light turns golden"
+      ],
+      "look": "studio product photograph, seamless warm concrete backdrop (#B9B2A6), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/property/still-1.webp",
+          "/films/property/still-2.webp",
+          "/films/property/still-3.webp"
+        ],
+        "moves": [
+          "/films/property/move-1.mp4",
+          "/films/property/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "skincare": {
+      "stills": [
+        "a single drop of serum suspended in mid-air with a botanical sprig beside it, centred",
+        "the drop bursting into a crown splash with petals and tiny bubbles suspended",
+        "a frosted glass bottle with a dropper, at two thirds of the width, a petal resting at its base"
+      ],
+      "moves": [
+        "the drop falls and bursts into a slow crown splash among the petals",
+        "the splash rises and gathers into the bottle, the dropper cap lowering onto it"
+      ],
+      "look": "studio product photograph, seamless pale porcelain backdrop (#EFE7E1), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/skincare/still-1.webp",
+          "/films/skincare/still-2.webp",
+          "/films/skincare/still-3.webp"
+        ],
+        "moves": [
+          "/films/skincare/move-1.mp4",
+          "/films/skincare/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "sneaker": {
+      "stills": [
+        "the parts of an unbranded sneaker floating apart in an exploded view: sole, an upper with blank smooth side panels, laces, centred",
+        "the parts flying together in slow motion, the laces whipping through the air, the side panels plain and unmarked",
+        "the finished unbranded sneaker with blank smooth side panels hovering at a three-quarter angle at two thirds of the width, a soft shadow below"
+      ],
+      "moves": [
+        "the sole, upper and laces fly together and lock into one shoe",
+        "the shoe turns a half revolution and lands softly, the laces settling"
+      ],
+      "look": "studio product photograph, seamless electric red backdrop (#D7263D), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/sneaker/still-1.webp",
+          "/films/sneaker/still-2.webp",
+          "/films/sneaker/still-3.webp"
+        ],
+        "moves": [
+          "/films/sneaker/move-1.mp4",
+          "/films/sneaker/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "sushi": {
+      "stills": [
+        "a single slab of glistening fish and a mound of rice floating apart, centred",
+        "a blade passing through the fish in slow motion, thin slices fanning out, grains of rice suspended",
+        "a row of three nigiri on a dark stone slab, at two thirds of the width, a drop of soy beside them"
+      ],
+      "moves": [
+        "the knife glides through the fish and slices fan out in the air",
+        "the slices drape onto shaped rice and settle onto the slab in a row"
+      ],
+      "look": "studio product photograph, seamless ink black backdrop (#0C0C0E), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/sushi/still-1.webp",
+          "/films/sushi/still-2.webp",
+          "/films/sushi/still-3.webp"
+        ],
+        "moves": [
+          "/films/sushi/move-1.mp4",
+          "/films/sushi/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "tea": {
+      "stills": [
+        "a few dried tea leaves floating in mid-air, centred, steam drifting past",
+        "the leaves unfurling as hot water wraps around them in a slow spiral",
+        "a ceramic bowl of tea with a whisk beside it, at two thirds of the width, steam rising"
+      ],
+      "moves": [
+        "hot water spirals in and the leaves unfurl and turn",
+        "the swirl settles into a bowl, a whisk passes through and foam forms"
+      ],
+      "look": "studio product photograph, seamless matcha green backdrop (#5E7A3A), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/tea/still-1.webp",
+          "/films/tea/still-2.webp",
+          "/films/tea/still-3.webp"
+        ],
+        "moves": [
+          "/films/tea/move-1.mp4",
+          "/films/tea/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    },
+    "tech": {
+      "stills": [
+        "one glowing glass tile floating in mid-air, centred, its edges catching a violet rim light",
+        "the tile multiplying into a cascade of glass panels that fan out and rotate",
+        "a sleek laptop showing a clean dashboard at two thirds of the width, the glass panels settling behind it as a soft glow"
+      ],
+      "moves": [
+        "the tile splits into panels that fan out and turn in a slow cascade",
+        "the panels fly into the laptop screen and become the interface"
+      ],
+      "look": "studio product photograph, seamless deep indigo backdrop (#14122B), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
+      "files": {
+        "stills": [
+          "/films/tech/still-1.webp",
+          "/films/tech/still-2.webp",
+          "/films/tech/still-3.webp"
+        ],
+        "moves": [
+          "/films/tech/move-1.mp4",
+          "/films/tech/move-2.mp4"
+        ]
+      },
+      "aspect": 1.7333333333333334,
+      "made": "2026-12-23"
+    }
+  }
 }

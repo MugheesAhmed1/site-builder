@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LAYOUTS, LAYOUT_IDS, fitsFor, pickLayout, shapeOf } from "@/engine/layouts";
 import { renderSite } from "@/engine/render";
 import { filmSite } from "@/lib/film-site";
@@ -6,6 +6,10 @@ import { FILMS } from "@/lib/prompt-films";
 import type { Media, SiteSpec } from "@/engine/types";
 import { SECTION_NAMES } from "@/engine/layouts";
 import { art, ART_KINDS } from "@/engine/art";
+
+// These tests cover sites with no library film (the 3D opening, the person's own media); the
+// filmed library has its own tests in film-library.test.ts.
+vi.mock("@/lib/film-library.json", () => ({ default: { films: {} } }));
 
 // Sites differ in structure: the layout is picked by the subject and by the shape of the person's
 // own media, so the frame fits what fills it.

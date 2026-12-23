@@ -43,14 +43,19 @@ LORA_FILE = "Lightx2v/lightx2v_I2V_14B_480p_cfg_step_distill_rank128_bf16.safete
 # Wan 2.2 with the LoRA fused in, saved once by prepare() so a cold start only loads it.
 FUSED = f"{ROOT}/wan22-i2v-lightx2v"
 
-# Modal's Starter plan gives $30 of credit a month and an L40S costs about $2 an hour, so 12 GPU
-# hours (about $24) leaves room for cold starts and the web API. Each still or clip adds its GPU
-# time; new jobs are refused once the month's budget is used.
-BUDGET_SECONDS = 12 * 3600
+# Modal's Starter plan gives $30 of credit a month. An L40S hour is $1.99, and its container's CPU
+# and memory bring a busy hour to about $2.60 (measured while filming the library), so 9 GPU hours
+# (about $24) leaves room for the web API. Each GPU start (loading and its final idle wait) and each
+# still or clip adds its time; new jobs are refused once the month's budget is used.
+BUDGET_SECONDS = 9 * 3600
 # A second guard against a flood of requests: at most this many jobs a day.
 JOBS_PER_DAY = 400
 
 GPU = "L40S"
+# Seconds a GPU stays up with nothing to do before it shuts down. Billed too, so each start adds it
+# to the month's count once (every container ends with one such wait).
+STILL_IDLE = 90
+CLIP_IDLE = 120
 STILL_SIZES = {(1280, 720), (720, 1280), (1024, 1024)}
 CLIP_SIZES = {"480p": (832, 480), "720p": (1280, 720)}
 CLIP_FRAMES = 81  # Wan wants 4k + 1 frames: 81 at 16 fps is the 5 s the site's reel expects.
@@ -60,7 +65,8 @@ MAX_IMAGE_BYTES = 3_000_000
 # Vercel passes a file on only up to 4.5 MB.
 MAX_CLIP_BYTES = 4_000_000
 
-# Wan's own recommended negative prompt, plus words and logos.
+# Wan's own recommended negative prompt, plus words and logos. Unused while guidance is 1 (the
+# step-distilled model needs none); kept for a run with guidance above 1.
 NEGATIVE = (
     "色调艳丽, 过曝, 静态, 细节模糊不清, 字幕, 风格, 作品, 画作, 画面, 静止, 整体发灰, 最差质量, 低质量, "
     "JPEG压缩残留, 丑陋的, 残缺的, 多余的手指, 画得不好的手部, 画得不好的脸部, 畸形的, 毁容的, 形态畸形的肢体, "
@@ -86,7 +92,8 @@ gpu_image = (
         "imageio==2.37.0",
         "imageio-ffmpeg==0.6.0",
     )
-    .env({"HF_HOME": f"{ROOT}/hf", "TOKENIZERS_PARALLELISM": "false"})
+    # expandable_segments: the video model fills most of the L40S, so memory must not fragment.
+    .env({"HF_HOME": f"{ROOT}/hf", "TOKENIZERS_PARALLELISM": "false", "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"})
 )
 api_image = modal.Image.debian_slim(python_version="3.11").uv_pip_install("fastapi[standard]==0.115.12")
 
@@ -213,7 +220,7 @@ def prepare() -> str:
 # ----- the GPU workers -----
 
 
-@app.cls(image=gpu_image, gpu=GPU, volumes={ROOT: volume}, timeout=900, scaledown_window=90, max_containers=1)
+@app.cls(image=gpu_image, gpu=GPU, volumes={ROOT: volume}, timeout=900, scaledown_window=STILL_IDLE, max_containers=1)
 class Still:
     @modal.enter()
     def load(self):
@@ -222,7 +229,7 @@ class Still:
 
         t0 = time.time()
         self.pipe = ZImagePipeline.from_pretrained(STILL_REPO, revision=STILL_REV, torch_dtype=torch.bfloat16).to("cuda")
-        spend(time.time() - t0)
+        spend(time.time() - t0 + STILL_IDLE)
 
     @modal.method()
     def make(self, prompt: str, seed: int, width: int = 1280, height: int = 720) -> bytes:
@@ -246,32 +253,39 @@ class Still:
             spend(time.time() - t0)
 
 
-@app.cls(image=gpu_image, gpu=GPU, volumes={ROOT: volume}, memory=65_536, timeout=1800, scaledown_window=120, max_containers=1)
+# 32 GiB of RAM: the text encoder (11 GB in bf16) waits there between moves. Memory is billed too.
+@app.cls(image=gpu_image, gpu=GPU, volumes={ROOT: volume}, memory=32_768, timeout=1800, scaledown_window=CLIP_IDLE, max_containers=1)
 class Clip:
     @modal.enter()
     def load(self):
         import torch
         from diffusers import WanImageToVideoPipeline, WanTransformer3DModel
-        from torchao.quantization import Float8DynamicActivationFloat8WeightConfig, Int8WeightOnlyConfig, quantize_
+        from torchao.quantization import Float8DynamicActivationFloat8WeightConfig, quantize_
+
+        class Pipe(WanImageToVideoPipeline):
+            # The text encoder waits on the CPU between moves (see make), so the pipeline must not
+            # take the device from it.
+            @property
+            def _execution_device(self):
+                return torch.device("cuda")
 
         t0 = time.time()
         if not os.path.exists(os.path.join(FUSED, "READY")):
             raise RuntimeError("The video model is not prepared yet: run `modal run gpu/film_app.py::prepare` once.")
         # One expert at a time onto the GPU and straight to fp8, so the bf16 pair (56 GB) never
-        # has to fit in the L40S's 48 GB at once.
+        # has to fit in the L40S's 48 GB at once. Both fp8 experts take about 29 GB.
         experts = []
         for sub in ("transformer", "transformer_2"):
             t = WanTransformer3DModel.from_pretrained(FUSED, subfolder=sub, torch_dtype=torch.bfloat16, device_map="cuda")
             quantize_(t, Float8DynamicActivationFloat8WeightConfig())
             torch.cuda.empty_cache()
             experts.append(t)
-        pipe = WanImageToVideoPipeline.from_pretrained(FUSED, transformer=experts[0], transformer_2=experts[1], torch_dtype=torch.bfloat16)
-        pipe.text_encoder.to("cuda")
-        quantize_(pipe.text_encoder, Int8WeightOnlyConfig())
+            print(f"{sub} in fp8: {torch.cuda.memory_allocated() / 2**30:.1f} GiB on the GPU", flush=True)
+        pipe = Pipe.from_pretrained(FUSED, transformer=experts[0], transformer_2=experts[1], torch_dtype=torch.bfloat16)
         pipe.vae.to("cuda")
         torch.cuda.empty_cache()
         self.pipe = pipe
-        spend(time.time() - t0)
+        spend(time.time() - t0 + CLIP_IDLE)
 
     @modal.method()
     def make(self, first: bytes, last: bytes | None, prompt: str, seed: int, size: str = "480p") -> bytes:
@@ -280,11 +294,20 @@ class Clip:
         t0 = time.time()
         try:
             width, height = CLIP_SIZES.get(size, CLIP_SIZES["480p"])
+            # The text encoder (11 GB) visits the GPU only to read the prompt, which leaves the room
+            # the experts need to film. With guidance at 1 there is no negative prompt to read.
+            te = self.pipe.text_encoder
+            te.to("cuda")
+            try:
+                with torch.no_grad():
+                    embeds, _ = self.pipe.encode_prompt(prompt=prompt, do_classifier_free_guidance=False, max_sequence_length=512, device=torch.device("cuda"))
+            finally:
+                te.to("cpu")
+                torch.cuda.empty_cache()
             frames = self.pipe(
                 image=fit(first, width, height),
                 last_image=fit(last, width, height) if last else None,
-                prompt=prompt,
-                negative_prompt=NEGATIVE,
+                prompt_embeds=embeds,
                 width=width,
                 height=height,
                 num_frames=CLIP_FRAMES,
