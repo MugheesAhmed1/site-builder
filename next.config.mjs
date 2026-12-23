@@ -20,6 +20,8 @@ const nextConfig = {
       { source: "/(.*)", headers },
       // The runtime loads inside the sandboxed preview frame (no same origin).
       { source: "/engine/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
+      // The scroll film decodes its library clips from their bytes, inside that same frame.
+      { source: "/films/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
     ];
   },
 };
