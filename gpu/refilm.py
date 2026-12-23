@@ -16,6 +16,7 @@ move-1/2.mp4 and report.json. About $0.70 of credit a subject.
 
     modal run gpu/refilm.py --out /mnt/project-files/motion-gap/refilm
     modal run gpu/refilm.py --only hotel --reuse "coffee:key-2,key-3,move-1"
+    modal run gpu/refilm.py --only fitness --redo "fitness:still-3.png,move-2.mp4"
 
 --reuse takes a subject's files from an earlier bake-off run (bakeoff/<subject>/ in the volume:
 key-N.png, and wan-N.mp4 as move-N.mp4) when its shot list has not changed; they are checked like
@@ -242,6 +243,20 @@ def film_subject(sid: str, shots: dict, still1: bytes, seed: int, reuse: list[st
 
 
 @app.function(image=image, volumes={ROOT: volume}, cpu=1.0, memory=1024, timeout=600)
+def drop(sid: str, names: list[str]) -> None:
+    """Forgets files of a subject so the next run makes them again."""
+    d = os.path.join(RESULTS, sid)
+    report_path = os.path.join(d, "report.json")
+    report = json.load(open(report_path)) if os.path.exists(report_path) else {}
+    for name in names:
+        if os.path.exists(os.path.join(d, name)):
+            os.remove(os.path.join(d, name))
+        report.pop(name, None)
+    json.dump(report, open(report_path, "w"), indent=1)
+    volume.commit()
+
+
+@app.function(image=image, volumes={ROOT: volume}, cpu=1.0, memory=1024, timeout=600)
 def chunk(rel: str, offset: int) -> bytes:
     """A piece of a result file (1 MiB), small enough to come back inline."""
     volume.reload()
@@ -251,12 +266,20 @@ def chunk(rel: str, offset: int) -> bytes:
 
 
 @app.local_entrypoint()
-def main(out: str = "refilm", only: str = "", reuse: str = "", seed: int = 7):
+def main(out: str = "refilm", only: str = "", reuse: str = "", redo: str = "", seed: int = 7):
     shots = json.load(open("gpu/refilm-shots.json"))
-    keep: dict[str, list[str]] = {}
-    for part in [p for p in reuse.split(";") if p]:
-        sid, names = part.split(":")
-        keep[sid] = [n for n in names.split(",") if n]
+
+    def per_subject(arg: str) -> dict[str, list[str]]:
+        found: dict[str, list[str]] = {}
+        for part in [p for p in arg.split(";") if p]:
+            sid, names = part.split(":")
+            found[sid] = [n for n in names.split(",") if n]
+        return found
+
+    keep = per_subject(reuse)
+    # Files made earlier to be made again (a changed shot), e.g. "fitness:still-3.png,move-2.mp4".
+    for sid, names in per_subject(redo).items():
+        drop.remote(sid, names)
     for sid in [s for s in only.split(",") if s] or list(shots):
         still1 = open(f"public/films/{sid}/still-1.webp", "rb").read()
         report = film_subject.remote(sid, shots[sid], still1, seed, keep.get(sid, []))

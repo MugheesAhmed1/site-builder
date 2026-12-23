@@ -248,7 +248,7 @@ export const FILMS: Film[] = [
     ["a ribbon of clear water sweeps around the tooth and it brightens", "the water settles into a glass, a toothbrush lands beside it and the tooth turns to face us"],
     ["Check", "Clean", "Smile"]),
   f("fitness", /\b(gym|gyms|fitness|boxing|crossfit|yoga|pilates|training|trainer|personal trainer|athlete|athletes|sports|sport|martial|martial arts|marathon|golf|tennis|football|soccer|basketball|cricket|swimming|climbing|cycling|bootcamp|workout|workouts|kettlebell)\b/i, "a kettlebell", ["deep graphite", "#1A1B1E"],
-    ["a kettlebell hanging in mid-air, chalk dust drifting around it, centred, a hard rim light", "a burst of chalk exploding outward as the kettlebell swings through the frame", "the kettlebell resting on a rubber floor at two thirds of the width, chalk settling, sweat-like droplets on it"],
+    ["a kettlebell hanging in mid-air, chalk dust drifting around it, centred, a hard rim light", "a burst of chalk exploding outward as the kettlebell swings through the frame", "the kettlebell resting on the ground at two thirds of the width, its black finish clean, a little chalk settling around its base on the same seamless graphite backdrop, the left 45% empty"],
     ["chalk explodes as the weight swings in a heavy arc", "the swing slows and the weight lands on the floor, the chalk cloud drifting down"],
     ["Ready", "Lift", "Rest"]),
   f("health", /\b(clinic|clinics|doctor|doctors|health|healthcare|mental health|hospital|medical|therapy|therapist|physio|physiotherapy|chiropractor|osteopath|psychologist|counselling|counseling|nutritionist|dietitian|massage|acupuncture|wellness|care|home care|nursing|pharmacy)\b/i, "a leaf", ["soft sage", "#B9C9B4"],
