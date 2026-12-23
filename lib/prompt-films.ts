@@ -233,7 +233,7 @@ export const FILMS: Film[] = [
     ["Drop", "Bloom", "Bottle"]),
   f("sneaker", /\b(sneaker|sneakers|shoe|shoes|footwear|trainers|running|boots)\b/i, "a sneaker", ["electric red", "#D7263D"],
     ["the parts of an unbranded sneaker floating apart in an exploded view: sole, an upper with blank smooth side panels, laces, centred", "the parts flying together in slow motion, the laces whipping through the air, the side panels plain and unmarked", "the finished pair of unbranded sneakers side by side, blank smooth side panels, plain smooth heels and plain smooth midsoles with no lettering, hovering at a three-quarter angle at two thirds of the width, a soft shadow below"],
-    ["the soles, uppers and laces fly together and lock into a pair of shoes", "the pair turns a half revolution together and lands softly side by side, the laces settling"],
+    ["the soles, uppers and laces fly together and lock into a pair of shoes", "the pair glides down and eases round a little into place side by side, toes leading and heels kept turned away from the camera, the laces settling, the air clear"],
     ["Parts", "Build", "Shoe"]),
   f("fashion", /\b(fashion|clothing|clothes|apparel|knitwear|denim|boutique|tailor|tailoring|label|garment|garments|jewelry|jewellery|rings|watch|watches|dress|dresses|bridal|streetwear|hoodies|t-shirts|accessories|handbags|bags|leather|eyewear|sunglasses)\b/i, "a folded garment", ["warm stone", "#D9D2C7"],
     ["a spool of thread and a swatch of fabric floating in mid-air, centred", "the fabric unfurling in a long slow wave, thread weaving through it", "the finished piece hanging on an invisible line at two thirds of the width, moving gently"],
