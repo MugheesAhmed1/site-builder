@@ -290,7 +290,11 @@ function boot() {
       }))
     : [];
   // The scroll film runs itself from the opening's progress (runtime/reel.ts).
-  const film = hero && pinned && hero.classList.contains("hero-film") ? reel(hero, { reduced, phone, editing: () => html.classList.contains("editing") }) : null;
+  // Its clips are decoded by the frame maker (clips.js), which sits beside this script.
+  const film =
+    hero && pinned && hero.classList.contains("hero-film")
+      ? reel(hero, { reduced, phone, editing: () => html.classList.contains("editing"), clips: self ? self.replace(/runtime\.js(\?.*)?$/, "clips.js") : "" })
+      : null;
   let hpNow = 0;
   // An opening with a 3D studio film loads it; its scenes' backdrops rest once it is up.
   const studio = hero?.querySelector("[data-studio]") ?? document.querySelector("[data-explore]");
@@ -530,7 +534,9 @@ function boot() {
       dirty = false;
     }
     for (const f of reels) f.frame(y, vh, dt);
-    film?.frame(hpNow, dt);
+    // The scroll film smooths the scroll itself, from where the scroll is headed: on top of the
+    // smooth-scrolled page it would lag twice.
+    film?.frame(lenis && pinned ? clamp(lenis.targetScroll / Math.max(1, heroH - vh)) : hpNow, dt);
 
     const k = damp(3, dt);
     eased[0] += (mouse[0] - eased[0]) * k;

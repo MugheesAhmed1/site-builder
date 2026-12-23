@@ -38,7 +38,7 @@ export const LAYOUT_CSS = String.raw`
 .lv-cue i{width:1px;height:42px;background:linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,0));transform-origin:top;animation:lv-cue 2.2s var(--ease) infinite}
 @keyframes lv-cue{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
 /* Scroll film: three held scenes over full-screen shots that cross-fade with the scroll; the page's own ink over a wash of its own colour */
-.hero-film{--ph:600svh;color:var(--ink)}
+.hero-film{--ph:520svh;color:var(--ink)}
 /* Run by the runtime (runtime/reel.ts): the clips drawn frame by frame on a canvas, words revealed with lift and blur */
 .fm-reel{position:absolute;inset:0;z-index:1;width:100%;height:100%;visibility:hidden;pointer-events:none}
 .reel .fm-s1,.reel .fm-s2{opacity:0}
@@ -59,6 +59,8 @@ export const LAYOUT_CSS = String.raw`
 .fm-s0{transform:scale(calc(1.03 + var(--hp,0)*.3))}
 .fm-s1{opacity:clamp(0,calc((var(--hp,0) - .27)*12),1);transform:scale(calc(1.16 - var(--hp,0)*.16))}
 .fm-s2{opacity:clamp(0,calc((var(--hp,0) - .6)*12),1);transform:scale(calc(.94 + var(--hp,0)*.1))}
+/* Once the clips scrub (runtime/reel.ts) the film is one unbroken shot: every shot shares one slow push, so a clip's last frame and the next clip's first meet at the same size */
+.hero-film.scrub .fm-shot{transform:scale(calc(1.01 + var(--hp,0)*.05))}
 .fm-wash{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--bg) 90%,transparent),color-mix(in srgb,var(--bg) 62%,transparent) 40%,transparent 70%),linear-gradient(to top,color-mix(in srgb,var(--bg) 72%,transparent),transparent 30%),linear-gradient(to bottom,color-mix(in srgb,var(--bg) 60%,transparent),transparent 24%)}
 .fm-wash::after{content:"";position:absolute;inset:0;background:radial-gradient(62% 58% at 50% 30%,color-mix(in srgb,var(--bg) 80%,transparent),transparent 78%),linear-gradient(to top,color-mix(in srgb,var(--bg) 70%,transparent),transparent 40%);opacity:clamp(0,min(calc((var(--hp,0) - .28)*12),calc((.7 - var(--hp,0))*12)),1)}
 .hero-film[data-own] .fm-title{text-shadow:0 2px 30px color-mix(in srgb,var(--bg) 70%,transparent)}
@@ -88,7 +90,7 @@ export const LAYOUT_CSS = String.raw`
 .fm-line i{display:block;height:100%;background:var(--ink);transform:scaleX(var(--hp,0));transform-origin:left}
 .fm-cue{color:color-mix(in srgb,var(--ink) 70%,transparent)}
 .fm-cue i{background:linear-gradient(var(--ink),transparent)}
-@media (max-width:820px){.hero-film{--ph:480svh}.fm-wash{background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 90%,transparent),color-mix(in srgb,var(--bg) 72%,transparent) 42%,color-mix(in srgb,var(--bg) 25%,transparent) 62%,color-mix(in srgb,var(--bg) 85%,transparent))}.fm-beats{padding-top:clamp(96px,13svh,130px);padding-bottom:84px}.fm-b0,.fm-b2{max-width:none;text-align:center;justify-self:center}.fm-b2{align-self:start}.ch-beat .fm-title,.ch-beat.fm-b1 .fm-title,.ch-beat.fm-b2 .fm-title{font-size:clamp(40px,12vw,64px);margin-inline:auto}.fm-sub{margin-inline:auto}.ch-beat .fm-actions{justify-content:center}.fm-actions .btn{flex:1 1 100%;justify-content:center}.ch-stats.fm-stats{flex-direction:row;gap:18px}.fm-stats b{font-size:clamp(34px,10vw,48px)}.fm-stats span{font-size:11px}.fm-count{display:flex}.fm-count span{display:none}.fm-cue{display:none}}
+@media (max-width:820px){.hero-film{--ph:440svh}.fm-wash{background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 90%,transparent),color-mix(in srgb,var(--bg) 72%,transparent) 42%,color-mix(in srgb,var(--bg) 25%,transparent) 62%,color-mix(in srgb,var(--bg) 85%,transparent))}.fm-beats{padding-top:clamp(96px,13svh,130px);padding-bottom:84px}.fm-b0,.fm-b2{max-width:none;text-align:center;justify-self:center}.fm-b2{align-self:start}.ch-beat .fm-title,.ch-beat.fm-b1 .fm-title,.ch-beat.fm-b2 .fm-title{font-size:clamp(40px,12vw,64px);margin-inline:auto}.fm-sub{margin-inline:auto}.ch-beat .fm-actions{justify-content:center}.fm-actions .btn{flex:1 1 100%;justify-content:center}.ch-stats.fm-stats{flex-direction:row;gap:18px}.fm-stats b{font-size:clamp(34px,10vw,48px)}.fm-stats span{font-size:11px}.fm-count{display:flex}.fm-count span{display:none}.fm-cue{display:none}}
 @media (prefers-reduced-motion:reduce){.fm-shot{transform:none}}
 
 
@@ -124,7 +126,7 @@ export const LAYOUT_CSS = String.raw`
 .fm-box{position:absolute;inset:0;visibility:hidden;pointer-events:none}
 .hero-film[data-frames*=F] .fm-box{top:var(--ft);right:var(--fr);bottom:var(--fb);left:var(--fl)}
 .hero-film[data-frames*=F] .fm-shots{--c:calc(1 - var(--open,0));clip-path:inset(calc(var(--ft)*var(--c)) calc(var(--fr)*var(--c)) calc(var(--fb)*var(--c)) calc(var(--fl)*var(--c)) round calc(var(--frt,var(--frad))*var(--c)) calc(var(--frt,var(--frad))*var(--c)) calc(var(--frb,var(--frad))*var(--c)) calc(var(--frb,var(--frad))*var(--c)))}
-.hero-film[data-frames*=F] .fm-shot>img,.hero-film[data-frames*=F] .fm-shot>video,.hero-film[data-frames*=F] .fm-reel{inset:auto;left:var(--bx,0px);top:var(--by,0px);width:var(--bw,100%);height:var(--bh,100%);scale:calc(1 + (var(--fs,1) - 1)*var(--open,0));translate:calc(var(--fdx,0px)*var(--open,0)) calc(var(--fdy,0px)*var(--open,0))}
+.hero-film[data-frames*=F] .fm-shot>img,.hero-film[data-frames*=F] .fm-shot>video,.hero-film[data-frames*=F] .fm-reel{inset:auto;left:var(--bx,0px);top:var(--by,0px);width:var(--bw,100%);height:var(--bh,100%);scale:var(--ms,calc(1 + (var(--fs,1) - 1)*var(--open,0)));translate:calc(var(--fdx,0px)*var(--open,0)) calc(var(--fdy,0px)*var(--open,0))}
 /* The shots' slow push-in scales about the frame's centre, so a framed shot stays centred in it. */
 .hero-film[data-frames*=F] .fm-shot{transform-origin:calc(var(--bx,0px) + var(--bw,100%)/2 + var(--fdx,0px)*var(--open,0)) calc(var(--by,0px) + var(--bh,100%)/2 + var(--fdy,0px)*var(--open,0))}
 .hero-film[data-frames*=F] .pin-hero{background:color-mix(in srgb,var(--bg) 91%,var(--ink))}
@@ -145,7 +147,9 @@ export const LAYOUT_CSS = String.raw`
 
 /* Horizon: the film rises under a curved edge below the headline, then fills the screen */
 [data-layout=horizon] .hero-film{--ft:max(50svh,330px);--fr:0px;--fb:0px;--fl:0px;--hh:calc(100svh - var(--ft))}
-[data-layout=horizon] .hero-film[data-frames] .fm-shots{clip-path:ellipse(calc(84vw*(1 - var(--open,0)) + 220vw*var(--open,0)) calc(var(--hh)*1.24*(1 - var(--open,0)) + 320svh*var(--open,0)) at 50% calc(100svh + var(--hh)*.24))}
+/* The ellipse's size comes from the runtime (reel.ts shapeAt), which scales the footage with it */
+[data-layout=horizon] .hero-film{--shape:ellipse}
+[data-layout=horizon] .hero-film[data-frames] .fm-shots{clip-path:ellipse(var(--srx,84vw) var(--sry,calc(var(--hh)*1.24)) at 50% var(--sy,calc(100svh + var(--hh)*.24)))}
 .hz-arc{position:absolute;z-index:1;left:50%;top:var(--ft);width:168vw;height:calc(var(--hh)*2.48);translate:-50% 0;border-radius:50%;border-top:1px solid color-mix(in srgb,var(--ink) 30%,transparent);box-shadow:0 -24px 70px -30px color-mix(in srgb,var(--accent) 55%,transparent);opacity:calc(1 - var(--open,0)*4);pointer-events:none}
 [data-layout=horizon] .fm-b0{align-self:start;width:100%;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);column-gap:clamp(24px,5vw,90px);align-items:end}
 [data-layout=horizon] .fm-b0>*{grid-column:1}
@@ -191,7 +195,9 @@ export const LAYOUT_CSS = String.raw`
 /* Portal: the film in a round window between the words, opening to the whole screen */
 [data-layout=portal] .hero-film{--R:min(21vw,26svh);--cy:56svh}
 [data-layout=portal] .hero-film .fm-box{top:calc(var(--cy) - var(--R));left:calc(50% - var(--R));width:calc(var(--R)*2);height:calc(var(--R)*2);right:auto;bottom:auto}
-[data-layout=portal] .hero-film[data-frames] .fm-shots{clip-path:circle(calc(var(--R)*(1 - var(--open,0)) + 120vmax*var(--open,0)) at 50% calc(var(--cy)*(1 - var(--open,0)) + 50svh*var(--open,0)))}
+/* The circle's size and place come from the runtime (reel.ts shapeAt), which scales the footage with it */
+[data-layout=portal] .hero-film{--shape:circle}
+[data-layout=portal] .hero-film[data-frames] .fm-shots{clip-path:circle(var(--sr,var(--R)) at var(--sx,50%) var(--sy,var(--cy)))}
 .pt-edge{position:absolute;z-index:1;left:50%;top:var(--cy);width:calc(var(--R)*2);height:calc(var(--R)*2);translate:-50% -50%;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent),0 40px 90px -40px color-mix(in srgb,var(--bg) 40%,#000);opacity:calc(1 - var(--open,0)*3);pointer-events:none}
 .pt-ring{position:absolute;z-index:2;left:50%;top:var(--cy);width:calc(var(--R)*2 + 74px);height:calc(var(--R)*2 + 74px);translate:-50% -50%;rotate:calc(var(--hp,0)*300deg);opacity:calc(1 - var(--open,0)*3);pointer-events:none;overflow:visible}
 .pt-ring text{font:500 7.4px/1 var(--f-mono),monospace;letter-spacing:.2em;text-transform:uppercase;fill:var(--ink);opacity:.7}

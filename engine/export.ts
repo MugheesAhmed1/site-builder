@@ -98,6 +98,8 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   const html = renderSite(out, { runtime: "./runtime.js", mapSrc: (s) => files.get(s) ?? s });
   // The 3D runtime, for a 3D opening or a 3D explorer section.
   if (/data-studio=|data-explore=/.test(html)) zip.file("studio.js", await (await fetch("/engine/studio.js")).text());
+  // The scroll film's frame maker, for an opening that plays clips.
+  if (/<video[\s>]/.test(html)) zip.file("clips.js", await (await fetch("/engine/clips.js")).text());
   zip.file("index.html", html);
   // For search engines: everything may be crawled; the sitemap once the site's address is set (SEO panel).
   zip.file("robots.txt", robotsTxt(spec));
@@ -105,7 +107,7 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
   if (sitemap) zip.file("sitemap.xml", sitemap);
   zip.file(
     "README.txt",
-    `${spec.brand.name}\n\nThis folder is your whole website. To put it online for free, drag the folder onto https://app.netlify.com/drop, or upload it to any web host.\nTo change a word, open index.html in a text editor. The motion lives in runtime.js and the 3D in studio.js; your videos, photos, 3D scenes and 3D model are in their own folders.\n`,
+    `${spec.brand.name}\n\nThis folder is your whole website. To put it online for free, drag the folder onto https://app.netlify.com/drop, or upload it to any web host.\nTo change a word, open index.html in a text editor. The motion lives in runtime.js (clips.js plays the opening's film) and the 3D in studio.js; your videos, photos, 3D scenes and 3D model are in their own folders.\n`,
   );
   zip.file("site.json", JSON.stringify(out, (k, v) => ((k === "src" || k === "poster") && typeof v === "string" ? (files.get(v) ?? v) : v), 2));
   return { blob: await zip.generateAsync({ type: "blob", compression: "DEFLATE" }), name: slug(spec.brand.name) + ".zip" };

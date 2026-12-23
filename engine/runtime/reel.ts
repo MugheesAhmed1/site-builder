@@ -1,25 +1,44 @@
-// The scroll film, as the best hand-built scroll sites do it (the Saffron Kitchen build): the page
-// is a pure function of scroll position. Scroll progress through the pinned opening is smoothed
-// into pd; everything in the film (which frame of a clip is on screen, which words show, the
-// counter, the progress line) is worked out from pd alone, so scrolling back up reverses it exactly.
+// The scroll film, as the best hand-built scroll sites do it (the Saffron Kitchen build and the
+// reference prompts): the page is a pure function of scroll position. Scroll progress through the
+// pinned opening is smoothed once (a 0.1 s time constant) and mapped onto the film's own time, pd;
+// everything in the film (which frame of a clip is on screen, which words show, the counter, the
+// progress line) is worked out from pd alone, so scrolling back up reverses it exactly.
 //
-// Clips are never played: their frames are captured once into ImageBitmaps (by seeking a muted
-// <video>, which works for any file the browser plays: the person's MP4 or WebM, or the clips
-// ComfyUI made) and drawn on a canvas by index. Until frames are in, the shots (still, clip poster
-// or backdrop) cross-fade over the same windows; with reduced motion they switch at thirds.
+// Clips are never played: they are decoded once into frames (runtime/clips.ts: WebCodecs in a
+// worker, repeats left out) and drawn on a canvas by index, the two frames either side of the
+// playhead blended, so a slow scroll glides. Where that cannot run, frames are captured by seeking
+// the <video>. While a clip has no frames yet, the shots (still, clip poster or backdrop) cross-fade
+// over its window; once it has, the film is one unbroken shot: the next scene's shot only comes in
+// with a short dissolve where its clip begins (or where the clip ends, for a still).
 //
-//   pd  0 .. .10   scene 1 holds
-//       .10 .. .45 clip 1 (scene 1's video), frame = easeInOutCubic(seg) * (n - 1)
-//       .45 .. .55 scene 2 holds
-//       .55 .. .90 clip 2 (scene 2's video)
-//       .90 .. 1   scene 3 holds
+//   film time pd   0 .. .10  scene 1 holds        scroll  0 .. .07
+//                .10 .. .45  clip 1                       .07 .. .38
+//                .45 .. .55  scene 2 holds                .38 .. .52
+//                .55 .. .90  clip 2                       .52 .. .84
+//                .90 .. 1    scene 3 holds                .84 .. 1
+//
+// The holds take more of the scroll than of film time, so each scene rests long enough to read.
 
+import { canDecode, decodeClip, type ClipFrames } from "./clips";
 import { openAt } from "./frames";
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
+const smooth = (t: number) => t * t * (3 - 2 * t);
+/** How a clip's frames are paced over its window: nearly even, eased a little at both ends, so
+ * no stretch of the clip rushes past. */
+const pace = (t: number) => 0.45 * t + 0.55 * smooth(t);
+
+/** Scroll progress to film time: the stops above, straight lines between. */
+const S = [0, 0.07, 0.38, 0.52, 0.84, 1];
+const P = [0, 0.1, 0.45, 0.55, 0.9, 1];
+export const filmAt = (s: number) => {
+  s = clamp(s);
+  for (let i = 1; i < S.length; i++) if (s <= S[i]) return P[i - 1] + ((s - S[i - 1]) / (S[i] - S[i - 1])) * (P[i] - P[i - 1]);
+  return 1;
+};
 
 /** Words in, per scene: [in from, in by, out from, out by]. Scene 1 starts shown. */
 const WORDS: [number, number, number, number][] = [
@@ -43,11 +62,12 @@ interface Clip {
   /** The stretch of the film it runs over. */
   a: number;
   b: number;
-  drawn: number;
-  frames: (ImageBitmap | undefined)[];
-  n: number;
-  w: number;
-  h: number;
+  /** What is on the canvas now: frame and blend. */
+  drawn: string;
+  /** Its frames, once they start to arrive. */
+  fr: ClipFrames | null;
+  /** True while a frame of it is on screen this frame. */
+  live: boolean;
 }
 
 export interface Reel {
@@ -58,7 +78,7 @@ export interface Reel {
   resize(): void;
 }
 
-export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean; editing: () => boolean }): Reel {
+export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean; editing: () => boolean; clips?: string }): Reel {
   const { reduced: calm, phone } = opts;
   hero.classList.add("reel");
   // By scene: a scene whose shot repeats the one before has none of its own.
@@ -81,6 +101,11 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
   const names = rail.map((li) => li.querySelector("span")?.textContent?.toLowerCase() ?? "");
   let fs = 1;
   let lastOpen = -1;
+  // A frame shaped as a circle or an ellipse (the layout's CSS names it in --shape) grows faster
+  // than a box, so its shape and the media's scale are worked out together here: the footage
+  // always covers the part of the shape that is on screen.
+  const shape = framed ? getComputedStyle(hero).getPropertyValue("--shape").trim() : "";
+  const geo = { W: 0, H: 0, bx: 0, by: 0, bw: 1, bh: 1 };
 
   // Clips: scene 1's runs from .10 to .45 (to .90 when scene 2 has no shot of its own), scene 2's
   // from .55 to .90. Scene 3 is the last hold: a clip there just plays.
@@ -96,13 +121,16 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     if (!ctx) return;
     video.after(canvas);
     const [a, b] = i ? [0.55, 0.9] : [0.1, shots[1] ? 0.45 : 0.9];
-    clips.push({ video, canvas, ctx, a, b, drawn: -1, frames: [], n: 0, w: 0, h: 0 });
+    clips.push({ video, canvas, ctx, a, b, drawn: "", fr: null, live: false });
   });
   const scrub = clips.length > 0;
   // With reduced motion a clip does not play: each scene shows a still from its own part of it.
   const still = calm ? shots[0]?.querySelector<HTMLVideoElement>("video") ?? null : null;
   let stillAt = -1;
+  /** Smoothed scroll progress, the film time it maps to, and which way the scroll last went. */
+  let sp = 0;
   let pd = 0;
+  let dir = 1;
   let last = -1;
   let fresh = false;
   let wasEdit = false;
@@ -120,6 +148,8 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     const bx = box.offsetLeft;
     const by = box.offsetTop;
     fs = Math.max(W / bw, H / bh) * 1.01;
+    Object.assign(geo, { W, H, bx, by, bw, bh });
+    lastOpen = -1;
     const set = (n: string, v: string) => hero.style.setProperty(n, v);
     set("--bx", bx + "px");
     set("--by", by + "px");
@@ -131,6 +161,38 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
   };
   measure();
 
+  /** The shaped frame at an opening (0 framed .. 1 open): the shape's size and place, and the
+   * smallest scale of the media (from the box it fits) that covers the shape's part on screen. */
+  const shapeAt = (o: number) => {
+    const { W, H, bx, by, bw, bh } = geo;
+    const lerp = (a: number, b: number) => a + (b - a) * o;
+    // The media's middle moves from the box's to the screen's as the frame opens.
+    const mx = lerp(bx + bw / 2, W / 2);
+    const my = lerp(by + bh / 2, H / 2);
+    let x0 = 0, x1 = W, y0 = 0, y1 = H;
+    const vars: Record<string, number> = {};
+    if (shape === "circle") {
+      // A circle round the box, growing until it covers the screen's corners.
+      const r = lerp(Math.min(bw, bh) / 2, Math.hypot(W, H) / 2 * 1.02);
+      x0 = Math.max(0, mx - r); x1 = Math.min(W, mx + r);
+      y0 = Math.max(0, my - r); y1 = Math.min(H, my + r);
+      Object.assign(vars, { "--sr": r, "--sx": mx, "--sy": my });
+    } else if (shape === "ellipse") {
+      // A horizon: an ellipse whose top is the box's top and whose middle sits below the screen,
+      // rising and widening until it covers the screen's top corners.
+      const cy = H + bh * 0.24;
+      const rx = lerp(W * 0.84, W * 2.2);
+      const ry = lerp(bh * 1.24, cy * 1.25);
+      const hx = rx * Math.sqrt(Math.max(0, 1 - ((cy - H) / ry) ** 2));
+      x0 = Math.max(0, W / 2 - hx); x1 = Math.min(W, W / 2 + hx);
+      y0 = Math.max(0, cy - ry);
+      Object.assign(vars, { "--srx": rx, "--sry": ry, "--sy": cy });
+    }
+    const ms = Math.max(1 + (fs - 1) * o, (mx - x0) / (bw / 2), (x1 - mx) / (bw / 2), (my - y0) / (bh / 2), (y1 - my) / (bh / 2)) * 1.004;
+    for (const [k, v] of Object.entries(vars)) hero.style.setProperty(k, v.toFixed(1) + "px");
+    hero.style.setProperty("--ms", ms.toFixed(4));
+  };
+
   /** Each clip's canvas matches the box it is shown in, with room to stay sharp as the frame opens. */
   const size = () => {
     const k = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
@@ -141,29 +203,40 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
       const m = Math.min(1, 2560 / (w * k * up), 2560 / (h * k * up));
       c.canvas.width = Math.round(w * k * up * m) || 1;
       c.canvas.height = Math.round(h * k * up * m) || 1;
-      c.drawn = -1;
+      c.drawn = "";
     }
   };
 
-  /** Captures a clip's frames by seeking: enough for a smooth scrub (about 24 a second, 60 to
-   * 150 in all), held at most 1440 wide (960 on phones) to keep memory sane. */
+  /** Where frames cannot be decoded: captures them by seeking the muted <video>, about 24 a
+   * second (60 to 150 in all), held at most 1440 wide (960 on phones), every eighth one first so a
+   * fast scroll always has something near to draw. */
   const capture = async (c: Clip) => {
     const v = c.video;
-    v.pause();
-    v.removeAttribute("autoplay");
-    v.loop = false;
-    v.muted = true;
     if (v.readyState < 1) await new Promise((r) => v.addEventListener("loadedmetadata", r, { once: true }));
     if (!isFinite(v.duration) || v.duration <= 0) return;
     const max = phone ? 960 : 1440;
     const k = Math.min(1, max / (v.videoWidth || max));
-    c.w = Math.round((v.videoWidth || 1280) * k);
-    c.h = Math.round((v.videoHeight || 720) * k);
-    c.n = Math.round(clamp(v.duration * 24, 60, 150));
-    // Every eighth frame first, so a fast scroll always has something near to draw.
-    const order = [...Array(c.n).keys()].sort((a, b) => (a % 8 ? 1 : 0) - (b % 8 ? 1 : 0) || a - b);
+    const maps: (ImageBitmap | undefined)[] = [];
+    const fr: ClipFrames = {
+      n: Math.round(clamp(v.duration * 24, 60, 150)),
+      w: Math.round((v.videoWidth || 1280) * k),
+      h: Math.round((v.videoHeight || 720) * k),
+      done: false,
+      get: (i) => maps[i],
+      nearest(i) {
+        if (maps[i]) return i;
+        for (let d = 1; d < fr.n; d++) {
+          if (maps[i - d]) return i - d;
+          if (maps[i + d]) return i + d;
+        }
+        return -1;
+      },
+      want() {},
+    };
+    c.fr = fr;
+    const order = [...Array(fr.n).keys()].sort((a, b) => (a % 8 ? 1 : 0) - (b % 8 ? 1 : 0) || a - b);
     for (const i of order) {
-      const t = (i / Math.max(1, c.n - 1)) * Math.max(0, v.duration - 0.04);
+      const t = (i / Math.max(1, fr.n - 1)) * Math.max(0, v.duration - 0.04);
       await new Promise<void>((r) => {
         const done = () => r();
         v.addEventListener("seeked", done, { once: true });
@@ -171,16 +244,38 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
         v.currentTime = t;
       });
       try {
-        c.frames[i] = await createImageBitmap(v, { resizeWidth: c.w, resizeHeight: c.h, resizeQuality: "high" });
+        maps[i] = await createImageBitmap(v, { resizeWidth: fr.w, resizeHeight: fr.h, resizeQuality: "high" });
       } catch {
         return;
       }
       fresh = true;
     }
+    fr.done = true;
+  };
+  /** A clip's frames: decoded once where the browser can, else captured by seeking. */
+  const load = async (c: Clip) => {
+    const v = c.video;
+    v.pause();
+    v.removeAttribute("autoplay");
+    v.loop = false;
+    v.muted = true;
+    const src = v.currentSrc || v.src;
+    if (src && opts.clips && canDecode()) {
+      const fr = await decodeClip(src, phone ? 1080 : 1600, opts.clips, phone ? 24 : 40, () => (fresh = true));
+      if (fr) {
+        c.fr = fr;
+        fresh = true;
+        // How its frames were made, for checks.
+        v.dataset.frames = "decoded";
+        return;
+      }
+    }
+    v.dataset.frames = "seek";
+    await capture(c);
   };
   // One clip at a time, in order: scene 1's first.
   let chain = Promise.resolve();
-  const queue = (c: Clip) => (chain = chain.then(() => capture(c)).catch(() => {}));
+  const queue = (c: Clip) => (chain = chain.then(() => load(c)).catch(() => {}));
   if (scrub) {
     size();
     for (const c of clips) {
@@ -191,34 +286,42 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
         new MutationObserver((_, mo) => {
           if (!v.getAttribute("src")) return;
           mo.disconnect();
-          c.frames = [];
+          c.fr = null;
           queue(c);
         }).observe(v, { attributes: true, attributeFilter: ["src"] });
     }
   }
 
-  const nearest = (c: Clip, i: number) => {
-    if (c.frames[i]) return i;
-    for (let d = 1; d < c.n; d++) {
-      if (c.frames[i - d]) return i - d;
-      if (c.frames[i + d]) return i + d;
-    }
-    return -1;
-  };
-
-  /** Draws the frame pd asks for; false while the clip has none to show yet. */
+  /** Draws the frame pd asks for, blended with the next one; false while the clip has none yet. */
   const drawClip = (c: Clip) => {
-    if (!c.n) return false;
-    const i = nearest(c, Math.round(easeInOutCubic(seg(pd, c.a, c.b)) * (c.n - 1)));
-    if (i < 0) return false;
-    if (i !== c.drawn) {
+    const fr = c.fr;
+    if (!fr || !fr.n) return false;
+    const x = pace(seg(pd, c.a, c.b)) * (fr.n - 1);
+    const i = Math.min(fr.n - 1, Math.floor(x));
+    fr.want(i, dir);
+    const j = fr.nearest(i);
+    if (j < 0) return false;
+    const a = fr.get(j)!;
+    // The next frame over it, as much as the playhead has moved on: a slow scroll glides.
+    const t = j === i ? x - i : 0;
+    const b = t > 0.02 ? fr.get(i + 1) : undefined;
+    const key = b ? `${j}+${t.toFixed(2)}` : `${j}`;
+    if (key !== c.drawn) {
       const { canvas, ctx } = c;
-      const s = Math.max(canvas.width / c.w, canvas.height / c.h);
-      const w = c.w * s;
-      const h = c.h * s;
+      const s = Math.max(canvas.width / a.width, canvas.height / a.height);
+      const w = a.width * s;
+      const h = a.height * s;
+      const x0 = (canvas.width - w) / 2;
+      const y0 = (canvas.height - h) / 2;
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(c.frames[i]!, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
-      c.drawn = i;
+      ctx.globalAlpha = 1;
+      ctx.drawImage(a, x0, y0, w, h);
+      if (b) {
+        ctx.globalAlpha = t;
+        ctx.drawImage(b, x0, y0, w, h);
+        ctx.globalAlpha = 1;
+      }
+      c.drawn = key;
     }
     return true;
   };
@@ -270,15 +373,29 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
       const open = openAt(pd, frames, calm);
       if (Math.abs(open - lastOpen) > 1e-4) {
         hero.style.setProperty("--open", open.toFixed(4));
+        if (shape) shapeAt(open);
         lastOpen = open;
       }
     }
-    for (const c of clips) c.canvas.style.visibility = drawClip(c) ? "visible" : "hidden";
-    // The shots cross-fade over the clips' windows; a clip with no frames yet just plays.
-    const a = calm ? +(pd >= 0.33) : seg(pd, 0.1, 0.45);
-    const b = calm ? +(pd >= 0.66) : seg(pd, 0.55, 0.9);
-    if (shots[1]) shots[1].style.opacity = a.toFixed(3);
-    if (shots[2]) shots[2].style.opacity = b.toFixed(3);
+    for (const c of clips) {
+      c.live = drawClip(c);
+      c.canvas.style.visibility = c.live ? "visible" : "hidden";
+    }
+    // Once the clip before a shot scrubs, the film is one unbroken shot: the next shot comes in
+    // with a short dissolve where its own clip begins (its first frames meet the clip before's
+    // last one), or, for a still, where the clip before ends. Until then the shots cross-fade over
+    // the clip's whole window, and a clip with no frames yet just plays.
+    const clipOf = (i: number) => clips.find((c) => c.video.closest(".fm-shot") === shots[i]);
+    const fadeIn = (i: number, from: Clip | undefined, win: [number, number]) => {
+      const own = clipOf(i);
+      if (calm) return +(pd >= (i === 1 ? 0.33 : 0.66));
+      if (from?.live) return own?.live ? smooth(seg(pd, own.a, own.a + 0.035)) : smooth(seg(pd, from.b - 0.025, from.b + 0.015));
+      return seg(pd, win[0], win[1]);
+    };
+    const first = clipOf(0);
+    if (shots[1]) shots[1].style.opacity = fadeIn(1, first, [0.1, 0.45]).toFixed(3);
+    if (shots[2]) shots[2].style.opacity = fadeIn(2, shots[1] ? clipOf(1) : first, [0.55, 0.9]).toFixed(3);
+    hero.classList.toggle("scrub", !!first?.live);
     const T = calm ? CALM_WORDS : WORDS;
     const edit = opts.editing();
     const scene = sceneAt();
@@ -320,20 +437,24 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
 
   return {
     frame(hp, dt) {
-      // Smoothed with a time constant, so it feels the same at any frame rate.
-      const k = calm ? 1 : 1 - Math.exp(-8 * Math.min(dt, 0.1));
-      const next = Math.abs(hp - pd) < 0.0004 ? hp : pd + (hp - pd) * k;
+      // The scroll's aim (not the smooth-scrolled page, so there is one smoothing, not two),
+      // smoothed once with a 0.1 s time constant, so it feels the same at any frame rate.
+      const k = calm ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) / 0.1);
+      const next = Math.abs(hp - sp) < 0.0004 ? hp : sp + (hp - sp) * k;
       const edit = opts.editing();
-      const moving = next !== pd || next !== last || edit !== wasEdit;
-      pd = next;
+      const moving = next !== sp || next !== last || edit !== wasEdit;
+      if (next !== sp) dir = next > sp ? 1 : -1;
+      sp = next;
+      pd = calm ? sp : filmAt(sp);
       wasEdit = edit;
-      // A newly captured frame may be the one this place asks for.
+      // A newly decoded frame may be the one this place asks for.
       if (moving || fresh) apply();
-      last = pd;
+      last = sp;
       return moving;
     },
     snap(hp) {
-      pd = last = hp;
+      sp = last = hp;
+      pd = calm ? sp : filmAt(sp);
       apply();
     },
     resize() {

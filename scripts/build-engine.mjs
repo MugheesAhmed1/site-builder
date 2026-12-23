@@ -24,4 +24,16 @@ await build({
   legalComments: "none",
   logLevel: "warning",
 });
+// The scroll film's frame maker (WebCodecs + mp4box), started as a worker by the runtime only for
+// an opening with clips.
+await build({
+  entryPoints: ["engine/runtime/clip-worker.ts"],
+  outfile: "public/engine/clips.js",
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: ["es2020"],
+  legalComments: "none",
+  logLevel: "warning",
+});
 console.log("engine runtime built");
