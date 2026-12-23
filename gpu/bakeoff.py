@@ -11,8 +11,8 @@ For each subject (default coffee, sneaker, hotel), starting from its library sti
 - Moves, B: LTX-2.3 distilled (Lightricks, LTX-2 open licence, free under $10M revenue) first-to-last
   frame, 1280 x 704, 121 frames at 24 fps, 8 steps.
 
-Everything comes back to the machine that runs it, in <out>/<subject>/: key-1..3.png and
-wan-1/2.mp4, ltx-1/2.mp4. About $3 of credit for three subjects.
+Everything is kept in the volume (bakeoff/<subject>/) and copied to the machine that runs it, in
+<out>/<subject>/: key-1..3.png and wan-1/2.mp4, ltx-1/2.mp4. About $3 of credit for three subjects.
 
     modal run gpu/bakeoff.py::prepare                     # once: downloads the models (CPU only)
     modal run gpu/bakeoff.py --out /mnt/project-files/motion-gap/bakeoff
@@ -42,7 +42,7 @@ image = (
         "diffusers==0.43.0",
         "transformers==5.27.1",
         "accelerate==1.13.0",
-        "huggingface-hub>=1.32,<2",
+        "huggingface-hub>=2.4,<3",
         "safetensors>=0.8.0",
         "sentencepiece",
         "pillow",
@@ -50,6 +50,8 @@ image = (
         "imageio-ffmpeg==0.6.0",
     )
     .env({"HF_HOME": f"{ROOT}/hf", "TOKENIZERS_PARALLELISM": "false", "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"})
+    # LTX-2 re-compresses its conditioning frames as H.264, as in its training.
+    .uv_pip_install("av==18.1.1")  # 19.x needs Python 3.12
 )
 
 # The same words the site adds to every move (lib/cloud-ai.ts), and what an edit must keep.
@@ -161,36 +163,83 @@ class Ltx:
         return mp4(video, 24.0)
 
 
+RESULTS = f"{ROOT}/bakeoff"
+CHUNK = 1 << 20
+
+
+@app.function(image=image, volumes={ROOT: volume}, cpu=2.0, memory=4096, timeout=3 * 3600)
+def film_subject(sid: str, film: dict, still1: bytes, seed: int, skip_wan: bool, skip_ltx: bool) -> list[str]:
+    """Makes one subject's keyframes and moves inside Modal and keeps them in the volume.
+
+    Runs here rather than on the caller's machine because results over about 2 MiB come back
+    through a storage host that a locked-down network may not reach; the caller then pulls the
+    files in small pieces with chunk(). A file already in the volume is kept, so a run that
+    stopped half-way resumes."""
+    from PIL import Image
+
+    d = os.path.join(RESULTS, sid)
+    os.makedirs(d, exist_ok=True)
+    path = lambda name: os.path.join(d, name)  # noqa: E731
+    have = lambda name: os.path.exists(path(name)) and os.path.getsize(path(name)) > 0  # noqa: E731
+
+    def save(name: str, data: bytes):
+        open(path(name), "wb").write(data)
+        volume.commit()
+
+    # Keyframe 1 is the library's own still; 2 and 3 are edits of it.
+    if not have("key-1.png"):
+        buf = io.BytesIO()
+        Image.open(io.BytesIO(still1)).convert("RGB").save(buf, "PNG")
+        save("key-1.png", buf.getvalue())
+    keys = [open(path("key-1.png"), "rb").read()]
+    for i in (1, 2):
+        name = f"key-{i + 1}.png"
+        if not have(name):
+            t = time.time()
+            save(name, Edit().make.remote(still1, film["stills"][i], seed + i))
+            print(sid, f"key {i + 1} in {time.time() - t:.0f} s")
+        keys.append(open(path(name), "rb").read())
+    # The deployed Clip runs out of memory at 720p on its L40S (44 GiB), so the bake-off borrows
+    # the same code on an H100 (80 GiB) for its own calls; the live app keeps its L40S.
+    wan = None if skip_wan else modal.Cls.from_name("site-builder-film", "Clip").with_options(gpu="H100")()
+    for i in (0, 1):
+        prompt = f"{film['moves'][i]}, {MOTION}"
+        if wan and not have(f"wan-{i + 1}.mp4"):
+            t = time.time()
+            save(f"wan-{i + 1}.mp4", wan.make.remote(keys[i], keys[i + 1], prompt, seed, "720p"))
+            print(sid, f"wan move {i + 1} in {time.time() - t:.0f} s")
+        if not skip_ltx and not have(f"ltx-{i + 1}.mp4"):
+            t = time.time()
+            save(f"ltx-{i + 1}.mp4", Ltx().make.remote(keys[i], keys[i + 1], prompt, seed))
+            print(sid, f"ltx move {i + 1} in {time.time() - t:.0f} s")
+    return sorted(f for f in os.listdir(d) if have(f))
+
+
+@app.function(image=image, volumes={ROOT: volume}, cpu=1.0, memory=1024, timeout=600)
+def chunk(rel: str, offset: int) -> bytes:
+    """A piece of a result file (1 MiB), small enough to come back inline."""
+    volume.reload()
+    with open(os.path.join(RESULTS, rel), "rb") as f:
+        f.seek(offset)
+        return f.read(CHUNK)
+
+
 @app.local_entrypoint()
 def main(out: str = "bakeoff", only: str = "coffee,sneaker,hotel", skip_wan: bool = False, skip_ltx: bool = False, seed: int = 7):
     lib = json.load(open("lib/film-library.json"))["films"]
-    wan = None if skip_wan else modal.Cls.from_name("site-builder-film", "Clip")()
     for sid in [s for s in only.split(",") if s]:
-        film = lib[sid]
+        still1 = open(f"public/films/{sid}/still-1.webp", "rb").read()
+        names = film_subject.remote(sid, lib[sid], still1, seed, skip_wan, skip_ltx)
         d = os.path.join(out, sid)
         os.makedirs(d, exist_ok=True)
-        save = lambda name, data: open(os.path.join(d, name), "wb").write(data)  # noqa: E731
-        # Keyframe 1 is the library's own still; 2 and 3 are edits of it.
-        still1 = open(f"public/films/{sid}/still-1.webp", "rb").read()
-        from PIL import Image
-
-        buf = io.BytesIO()
-        Image.open(io.BytesIO(still1)).convert("RGB").save(buf, "PNG")
-        keys = [buf.getvalue()]
-        save("key-1.png", keys[0])
-        for i in (1, 2):
-            t = time.time()
-            keys.append(Edit().make.remote(still1, film["stills"][i], seed + i))
-            save(f"key-{i + 1}.png", keys[-1])
-            print(sid, f"key {i + 1} in {time.time() - t:.0f} s")
-        for i in (0, 1):
-            prompt = f"{film['moves'][i]}, {MOTION}"
-            if wan:
-                t = time.time()
-                save(f"wan-{i + 1}.mp4", wan.make.remote(keys[i], keys[i + 1], prompt, seed, "720p"))
-                print(sid, f"wan move {i + 1} in {time.time() - t:.0f} s")
-            if not skip_ltx:
-                t = time.time()
-                save(f"ltx-{i + 1}.mp4", Ltx().make.remote(keys[i], keys[i + 1], prompt, seed))
-                print(sid, f"ltx move {i + 1} in {time.time() - t:.0f} s")
+        for name in names:
+            data, off = b"", 0
+            while True:
+                piece = chunk.remote(f"{sid}/{name}", off)
+                data += piece
+                off += len(piece)
+                if len(piece) < CHUNK:
+                    break
+            open(os.path.join(d, name), "wb").write(data)
+        print(sid, "->", d, ", ".join(names))
     print("done:", out)
