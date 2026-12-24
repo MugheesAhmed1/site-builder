@@ -31,6 +31,22 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
  * no stretch of the clip rushes past. */
 const pace = (t: number) => 0.45 * t + 0.55 * smooth(t);
 
+/** At rest on a hold, the film breathes: the clip on screen drifts a little way into its own
+ * footage and back (a share of the clip's frames, over a slow cosine), so the opening is never a
+ * frozen picture. It fades in after a moment of rest and out as soon as the scroll moves. */
+const IDLE_SHARE = 0.1;
+const IDLE_PERIOD = 8;
+const IDLE_AFTER = 0.8;
+
+/** Where to put a picture `full` wide in a view `view` wide: centred, or, as the view crops more
+ * of it (a tall phone screen over a landscape film), around its subject at `f` (0..1 across). A
+ * view that shows most of the picture keeps it centred, so wide screens keep the composition. */
+export const aim = (f: number | undefined, view: number, full: number) => {
+  if (f === undefined || !isFinite(f) || full <= view + 0.5) return (view - full) / 2;
+  const g = 0.5 + (f - 0.5) * clamp((0.85 - view / full) / 0.35);
+  return clamp(view / 2 - g * full, view - full, 0);
+};
+
 /** Scroll progress to film time: the stops above, straight lines between. */
 const S = [0, 0.07, 0.38, 0.52, 0.84, 1];
 const P = [0, 0.1, 0.45, 0.55, 0.9, 1];
@@ -68,6 +84,10 @@ interface Clip {
   fr: ClipFrames | null;
   /** True while a frame of it is on screen this frame. */
   live: boolean;
+  /** Its shot. */
+  shot: HTMLElement;
+  /** Where its subject sits across the frame at its start and end (data-fx), if known. */
+  fx: number[];
 }
 
 export interface Reel {
@@ -83,6 +103,7 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
   hero.classList.add("reel");
   // By scene: a scene whose shot repeats the one before has none of its own.
   const shots = [0, 1, 2].map((i) => hero.querySelector<HTMLElement>(`.fm-s${i}`));
+  const fxOf = (el: HTMLElement | null) => (el?.dataset.fx ?? "").split(",").filter(Boolean).map(Number).filter(isFinite);
   const beats = Array.from(hero.querySelectorAll<HTMLElement>(".ch-beat"));
   const rail = Array.from(hero.querySelectorAll<HTMLElement>(".ch-rail li"));
   const line = hero.querySelector<HTMLElement>(".fm-line i");
@@ -121,7 +142,7 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     if (!ctx) return;
     video.after(canvas);
     const [a, b] = i ? [0.55, 0.9] : [0.1, shots[1] ? 0.45 : 0.9];
-    clips.push({ video, canvas, ctx, a, b, drawn: "", fr: null, live: false });
+    clips.push({ video, canvas, ctx, a, b, drawn: "", fr: null, live: false, shot: s, fx: fxOf(s) });
   });
   const scrub = clips.length > 0;
   // With reduced motion a clip does not play: each scene shows a still from its own part of it.
@@ -135,6 +156,12 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
   let fresh = false;
   let wasEdit = false;
   let counted = false;
+  /** Rest: seconds since the scroll last moved, how strongly the film breathes, its clock. */
+  let rest = 0;
+  let amp = 0;
+  let clock = 0;
+  /** How far the breath has taken the clips, as a share of each clip (0 when still). */
+  const breath = () => amp * IDLE_SHARE * (1 - Math.cos((2 * Math.PI * clock) / IDLE_PERIOD)) * 0.5;
 
   /** The shape (width over height) of a shot's own picture or clip, once known; 0 for none. */
   const aspectOf = (s: HTMLElement) => {
@@ -143,8 +170,34 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     const [w, h] = m instanceof HTMLVideoElement ? [m.videoWidth, m.videoHeight] : [m.naturalWidth, m.naturalHeight];
     return w && h ? w / h : 0;
   };
-  /** Per shot: the size its media is laid out at, and the scale that makes it cover the screen. */
-  const rects = new Map<HTMLElement, { mw: number; mh: number; fs: number }>();
+  /** A shot's picture or poster, cropped by the CSS cover fit, framed around its subject the way
+   * its clip's frames are. */
+  const placePictures = () => {
+    for (const shot of shots) {
+      const fx = fxOf(shot);
+      if (!shot || !fx.length) continue;
+      const a = aspectOf(shot);
+      for (const el of shot.querySelectorAll<HTMLElement>(":scope>video,:scope>img")) {
+        const W = el.clientWidth;
+        const H = el.clientHeight;
+        const full = H * a;
+        if (!a || !W || !H || full <= W + 0.5) {
+          el.style.objectPosition = "";
+          continue;
+        }
+        el.style.objectPosition = `${((aim(fx[0], W, full) / (W - full)) * 100).toFixed(2)}% 50%`;
+      }
+    }
+  };
+
+  /** Per shot: the size its media is laid out at, the scale that makes it cover the screen, where
+   * its subject sits (data-fx), the scale a shaped frame gives it now (--ms) and how far it is
+   * moved sideways to keep the subject in view (--mx). */
+  const rects = new Map<HTMLElement, { mw: number; mh: number; fs: number; fx: number[]; ms?: number; d?: number }>();
+  /** How far along its clip each shot is (0 at its first frame, 1 at its last). */
+  const along = new Map<HTMLElement, number>();
+  /** The part of the screen a shaped frame shows now, across. */
+  const win = { x0: 0, x1: 0 };
 
   /** Measures the frame box: framed media sits in it, and grows from it to cover the screen as
    * the frame opens (--fs, --fdx, --fdy). Each shot's media keeps its own shape, just covering the
@@ -176,7 +229,7 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
       const mw = a ? Math.max(bw, bh * a) : bw;
       const mh = a ? Math.max(bh, bw / a) : bh;
       const f = Math.max(W / mw, H / mh) * 1.01;
-      rects.set(shot, { mw, mh, fs: f });
+      rects.set(shot, { mw, mh, fs: f, fx: fxOf(shot) });
       const put = (n: string, v: string) => shot.style.setProperty(n, v);
       put("--bx", (bx + (bw - mw) / 2).toFixed(1) + "px");
       put("--by", (by + (bh - mh) / 2).toFixed(1) + "px");
@@ -186,11 +239,13 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     }
   };
   measure();
+  placePictures();
   // A shot's media shape is known once its file has loaded.
   for (const shot of shots) {
     shot?.querySelectorAll(":scope>video,:scope>img").forEach((m) =>
       m.addEventListener(m.tagName === "VIDEO" ? "loadedmetadata" : "load", () => {
         measure();
+        placePictures();
         if (scrub) size();
         fresh = true;
       }),
@@ -228,6 +283,29 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     for (const [shot, r] of rects) {
       const ms = Math.max(1 + (r.fs - 1) * o, (mx - x0) / (r.mw / 2), (x1 - mx) / (r.mw / 2), (my - y0) / (r.mh / 2), (y1 - my) / (r.mh / 2)) * 1.004;
       shot.style.setProperty("--ms", ms.toFixed(4));
+      r.ms = ms;
+    }
+    Object.assign(win, { x0, x1 });
+  };
+
+  /** Framed media is cut to the frame, which on a phone held upright is a narrow slice of a
+   * landscape film: each shot slides sideways (--mx) so its subject stays in that slice, following
+   * it along its clip, and never so far that the media stops covering the frame. On a wide screen
+   * the film barely overflows and stays centred (see aim). */
+  const steer = (o: number) => {
+    const { W, bx, bw } = geo;
+    const c = bx + bw / 2 + (W / 2 - (bx + bw / 2)) * o;
+    for (const [shot, r] of rects) {
+      if (!r.fx.length) continue;
+      const t = along.get(shot) ?? 0;
+      const f = r.fx[0] + ((r.fx[1] ?? r.fx[0]) - r.fx[0]) * t;
+      const s = shape ? r.ms ?? 1 : 1 + (r.fs - 1) * o;
+      const [x0, x1] = shape ? [win.x0, win.x1] : [bx * (1 - o), bx + bw + (W - bx - bw) * o];
+      const full = r.mw * s;
+      const d = x0 + aim(f, x1 - x0, full) + full / 2 - c;
+      if (r.d !== undefined && Math.abs(d - r.d) < 0.3) continue;
+      r.d = d;
+      shot.style.setProperty("--mx", d.toFixed(1) + "px");
     }
   };
 
@@ -335,7 +413,9 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
   const drawClip = (c: Clip) => {
     const fr = c.fr;
     if (!fr || !fr.n) return false;
-    const x = pace(seg(pd, c.a, c.b)) * (fr.n - 1);
+    const at = pace(seg(pd, c.a, c.b));
+    // Breathing at a hold: into the clip from its first frame, back from its last.
+    const x = clamp(at + (at < 0.5 ? 1 : -1) * breath()) * (fr.n - 1);
     const i = Math.min(fr.n - 1, Math.floor(x));
     fr.want(i, dir);
     const j = fr.nearest(i);
@@ -350,7 +430,9 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
       const s = Math.max(canvas.width / a.width, canvas.height / a.height);
       const w = a.width * s;
       const h = a.height * s;
-      const x0 = (canvas.width - w) / 2;
+      const f = c.fx.length ? c.fx[0] + ((c.fx[1] ?? c.fx[0]) - c.fx[0]) * (x / Math.max(1, fr.n - 1)) : undefined;
+      along.set(c.shot, x / Math.max(1, fr.n - 1));
+      const x0 = aim(f, canvas.width, w);
       const y0 = (canvas.height - h) / 2;
       ctx.imageSmoothingQuality = "high";
       ctx.globalAlpha = 1;
@@ -420,6 +502,7 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
       c.live = drawClip(c);
       c.canvas.style.visibility = c.live ? "visible" : "hidden";
     }
+    if (framed) steer(lastOpen);
     // Once the clip before a shot scrubs, the film is one unbroken shot: the next shot comes in
     // with a short dissolve where its own clip begins (its first frames meet the clip before's
     // last one), or, for a still, where the clip before ends. Until then the shots cross-fade over
@@ -471,6 +554,7 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
 
   addEventListener("resize", () => {
     measure();
+    placePictures();
     if (scrub) size();
   });
 
@@ -486,8 +570,16 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
       sp = next;
       pd = calm ? sp : filmAt(sp);
       wasEdit = edit;
+      // At rest on scene 1 or 2 (not the last hold, where the final still covers the clip), the
+      // film breathes; any scroll stops it at once.
+      rest = moving ? 0 : rest + dt;
+      const want = !calm && !edit && scrub && pd < 0.9 && rest > IDLE_AFTER ? 1 : 0;
+      const was = amp;
+      amp += (want - amp) * (1 - Math.exp(-Math.min(dt, 0.1) / (want > amp ? 1.2 : 0.12)));
+      if (amp < 0.002 && !want) amp = 0;
+      clock = amp ? clock + dt : 0;
       // A newly decoded frame may be the one this place asks for.
-      if (moving || fresh) apply();
+      if (moving || fresh || amp || was) apply();
       last = sp;
       return moving;
     },
@@ -498,6 +590,7 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     },
     resize() {
       measure();
+      placePictures();
       if (scrub) size();
       apply();
     },

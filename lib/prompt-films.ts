@@ -276,7 +276,7 @@ export const FILMS: Film[] = [
     ["the coin spins faster and splits into a cascade of plates", "the plates press together into a single blank brushed-metal card that tilts towards us"],
     ["Save", "Grow", "Spend"]),
   f("pets", /\b(pet|pets|pet care|pet shop|pet store|dog|dogs|puppy|puppies|cat|cats|kitten|kittens|vet|vets|veterinary|grooming|groomer|kennel|kennels|cattery|animal|animals)\b/i, "a dog", ["sunny yellow", "#F4C542"],
-    ["a tennis ball floating in mid-air, centred, a soft floor shadow", "the ball bouncing in slow motion while a happy dog leaps into frame to catch it", "the dog sitting proudly with the ball at its paws at two thirds of the width, tail mid-wag"],
+    ["a tennis ball floating in mid-air, centred, a soft floor shadow", "the plain unbranded ball bouncing in slow motion while a happy dog leaps into frame to catch it", "the dog sitting proudly with the plain ball at its paws at two thirds of the width, tail mid-wag, on the same seamless sunny yellow backdrop, the left 45% empty"],
     ["the ball drops and bounces high while a dog leaps up after it", "the dog lands with the ball and sits, looking straight at us"],
     ["Play", "Fetch", "Home"]),
   f("education", /\b(school|schools|academy|course|courses|tutor|tutors|tutoring|tuition|university|college|learning|lessons|kids|nursery|daycare|preschool|kindergarten|montessori|language|languages|language school)\b/i, "an open book", ["chalkboard green", "#24443A"],
