@@ -9,7 +9,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "kits": "node scripts/build-kits.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
