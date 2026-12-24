@@ -85,6 +85,13 @@ describe("film library", () => {
     expect(["pass", "fixed"]).toContain(report.sections.find((x) => x.id === "top")!.checks.find((c) => c.id === "topic")!.status);
   });
 
+  it("keeps every library film usable: its subject still asks for the shot list it was filmed with", () => {
+    // A changed shot list turns its library film off (libraryMedia), so change the words only
+    // together with a new film for them.
+    const films = (LIBRARY as unknown as { films: Record<string, LibraryFilm> }).films;
+    for (const j of libraryJobs().filter((x) => films[x.id])) expect(libraryMedia(j.id, j), j.id).not.toBeNull();
+  });
+
   it("spreads filmed sites over every layout that takes a landscape film", () => {
     const ideas = [
       "Ember Roasters, specialty coffee in Lahore", "Kinetic running shoes", "Salt and Cedar boutique hotel", "Voltra electric car dealership",
