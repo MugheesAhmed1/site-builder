@@ -44,7 +44,8 @@ export function srcOf(o: RenderOptions, s: string): string {
  * maker sends the file (engine-files). A 3D scene is its own page in a frame; it hears the scroll. */
 export function media(m: Media | undefined, c: Ctx, cls = "media", fallback: BackdropId = c.d.backdrop, slot = "", extra = ""): string {
   const { d, accent, o } = c;
-  const at = (slot ? ` data-slot="${slot}"` : "") + extra;
+  const fx = (m?.kind === "image" || m?.kind === "video") && m.focus?.length ? ` data-fx="${m.focus.map((v) => +v.toFixed(3)).join(",")}"` : "";
+  const at = (slot ? ` data-slot="${slot}"` : "") + fx + extra;
   const preset = m?.kind === "shader" ? m.preset : fallback;
   const canvas = (standby: boolean) =>
     `<canvas data-backdrop="${preset}" data-colors="${[d.glow[0], d.glow[1], accent].join(",")}"${standby ? " data-standby" : ""} aria-hidden="true"></canvas>`;
