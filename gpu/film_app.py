@@ -285,7 +285,9 @@ class Clip:
         pipe.vae.to("cuda")
         torch.cuda.empty_cache()
         self.pipe = pipe
-        spend(time.time() - t0 + CLIP_IDLE)
+        # The month's budget counts L40S seconds; an H100 second costs about 2.2 of them.
+        self.weight = 2.2 if "H100" in torch.cuda.get_device_name() else 1.0
+        spend((time.time() - t0 + CLIP_IDLE) * self.weight)
 
     @modal.method()
     def make(self, first: bytes, last: bytes | None, prompt: str, seed: int, size: str = "480p") -> bytes:
@@ -325,7 +327,7 @@ class Clip:
                 out = mp4(frames, crf=crf)
             return out
         finally:
-            spend(time.time() - t0)
+            spend((time.time() - t0) * getattr(self, "weight", 1.0))
 
 
 # ----- the web API our Vercel routes call -----
@@ -444,7 +446,9 @@ def api():
 
     return make_api(
         start_still=lambda p, s, w, h: Still().make.spawn(p, s, w, h).object_id,
-        start_clip=lambda a, b, p, s, z: Clip().make.spawn(a, b, p, s, z).object_id,
+        # 720p does not fit the L40S (it ran out of memory in the 2026-12-23 bake-off): those clips
+        # run on an H100, which the month's count weighs at its price (see Clip.load).
+        start_clip=lambda a, b, p, s, z: (Clip.with_options(gpu="H100") if z == "720p" else Clip)().make.spawn(a, b, p, s, z).object_id,
         result_of=result_of,
         store=usage,
     )

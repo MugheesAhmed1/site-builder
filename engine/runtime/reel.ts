@@ -136,9 +136,21 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
   let wasEdit = false;
   let counted = false;
 
+  /** The shape (width over height) of a shot's own picture or clip, once known; 0 for none. */
+  const aspectOf = (s: HTMLElement) => {
+    const m = s.querySelector<HTMLVideoElement | HTMLImageElement>(":scope>video,:scope>img");
+    if (!m) return 0;
+    const [w, h] = m instanceof HTMLVideoElement ? [m.videoWidth, m.videoHeight] : [m.naturalWidth, m.naturalHeight];
+    return w && h ? w / h : 0;
+  };
+  /** Per shot: the size its media is laid out at, and the scale that makes it cover the screen. */
+  const rects = new Map<HTMLElement, { mw: number; mh: number; fs: number }>();
+
   /** Measures the frame box: framed media sits in it, and grows from it to cover the screen as
-   * the frame opens (--fs, --fdx, --fdy), so a tall clip in a tall frame is shown whole, not cropped
-   * from a full-screen cover. */
+   * the frame opens (--fs, --fdx, --fdy). Each shot's media keeps its own shape, just covering the
+   * box and centred on it (the frame shows the same middle part a cover fit would), so once the
+   * frame is open it shows the whole picture instead of a blown-up crop of the box; a tall clip in
+   * a tall frame is still shown whole. */
   const measure = () => {
     if (!framed || !box) return;
     const W = pin.clientWidth || innerWidth;
@@ -158,8 +170,32 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     set("--fs", fs.toFixed(4));
     set("--fdx", (W / 2 - (bx + bw / 2)).toFixed(1) + "px");
     set("--fdy", (H / 2 - (by + bh / 2)).toFixed(1) + "px");
+    for (const shot of shots) {
+      if (!shot) continue;
+      const a = aspectOf(shot);
+      const mw = a ? Math.max(bw, bh * a) : bw;
+      const mh = a ? Math.max(bh, bw / a) : bh;
+      const f = Math.max(W / mw, H / mh) * 1.01;
+      rects.set(shot, { mw, mh, fs: f });
+      const put = (n: string, v: string) => shot.style.setProperty(n, v);
+      put("--bx", (bx + (bw - mw) / 2).toFixed(1) + "px");
+      put("--by", (by + (bh - mh) / 2).toFixed(1) + "px");
+      put("--bw", mw.toFixed(1) + "px");
+      put("--bh", mh.toFixed(1) + "px");
+      put("--fs", f.toFixed(4));
+    }
   };
   measure();
+  // A shot's media shape is known once its file has loaded.
+  for (const shot of shots) {
+    shot?.querySelectorAll(":scope>video,:scope>img").forEach((m) =>
+      m.addEventListener(m.tagName === "VIDEO" ? "loadedmetadata" : "load", () => {
+        measure();
+        if (scrub) size();
+        fresh = true;
+      }),
+    );
+  }
 
   /** The shaped frame at an opening (0 framed .. 1 open): the shape's size and place, and the
    * smallest scale of the media (from the box it fits) that covers the shape's part on screen. */
@@ -188,9 +224,11 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
       y0 = Math.max(0, cy - ry);
       Object.assign(vars, { "--srx": rx, "--sry": ry, "--sy": cy });
     }
-    const ms = Math.max(1 + (fs - 1) * o, (mx - x0) / (bw / 2), (x1 - mx) / (bw / 2), (my - y0) / (bh / 2), (y1 - my) / (bh / 2)) * 1.004;
     for (const [k, v] of Object.entries(vars)) hero.style.setProperty(k, v.toFixed(1) + "px");
-    hero.style.setProperty("--ms", ms.toFixed(4));
+    for (const [shot, r] of rects) {
+      const ms = Math.max(1 + (r.fs - 1) * o, (mx - x0) / (r.mw / 2), (x1 - mx) / (r.mw / 2), (my - y0) / (r.mh / 2), (y1 - my) / (r.mh / 2)) * 1.004;
+      shot.style.setProperty("--ms", ms.toFixed(4));
+    }
   };
 
   /** Each clip's canvas matches the box it is shown in, with room to stay sharp as the frame opens. */
@@ -199,7 +237,8 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     for (const c of clips) {
       const w = c.canvas.clientWidth || hero.clientWidth;
       const h = c.canvas.clientHeight || innerHeight;
-      const up = Math.min(fs, 2);
+      const shot = c.video.closest<HTMLElement>(".fm-shot");
+      const up = Math.min((shot && rects.get(shot)?.fs) || fs, 2);
       const m = Math.min(1, 2560 / (w * k * up), 2560 / (h * k * up));
       c.canvas.width = Math.round(w * k * up * m) || 1;
       c.canvas.height = Math.round(h * k * up * m) || 1;

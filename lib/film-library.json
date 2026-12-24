@@ -48,7 +48,7 @@
           "/films/bakery/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
+      "aspect": 1.7777777777777777,
       "made": "2026-12-23"
     },
     "burger": {
@@ -73,7 +73,7 @@
           "/films/burger/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
+      "aspect": 1.7777777777777777,
       "made": "2026-12-23"
     },
     "candle": {
@@ -148,7 +148,7 @@
           "/films/cocktail/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
+      "aspect": 1.7777777777777777,
       "made": "2026-12-23"
     },
     "coffee": {
@@ -173,7 +173,7 @@
           "/films/coffee/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
+      "aspect": 1.7777777777777777,
       "made": "2026-12-23"
     },
     "construction": {
@@ -355,7 +355,7 @@
       "stills": [
         "a kettlebell hanging in mid-air, chalk dust drifting around it, centred, a hard rim light",
         "a burst of chalk exploding outward as the kettlebell swings through the frame",
-        "the kettlebell resting on a rubber floor at two thirds of the width, chalk settling, sweat-like droplets on it"
+        "the kettlebell resting on the ground at two thirds of the width, its black finish clean, a little chalk settling around its base on the same seamless graphite backdrop, the left 45% empty"
       ],
       "moves": [
         "chalk explodes as the weight swings in a heavy arc",
@@ -373,7 +373,7 @@
           "/films/fitness/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
+      "aspect": 1.7777777777777777,
       "made": "2026-12-23"
     },
     "flowers": {
@@ -455,11 +455,11 @@
       "stills": [
         "a room key on a leather tag floating in mid-air, centred, sunlight across it",
         "linen sheets billowing in a slow wave as if caught by a sea breeze",
-        "a crisp made bed with a folded towel and the key on it at two thirds of the width, sunlight and a sliver of sea through a window"
+        "a neatly folded white towel with the room key on its leather tag resting on top, at two thirds of the width, on the same sand-coloured surface, warm sunlight raking across it, the left 45% empty"
       ],
       "moves": [
         "the key turns and a breeze lifts white linen into a slow billowing wave",
-        "the linen settles onto the bed, folding itself, and the key lands on top"
+        "the linen drifts down and folds itself into a neat towel, and the key drops softly onto it"
       ],
       "look": "studio product photograph, seamless sun-bleached sand backdrop (#E7DCC8), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
       "files": {
@@ -473,7 +473,7 @@
           "/films/hotel/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
+      "aspect": 1.7777777777777777,
       "made": "2026-12-23"
     },
     "juice": {
@@ -498,7 +498,7 @@
           "/films/juice/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
+      "aspect": 1.7777777777777777,
       "made": "2026-12-23"
     },
     "music": {
@@ -598,7 +598,7 @@
           "/films/pizza/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
+      "aspect": 1.7777777777777777,
       "made": "2026-12-23"
     },
     "property": {
@@ -648,7 +648,7 @@
           "/films/skincare/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
+      "aspect": 1.7777777777777777,
       "made": "2026-12-23"
     },
     "sneaker": {

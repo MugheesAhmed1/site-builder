@@ -126,7 +126,7 @@ export const LAYOUT_CSS = String.raw`
 .fm-box{position:absolute;inset:0;visibility:hidden;pointer-events:none}
 .hero-film[data-frames*=F] .fm-box{top:var(--ft);right:var(--fr);bottom:var(--fb);left:var(--fl)}
 .hero-film[data-frames*=F] .fm-shots{--c:calc(1 - var(--open,0));clip-path:inset(calc(var(--ft)*var(--c)) calc(var(--fr)*var(--c)) calc(var(--fb)*var(--c)) calc(var(--fl)*var(--c)) round calc(var(--frt,var(--frad))*var(--c)) calc(var(--frt,var(--frad))*var(--c)) calc(var(--frb,var(--frad))*var(--c)) calc(var(--frb,var(--frad))*var(--c)))}
-.hero-film[data-frames*=F] .fm-shot>img,.hero-film[data-frames*=F] .fm-shot>video,.hero-film[data-frames*=F] .fm-reel{inset:auto;left:var(--bx,0px);top:var(--by,0px);width:var(--bw,100%);height:var(--bh,100%);scale:var(--ms,calc(1 + (var(--fs,1) - 1)*var(--open,0)));translate:calc(var(--fdx,0px)*var(--open,0)) calc(var(--fdy,0px)*var(--open,0))}
+.hero-film[data-frames*=F] .fm-shot>img,.hero-film[data-frames*=F] .fm-shot>video,.hero-film[data-frames*=F] .fm-reel{inset:auto;max-width:none;max-height:none;left:var(--bx,0px);top:var(--by,0px);width:var(--bw,100%);height:var(--bh,100%);scale:var(--ms,calc(1 + (var(--fs,1) - 1)*var(--open,0)));translate:calc(var(--fdx,0px)*var(--open,0)) calc(var(--fdy,0px)*var(--open,0))}
 /* The shots' slow push-in scales about the frame's centre, so a framed shot stays centred in it. */
 .hero-film[data-frames*=F] .fm-shot{transform-origin:calc(var(--bx,0px) + var(--bw,100%)/2 + var(--fdx,0px)*var(--open,0)) calc(var(--by,0px) + var(--bh,100%)/2 + var(--fdy,0px)*var(--open,0))}
 .hero-film[data-frames*=F] .pin-hero{background:color-mix(in srgb,var(--bg) 91%,var(--ink))}

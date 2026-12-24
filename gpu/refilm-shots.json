@@ -1,0 +1,122 @@
+{
+  "coffee": {
+    "stills": [
+      "a handful of glossy roasted coffee beans floating in mid-air, centred, a soft oval shadow low in the frame",
+      "the beans bursting into fine grounds and a frozen arc of dark coffee splashing upward, crema droplets suspended",
+      "a ceramic cup full of coffee with a perfect crema, standing at two thirds of the width, a few beans resting beside it, the left 45% empty"
+    ],
+    "moves": [
+      "the beans tremble, crack and burst into grounds while a ribbon of coffee pours out of the burst",
+      "the coffee arcs down and fills a cup that forms beneath it, the crema settling into a swirl"
+    ],
+    "look": "studio product photograph, seamless deep espresso brown backdrop (#2B1A12), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
+  },
+  "juice": {
+    "stills": [
+      "one whole ripe fruit floating in mid-air, centred, a soft oval floor shadow low in the frame",
+      "the fruit split into two halves flying apart with a frozen splash of juice, droplets and small fragments, the top third empty",
+      "a clear glass bottle of juice with a white cap at two thirds of the width, a ring of juice around its base, one fruit half on each side, the left 45% empty"
+    ],
+    "moves": [
+      "the fruit trembles, a crack runs round its middle, and it splits while juice bursts out between the halves",
+      "the splash gathers and spins up into a column that becomes the bottle, a cap drops onto it and the halves drift to rest beside it"
+    ],
+    "look": "studio product photograph, seamless saturated turquoise backdrop (#0B8F8A), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
+  },
+  "bakery": {
+    "stills": [
+      "a mound of flour with a cracked egg and a pat of butter, centred, flour dust hanging in the light",
+      "dough rising and folding in mid-air, flour bursting outward in a soft cloud",
+      "a golden crusty loaf torn open to show its crumb, steam rising, at two thirds of the width, the left 45% empty"
+    ],
+    "moves": [
+      "the flour, egg and butter swirl together into a ball of dough that stretches and folds",
+      "the dough rises, scores itself and bakes golden in one continuous turn, steam curling off it"
+    ],
+    "look": "studio product photograph, seamless warm flour cream backdrop (#E9DCC6), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
+  },
+  "pizza": {
+    "stills": [
+      "a ball of dough with tomatoes, basil and mozzarella floating around it, centred",
+      "the dough spinning flat in mid-air with sauce spiralling onto it and cheese falling like snow",
+      "a blistered wood-fired pizza with one slice pulling away in a long cheese stretch, at two thirds of the width"
+    ],
+    "moves": [
+      "the dough spins open into a round base while the toppings orbit and drop onto it",
+      "flames lick up from below, the crust blisters, and one slice lifts away with a long cheese pull"
+    ],
+    "look": "studio product photograph, seamless charred terracotta backdrop (#7A2E1C), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
+  },
+  "burger": {
+    "stills": [
+      "every layer of a burger floating apart in a vertical stack, centred, bun on top",
+      "the layers dropping together in slow motion, sauce and sesame seeds flying, a flash of flame underneath",
+      "the finished burger, glossy and stacked high, at two thirds of the width, a few fries beside it"
+    ],
+    "moves": [
+      "the patty sears in a burst of flame while the cheese melts over its edge",
+      "the layers fall into place one by one, the top bun lands and sesame seeds bounce"
+    ],
+    "look": "studio product photograph, seamless deep charcoal backdrop (#141110), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
+  },
+  "cocktail": {
+    "stills": [
+      "a single sphere of clear ice and a citrus twist floating in mid-air, centred, a faint glow behind",
+      "liquor pouring in a glossy arc around the ice in slow motion, droplets frozen in the air",
+      "a crystal glass with the drink and the ice sphere, at two thirds of the width, a twist of peel on the rim"
+    ],
+    "moves": [
+      "the ice turns slowly while an amber pour wraps around it",
+      "the pour gathers into a glass that forms around the ice, the surface settling with a tiny ripple"
+    ],
+    "look": "studio product photograph, seamless midnight blue backdrop (#0E1424), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
+  },
+  "hotel": {
+    "stills": [
+      "a room key on a leather tag floating in mid-air, centred, sunlight across it",
+      "linen sheets billowing in a slow wave as if caught by a sea breeze",
+      "a neatly folded white towel with the room key on its leather tag resting on top, at two thirds of the width, on the same sand-coloured surface, warm sunlight raking across it, the left 45% empty"
+    ],
+    "moves": [
+      "the key turns and a breeze lifts white linen into a slow billowing wave",
+      "the linen drifts down and folds itself into a neat towel, and the key drops softly onto it"
+    ],
+    "look": "studio product photograph, seamless sun-bleached sand backdrop (#E7DCC8), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
+  },
+  "skincare": {
+    "stills": [
+      "a single drop of serum suspended in mid-air with a botanical sprig beside it, centred",
+      "the drop bursting into a crown splash with petals and tiny bubbles suspended",
+      "a frosted glass bottle with a dropper, at two thirds of the width, a petal resting at its base"
+    ],
+    "moves": [
+      "the drop falls and bursts into a slow crown splash among the petals",
+      "the splash rises and gathers into the bottle, the dropper cap lowering onto it"
+    ],
+    "look": "studio product photograph, seamless pale porcelain backdrop (#EFE7E1), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
+  },
+  "sneaker": {
+    "stills": [
+      "the parts of an unbranded sneaker floating apart in an exploded view: sole, an upper with blank smooth side panels, laces, centred",
+      "the parts flying together in slow motion, the laces whipping through the air, the side panels plain and unmarked",
+      "the finished pair of unbranded sneakers side by side, blank smooth side panels, plain smooth heels and plain smooth midsoles with no lettering, hovering at a three-quarter angle at two thirds of the width, a soft shadow below"
+    ],
+    "moves": [
+      "the soles, uppers and laces fly together and lock into a pair of shoes",
+      "the pair glides down and eases round a little into place side by side, toes leading and heels kept turned away from the camera, the laces settling, the air clear"
+    ],
+    "look": "studio product photograph, seamless electric red backdrop (#D7263D), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
+  },
+  "fitness": {
+    "stills": [
+      "a kettlebell hanging in mid-air, chalk dust drifting around it, centred, a hard rim light",
+      "a burst of chalk exploding outward as the kettlebell swings through the frame",
+      "the kettlebell resting on the ground at two thirds of the width, its black finish clean, a little chalk settling around its base on the same seamless graphite backdrop, the left 45% empty"
+    ],
+    "moves": [
+      "chalk explodes as the weight swings in a heavy arc",
+      "the swing slows and the weight lands on the floor, the chalk cloud drifting down"
+    ],
+    "look": "studio product photograph, seamless deep graphite backdrop (#1A1B1E), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
+  }
+}
