@@ -18,8 +18,8 @@ export type BackdropId = "silk" | "aurora" | "mesh" | "rays" | "grid" | "liquid"
  * A `src` of "local:<id>" is a file kept in this browser (lib/local-media.ts) until the download. */
 export type Media =
   | { kind: "shader"; preset: BackdropId }
-  | { kind: "image"; src: string; alt: string; /** Width over height, read when it was added. */ aspect?: number }
-  | { kind: "video"; src: string; poster?: string; alt: string; aspect?: number }
+  | { kind: "image"; src: string; alt: string; /** Width over height, read when it was added. */ aspect?: number; focus?: number[] }
+  | { kind: "video"; src: string; poster?: string; alt: string; aspect?: number; /** Where the subject sits across the frame (0 left, 1 right): at the start, and at the end of a clip. A tall screen crops around it. */ focus?: number[] }
   | { kind: "scene"; src: string; alt: string };
 
 export interface Stat {

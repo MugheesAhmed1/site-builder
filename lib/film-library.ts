@@ -22,6 +22,8 @@ export interface LibraryFilm {
   files: { stills: [string, string, string]; moves: [string, string] };
   /** Width over height of the clips. */
   aspect: number;
+  /** Where the subject sits across each still, 0 (left) to 1 (right): gpu/focus.py. */
+  focus?: [number, number, number];
   made: string;
 }
 
@@ -46,8 +48,14 @@ export function libraryMedia(id: string, shoot: { stills: string[]; moves: strin
   const f = made[id];
   if (!f || f.look !== shoot.look || f.stills.join("\n") !== shoot.stills.join("\n") || f.moves.join("\n") !== shoot.moves.join("\n")) return null;
   const alt = (i: number) => f.stills[i].replace(/,.*$/, "");
+  // A clip runs from one still's subject to the next one's.
+  const fx = (...i: number[]) => (f.focus ? { focus: i.map((n) => f.focus![n]) } : {});
   return {
-    hero: { kind: "video", src: f.files.moves[0], poster: f.files.stills[0], alt: alt(0), aspect: f.aspect },
-    scenes: [null, { kind: "video", src: f.files.moves[1], poster: f.files.stills[1], alt: alt(1), aspect: f.aspect }, { kind: "image", src: f.files.stills[2], alt: alt(2), aspect: f.aspect }],
+    hero: { kind: "video", src: f.files.moves[0], poster: f.files.stills[0], alt: alt(0), aspect: f.aspect, ...fx(0, 1) },
+    scenes: [
+      null,
+      { kind: "video", src: f.files.moves[1], poster: f.files.stills[1], alt: alt(1), aspect: f.aspect, ...fx(1, 2) },
+      { kind: "image", src: f.files.stills[2], alt: alt(2), aspect: f.aspect, ...fx(2) },
+    ],
   };
 }
