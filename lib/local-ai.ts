@@ -1,12 +1,17 @@
 import { COPY_SCHEMA, COPY_SYSTEM, applyCopy, copyPrompt, parseCopy } from "./local-copy";
 import { clipGraph, pickModels, stillGraph, type ClipModels, type Graph, type StillModels } from "./local-workflows";
+import KITS from "./ai-models.json";
 import type { SiteSpec } from "@/engine/types";
 
 // "Build with my computer": the browser talks straight to AI that runs on the person's own
 // machine, so it costs nothing and nothing leaves it. A language model (Ollama, or anything with an
 // OpenAI-style API such as LM Studio or llama.cpp) writes the site's words and shot list
 // (lib/local-copy.ts); ComfyUI paints a still for each scene and films the moves between them
-// (lib/local-workflows.ts). Both must allow this site's origin (docs/LOCAL-AI.md).
+// (lib/local-workflows.ts). Both must allow this site's origin (the setup guide at /local).
+//
+// ComfyUI can also run on Kaggle's free graphics cards (lib/ai-models.json, scripts/kaggle): either
+// live, through the address the notebook prints (two cards = two addresses, so both moves film at
+// once), or as a film job the editor copies, the notebook makes and the editor reads back as a zip.
 
 export interface LocalSettings {
   /** The language model server: Ollama's root (http://127.0.0.1:11434) or an OpenAI-style /v1 root. */
@@ -15,11 +20,16 @@ export interface LocalSettings {
   model: string;
   /** ComfyUI's address. */
   comfy: string;
-  /** Clip size: "fast" (832 x 480) or "best" (1280 x 720, needs 24 GB or more). */
-  quality: "fast" | "best";
+  /** A second ComfyUI (Kaggle's second graphics card): it paints the stills, then both film at once. */
+  comfy2: string;
+  /** Picture size: "light" for old or small cards (2 to 6 GB), "fast" (clips 832 x 480) or "best"
+   * (1280 x 720, needs 24 GB or more). */
+  quality: Quality;
 }
 
-export const DEFAULT_SETTINGS: LocalSettings = { llm: "http://127.0.0.1:11434", model: "", comfy: "http://127.0.0.1:8188", quality: "fast" };
+export type Quality = "light" | "fast" | "best";
+
+export const DEFAULT_SETTINGS: LocalSettings = { llm: "http://127.0.0.1:11434", model: "", comfy: "http://127.0.0.1:8188", comfy2: "", quality: "fast" };
 const KEY = "local-ai:v1";
 
 export function loadSettings(): LocalSettings {
@@ -107,10 +117,12 @@ export async function comfyStatus(s: LocalSettings): Promise<ComfyStatus> {
   const base = trim(s.comfy);
   try {
     const get = (node: string) => getJson(`${base}/object_info/${node}`);
-    const [u, c, v, l, k] = await Promise.all([get("UNETLoader"), get("CLIPLoader"), get("VAELoader"), get("LoraLoaderModelOnly").catch(() => ({})), get("CheckpointLoaderSimple").catch(() => ({}))]);
+    const none = () => ({});
+    const [u, c, v, l, k, gu, gc] = await Promise.all([get("UNETLoader"), get("CLIPLoader"), get("VAELoader"), get("LoraLoaderModelOnly").catch(none), get("CheckpointLoaderSimple").catch(none), get("UnetLoaderGGUF").catch(none), get("CLIPLoaderGGUF").catch(none)]);
     const picked = pickModels({
-      unets: optionsOf(u, "UNETLoader", "unet_name"),
-      clips: optionsOf(c, "CLIPLoader", "clip_name"),
+      // .gguf files show only in ComfyUI-GGUF's loaders (when that node pack is installed).
+      unets: [...optionsOf(u, "UNETLoader", "unet_name"), ...optionsOf(gu, "UnetLoaderGGUF", "unet_name")],
+      clips: [...new Set([...optionsOf(c, "CLIPLoader", "clip_name"), ...optionsOf(gc, "CLIPLoaderGGUF", "clip_name")])],
       vaes: optionsOf(v, "VAELoader", "vae_name"),
       loras: optionsOf(l, "LoraLoaderModelOnly", "lora_name"),
       ckpts: optionsOf(k, "CheckpointLoaderSimple", "ckpt_name"),
@@ -208,38 +220,125 @@ export interface MediaJob {
   signal?: AbortSignal;
 }
 
-/** The film's media on the person's machine: three stills, then the two moves between them (scene 1
- * moves into scene 2, scene 2 into scene 3), as the build prompt asks. Scene 3 holds on its still,
- * which is where the second move ends. */
+/** What one film is made of: three stills, then the two moves between them (scene 1 moves into
+ * scene 2, scene 2 into scene 3), as the build prompt asks. Scene 3 holds on its still, which is
+ * where the second move ends. `stillName(i)` is the name ComfyUI's input folder holds still i by. */
+export function filmPlan(cs: Pick<ComfyStatus, "still" | "clip">, spec: SiteSpec, quality: Quality, stillName: (i: number) => string) {
+  const shoot = spec.shoot;
+  if (!shoot || !cs.still) return null;
+  const still = cs.still;
+  const seed = (spec.seed * 7919 + 17) % 2 ** 31;
+  const [sw, sh] = quality === "best" ? [1344, 768] : quality === "light" ? [1024, 576] : [1280, 720];
+  const stills = [0, 1, 2].map((i) => ({ scene: i, graph: stillGraph(still, `${shoot.stills[i]}, ${shoot.look}`, seed + i, sw, sh) }));
+  const clip = cs.clip;
+  if (!clip) return { stills, clips: [] };
+  const [w, h] =
+    clip.kind === "ltxv" ? (quality === "best" ? [1216, 704] : quality === "light" ? [768, 416] : [1024, 576])
+    : clip.kind === "wan5" ? (quality === "best" ? [1280, 704] : [960, 544])
+    : quality === "best" ? [1280, 720] : [832, 480];
+  const frames = clip.kind === "wan5" ? 121 : clip.kind === "ltxv" ? 97 : 81;
+  const motion = "slow motion, locked-off camera, smooth continuous movement, photorealistic";
+  const clips = [0, 1].map((i) => {
+    const end = clip.kind === "wan14" ? stillName(i + 1) : null;
+    return { scene: i, needs: end ? [i, i + 1] : [i], graph: clipGraph(clip, `${shoot.moves[i]}, ${motion}`, stillName(i), end, seed + 10 + i, w, h, frames) };
+  });
+  return { stills, clips };
+}
+
+const stillFile = (spec: SiteSpec, i: number) => `site-builder-${spec.seed}-${i + 1}.png`;
+
+/** The film's media on the person's machine (or a Kaggle notebook): the stills first, each shown as
+ * soon as it is painted, then the two moves. With a second ComfyUI (Kaggle's second card) the
+ * stills are painted there, it lets go of the image model, and both moves film at once. */
 export async function makeMedia(s: LocalSettings, cs: ComfyStatus, spec: SiteSpec, job: MediaJob): Promise<void> {
   const base = trim(s.comfy);
-  const shoot = spec.shoot;
-  if (!shoot || !cs.still) throw new Error("ComfyUI has no image model yet (see the setup guide).");
-  const best = s.quality === "best";
-  const total = 3 + (cs.clip ? 2 : 0);
+  const plan = filmPlan(cs, spec, s.quality, (i) => stillFile(spec, i));
+  if (!plan) throw new Error("ComfyUI has no image model yet (see the setup guide).");
+  let second: string | null = trim(s.comfy2 ?? "") || null;
+  if (second) {
+    const cs2 = await comfyStatus({ ...s, comfy: second });
+    // The second card helps only when it holds the same models.
+    if (!cs2.ok || cs2.still?.kind !== cs.still?.kind || (plan.clips.length && cs2.clip?.kind !== cs.clip?.kind)) second = null;
+  }
+  const painter = second ?? base;
+  const total = plan.stills.length + plan.clips.length;
   let done = 0;
   const stills: Blob[] = [];
-  const seed = (spec.seed * 7919 + 17) % 2 ** 31;
-  for (let i = 0; i < 3; i++) {
-    job.onStep(`Painting the still for scene ${i + 1}`, done, total);
-    const img = await run(base, stillGraph(cs.still, `${shoot.stills[i]}, ${shoot.look}`, seed + i, best ? 1344 : 1280, best ? 768 : 720), job.signal, (t) => job.onStep(`Painting the still for scene ${i + 1} (${t}s)`, done, total));
+  for (const st of plan.stills) {
+    const what = `Painting the still for scene ${st.scene + 1}`;
+    job.onStep(what, done, total);
+    const img = await run(painter, st.graph, job.signal, (t) => job.onStep(`${what} (${t}s)`, done, total));
     stills.push(img);
-    await job.onMedia(i, "image", img);
+    await job.onMedia(st.scene, "image", img);
     done++;
   }
-  if (!cs.clip) return;
-  const names = await Promise.all(stills.map((b, i) => upload(base, b, `site-builder-${spec.seed}-${i + 1}.png`)));
-  const [w, h] = cs.clip.kind === "wan5" ? (best ? [1280, 704] : [960, 544]) : best ? [1280, 720] : [832, 480];
-  const frames = cs.clip.kind === "wan5" ? 121 : 81;
-  const motion = "slow motion, locked-off camera, smooth continuous movement, photorealistic";
-  for (let i = 0; i < 2; i++) {
-    const move = `${shoot.moves[i]}, ${motion}`;
-    const end = cs.clip.kind === "wan14" ? names[i + 1] : null;
-    const label = `Filming scene ${i + 1} into scene ${i + 2}`;
-    job.onStep(`${label} (a few minutes)`, done, total);
-    const clip = await run(base, clipGraph(cs.clip, move, names[i], end, seed + 10 + i, w, h, frames), job.signal, (t) => job.onStep(`${label} (${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")})`, done, total));
-    await job.onMedia(i, "video", clip);
+  if (!plan.clips.length) return;
+  const clock = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+  const film = async (server: string, c: (typeof plan.clips)[number], label: (t: number) => string) => {
+    await Promise.all(c.needs.map((i) => upload(server, stills[i], stillFile(spec, i))));
+    job.onStep(label(0), done, total);
+    const clip = await run(server, c.graph, job.signal, (t) => job.onStep(label(t), done, total));
+    await job.onMedia(c.scene, "video", clip);
     done++;
-  }
+  };
+  if (second) {
+    // Both cards film at once; the painter first lets go of the image model to make room.
+    await fetch(second + "/free", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ unload_models: true, free_memory: true }) }).catch(() => {});
+    const t0 = Date.now();
+    const label = () => `Filming both moves at once, ${done} of 2 done (${clock(Math.round((Date.now() - t0) / 1000))})`;
+    await Promise.all(plan.clips.map((c, i) => film(i ? second! : base, c, label)));
+  } else
+    for (const c of plan.clips) await film(base, c, (t) => `Filming scene ${c.scene + 1} into scene ${c.scene + 2} (${t ? clock(t) : "a few minutes"})`);
   job.onStep("Done", total, total);
+}
+
+/** The models a ready-made setup (lib/ai-models.json) installs, as ComfyUI would report them. */
+export function kitStatus(kit: keyof typeof KITS & ("kaggle" | "light")): Pick<ComfyStatus, "still" | "clip"> {
+  const files = KITS[kit].files;
+  const of = (...dirs: string[]) => files.filter((f) => dirs.includes(f.dir)).map((f) => f.name);
+  return pickModels({ unets: of("diffusion_models"), clips: of("text_encoders"), vaes: of("vae"), loras: of("loras"), ckpts: of("checkpoints") });
+}
+
+/** A film job for the Kaggle notebook: every ComfyUI graph it runs, written here so the notebook
+ * stays a plain runner. It paints each still, saves it into ComfyUI's input folder as `input`, films
+ * each move, and zips the files with a manifest the editor reads back (readFilmZip). */
+export interface FilmJob {
+  v: 1;
+  kit: "kaggle";
+  name: string;
+  seed: number;
+  quality: Quality;
+  stills: { scene: number; input: string; graph: Graph }[];
+  clips: { scene: number; graph: Graph }[];
+}
+
+export function filmJob(spec: SiteSpec, quality: Quality = "fast"): FilmJob | null {
+  const plan = filmPlan(kitStatus("kaggle"), spec, quality === "light" ? "fast" : quality, (i) => stillFile(spec, i));
+  if (!plan) return null;
+  return {
+    v: 1,
+    kit: "kaggle",
+    name: spec.brand.name,
+    seed: spec.seed,
+    quality,
+    stills: plan.stills.map((st) => ({ scene: st.scene, input: stillFile(spec, st.scene), graph: st.graph })),
+    clips: plan.clips.map((c) => ({ scene: c.scene, graph: c.graph })),
+  };
+}
+
+/** What the notebook's zip holds, in the order the editor puts it in place. */
+export interface FilmManifest {
+  v: 1;
+  name?: string;
+  seed?: number;
+  media: { scene: number; kind: "image" | "video"; file: string }[];
+}
+
+export function readManifest(text: string): FilmManifest {
+  const m = JSON.parse(text) as FilmManifest;
+  if (!m || m.v !== 1 || !Array.isArray(m.media)) throw new Error("This zip has no film from the notebook in it.");
+  m.media = m.media.filter((x) => Number.isInteger(x.scene) && x.scene >= 0 && x.scene < 3 && (x.kind === "image" || x.kind === "video") && typeof x.file === "string");
+  // Stills first, so each clip lands over its own still.
+  m.media.sort((a, b) => (a.kind === b.kind ? a.scene - b.scene : a.kind === "image" ? -1 : 1));
+  return m;
 }

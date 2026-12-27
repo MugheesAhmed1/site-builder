@@ -13,6 +13,7 @@
 .lc-card h2{font-size:20px;letter-spacing:-.01em;margin:0 0 12px}
 .lc-card p{color:#cfced6;margin:0 0 12px}
 .lc-note{font-size:13px;color:var(--muted)!important}
+.lc-steps{margin:0 0 14px;padding-left:20px;color:#cfced6;display:grid;gap:6px}
 .lc pre{background:#0d0d11;border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto;font:13px/1.55 ui-monospace,monospace;margin:0 0 12px;color:#dedde4}
 .lc code{font:13px ui-monospace,monospace;background:rgba(255,255,255,.06);padding:1px 6px;border-radius:6px}
 .lc pre code{background:none;padding:0}

@@ -9,7 +9,7 @@ How the prompt writer works is in [docs/PROMPT-RULES.md](docs/PROMPT-RULES.md); 
 - `/`: a few lines in (`components/prompts/Prompts.tsx`): **Build my 3D site** goes straight to the editor with the site built; **Just the prompt** writes the full build prompt (by Gemini, with our own rules writer as the fallback), with **Build it free**, **Open in Claude**, and **Build with Claude** when a key is set.
 - `/create`: the editor (`components/engine/Maker.tsx`) for the site our builder made from the prompt (`/create?film=<idea>&turn=<n>`): words in place, each film scene, sections added, removed and reordered, your own video, photo or 3D scene for each scene (with prompts to make them in Open Higgsfield AI or Claude chat), phone view, download.
 - **Build with free AI** on `/` (`/create?film=<idea>&ai=1`): everything in the cloud, nothing to install. Gemini rewrites every word (`/api/cloud/words`), free Hugging Face Spaces paint each scene (Z-Image Turbo, `/api/cloud/still`) and film the moves between them (Wan 2.2, `/api/cloud/clip`) with the site's `HF_TOKEN`; see docs/ENGINE.md.
-- `/local`: setup and a live check for the same AI on your own machine (Ollama or LM Studio for words, ComfyUI for stills and clips), used from the editor's **Your media → Or use AI on your own computer**.
+- `/local`: setup and a live check for the same AI on your own machine (Ollama or LM Studio for words, ComfyUI for stills and clips), used from the editor's **Your media → Or use AI on your own computer**. Two free routes for people without a big graphics card: our Kaggle notebook (two free T4 cards, Wan 2.2 14B 4-step and Z-Image Turbo; a film job copied from the editor comes back as a zip, or a live link with both cards filming at once), and a light Windows setup for 2 to 6 GB cards such as a GTX 960M (Z-Image Turbo 4-bit and LTX-Video 2B). Both are in `public/kits`, made by `npm run kits` from `scripts/kaggle`, `scripts/local` and `lib/ai-models.json`.
 - `/prompts`: sends you to `/`.
 
 ## Run it
@@ -31,6 +31,7 @@ It works with no environment variables: without a Gemini key every prompt comes 
 npm run typecheck   # TypeScript
 npm test            # unit tests (vitest)
 npm run build       # also bundles the page runtime (public/engine)
+npm run kits        # rewrites public/kits (Kaggle notebook, light setup) after a change to their sources
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs them on every pull request.
