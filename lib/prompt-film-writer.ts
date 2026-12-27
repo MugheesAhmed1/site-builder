@@ -158,7 +158,9 @@ export function filmPlan(idea: string, turn = 0) {
   const accent = r.accent ?? (contrast(own, bg) >= 3 ? own : contrast(film.backdrop[1], bg) >= 3 ? film.backdrop[1].toUpperCase() : darkInk ? mix(bg, "#000000", 0.6) : mix(bg, "#FFFFFF", 0.75));
   const top = mix(bg, "#000000", 0.08);
   const bottom = mix(bg, "#FFFFFF", 0.08);
-  const backdropWord = lightWanted === undefined ? film.backdrop[0] : lightWanted ? `pale ${film.backdrop[0]}` : `very dark ${film.backdrop[0]}`;
+  // The backdrop's name changes only with its colour: a light site on a backdrop that is already
+  // light keeps its film's own words, so it still opens on the library's footage of it.
+  const backdropWord = bg === film.backdrop[1].toUpperCase() ? film.backdrop[0] : lightWanted ? `pale ${film.backdrop[0]}` : `very dark ${film.backdrop[0]}`;
 
   // Fonts: the pair whose styles share most with the idea's style words, its folder and its film.
   const want = new Set([...r.styles, FOLDER_STYLE[r.folder], film.id]);

@@ -6,6 +6,7 @@ import { Stage } from "@/components/engine/Maker";
 import "../engine/maker.css";
 import "./prompts.css";
 import { EMPTY_BRIEF, FEATURES, INDUSTRIES, LIMITS, THEMES, briefReady, briefToIdea, type Brief } from "@/lib/brief-form";
+import { FILMED_EXAMPLES } from "@/lib/filmed-examples";
 
 // The home page: fill in the brief form (lib/brief-form.ts) and build an interactive 3D website from them, free, with our own
 // builder (/create?film=, lib/film-site.ts): a scroll film around a 3D subject visitors turn, open
@@ -80,6 +81,23 @@ function Writer() {
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
   const result = useRef<HTMLDivElement>(null);
+  const go = useRef<HTMLButtonElement>(null);
+  const [nudge, setNudge] = useState(false);
+  /** A filmed example fills the form, and the build button comes into view, ready to press. */
+  const tryFilmed = (b: Brief) => {
+    setBrief(b);
+    setError("");
+    setTimeout(() => {
+      go.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      go.current?.focus({ preventScroll: true });
+      setNudge(true);
+    }, 60);
+  };
+  useEffect(() => {
+    if (!nudge) return;
+    const t = setTimeout(() => setNudge(false), 1800);
+    return () => clearTimeout(t);
+  }, [nudge]);
   // The Claude builder (/api/build): on only when the server has a key.
   const [builder, setBuilder] = useState(false);
   const [site, setSite] = useState<{ html: string; done: boolean; note: string } | null>(null);
@@ -282,7 +300,7 @@ function Writer() {
               <button type="button" className="pp-alt pp-ai" disabled={busy || !ready} onClick={() => build3d(brief, true)} title="Gemini writes every word and free AI makes the film's photos and clips. Nothing to install, about 4 minutes, free daily allowance">
                 ✦ Build with free AI
               </button>
-              <button type="submit" disabled={busy || !ready}>
+              <button type="submit" ref={go} className={nudge ? "pp-nudge" : undefined} disabled={busy || !ready}>
                 Build my 3D site <span>→</span>
               </button>
             </div>
@@ -369,6 +387,20 @@ function Writer() {
           {flash && <p className="mk-flash">{flash}</p>}
         </div>
       )}
+      <section className="pp-filmed" aria-labelledby="pp-filmed-h">
+        <h2 id="pp-filmed-h">Sites on our new films</h2>
+        <p>Each of these opens on one of our sharpest AI films. Click one to fill the form, then press Build my 3D site.</p>
+        <ul>
+          {FILMED_EXAMPLES.map((x) => (
+            <li key={x.film}>
+              <button type="button" aria-pressed={brief.name === x.brief.name && brief.offer === x.brief.offer} onClick={() => tryFilmed(x.brief)} title={`Fill the form with ${x.brief.name}`}>
+                <img src={`/films/${x.film}/still-1.webp`} alt="" loading="lazy" decoding="async" width={1280} height={720} />
+                <span>{x.line}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
     </section>
   );
 }

@@ -139,3 +139,21 @@
 /* The moving backdrop stays with the screen while the form scrolls over it: drawn at the screen's
    size, not the whole page's, so scrolling and typing stay smooth */
 .pp-hero>.mk-stage,.pp-hero>.mk-veil{position:fixed}
+
+/* Filmed examples at the very end of the page: a click fills the form with a business whose site
+   opens on one of the library's re-filmed films, and brings the build button into view. */
+.pp-filmed{position:relative;z-index:2;width:min(1080px,calc(100% - 32px));margin:96px auto 0;text-align:center}
+.pp-filmed h2{margin:0;font:600 clamp(28px,3.4vw,44px)/1.05 Geist,sans-serif;letter-spacing:-.04em}
+.pp-filmed>p{margin:12px auto 0;max-width:56ch;color:#9a99a3;font-size:15px;line-height:1.5}
+.pp-filmed ul{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;text-align:left}
+.pp-filmed li button{display:flex;flex-direction:column;width:100%;height:100%;padding:0;border-radius:16px;border:1px solid var(--mk-line);background:rgba(14,14,19,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow:hidden;color:#cfced6;cursor:pointer;transition:border-color .3s,translate .4s var(--mk-ease)}
+.pp-filmed li button:hover{border-color:rgba(255,255,255,.35);color:var(--mk-ink);translate:0 -2px}
+.pp-filmed li button[aria-pressed=true]{border-color:#f1dcb1;color:var(--mk-ink)}
+.pp-filmed li button:focus-visible{outline:2px solid #f1dcb1;outline-offset:2px}
+.pp-filmed img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.pp-filmed li span{padding:10px 12px 12px;font-size:13px;line-height:1.35}
+.pp-formbar button.pp-nudge{animation:pp-nudge 1.6s var(--mk-ease)}
+@keyframes pp-nudge{0%,100%{box-shadow:0 0 0 0 rgba(241,220,177,0)}30%{box-shadow:0 0 0 8px rgba(241,220,177,.35)}}
+@media (max-width:600px){.pp-filmed{margin-top:72px}.pp-filmed ul{grid-template-columns:1fr 1fr;gap:10px}.pp-filmed li span{font-size:12px;padding:8px 10px 10px}}
+@media (prefers-reduced-motion:reduce){.pp-filmed li button{transition:none}.pp-formbar button.pp-nudge{animation:none}}
+
