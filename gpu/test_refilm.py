@@ -51,37 +51,36 @@ def still_with_square(x: int):
     return Image.fromarray(f)
 
 
-def test_the_phone_square_holds_the_subject():
+def test_the_phone_part_holds_the_subject_in_every_still():
     for x in (40, 500, 940):
-        x0 = refilm.tall_window(still_with_square(x))
-        assert x0 <= x and x + 300 <= x0 + 720, (x, x0)
+        x0, cw = refilm.tall_window([still_with_square(x)])
+        assert cw == 720 and x0 <= x and x + 300 <= x0 + cw, (x, x0)
+    # One part for a film whose subject moves right: wider, and it holds both places.
+    x0, cw = refilm.tall_window([still_with_square(300), still_with_square(700)])
+    assert 720 < cw <= 1000 and x0 <= 300 and 1000 <= x0 + cw, (x0, cw)
 
 
-def test_the_phone_page_is_upright_with_the_square_in_the_middle():
+def test_the_phone_page_is_upright_with_the_part_in_the_middle():
     img = still_with_square(500)
-    x0 = refilm.tall_window(img)
-    page = refilm.tall_canvas(img, x0)
-    assert page.size == (720, 1280)
-    mid = np.asarray(page)[280:1000]
-    assert np.array_equal(mid, np.asarray(img)[:, x0 : x0 + 720])
+    x0, cw = refilm.tall_window([img])
+    page, (top, bot) = refilm.tall_canvas(img, x0, cw)
+    assert page.size == (720, 1280) and (top, bot) == (280, 1000)
+    assert np.array_equal(np.asarray(page)[top:bot], np.asarray(img)[:, x0 : x0 + 720])
+    # The bands are the backdrop's colour, nothing of the subject.
+    assert np.abs(np.asarray(page, np.int16)[:top] - 120).max() <= 1
+    # A wider part is scaled down to fit, with taller bands.
+    page, (top, bot) = refilm.tall_canvas(img, 100, 900)
+    assert page.size == (720, 1280) and bot - top == 576
 
 
 def test_the_still_is_kept_where_qwen_left_it_in_place():
     img = still_with_square(500)
-    page = refilm.tall_canvas(img, refilm.tall_window(img))
+    page, part = refilm.tall_canvas(img, *refilm.tall_window([img]))
     # Qwen's version: the same page, a little brighter everywhere.
     made = Image.fromarray(np.clip(np.asarray(page, np.int16) + 3, 0, 255).astype(np.uint8))
-    out, kept = refilm.keep_middle(made, page)
+    out, kept = refilm.keep_middle(made, page, part)
     assert kept and np.array_equal(np.asarray(out)[400:880], np.asarray(page)[400:880])
     # Moved: kept as made.
     moved = Image.fromarray(np.roll(np.asarray(page), 60, axis=1))
-    out, kept = refilm.keep_middle(moved, page)
+    out, kept = refilm.keep_middle(moved, page, part)
     assert not kept and np.array_equal(np.asarray(out), np.asarray(moved))
-
-
-def test_phone_moves_do_not_glide_sideways():
-    assert refilm.tall_move("the ribbons wind back into the glass knot as it drifts to the right and settles") == "the ribbons wind back into the glass knot as it settles"
-    assert refilm.tall_move("honey pours, the jar fills as everything glides to the right") == "honey pours, the jar fills"
-    assert refilm.tall_move("the tooth glides to the right as water gathers") == "the tooth holds its place as water gathers"
-    assert refilm.tall_move("the flower turns slowly and drifts to the right as a ribbon winds") == "the flower turns slowly as a ribbon winds"
-    assert refilm.tall_move("a bowl glides up beneath the swirl") == "a bowl glides up beneath the swirl"

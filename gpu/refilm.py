@@ -19,11 +19,18 @@ move-1/2.mp4 and report.json. About $0.70 of credit a subject.
     modal run gpu/refilm.py --only fitness --redo "fitness:still-3.png,move-2.mp4"
 
 --tall films the upright phone version of installed films instead (720 x 1280, results in
-refilm-tall/<subject>/): each landscape still is cut to the 720 px square that holds most of its
-subject, Qwen fills in the backdrop above and below it, and Wan films the moves between them with
-the sideways glides taken out. It reads the stills from --inputs (public/films by default).
+refilm-tall/<subject>/): the landscape stills are cut to the part that holds the subject in all
+three (720 to 1000 px wide), Qwen fills in the backdrop above and below it, and Wan films the moves between them. All
+three use the same square, so the camera stays still. It reads the stills from --inputs (public/films by default).
 
     modal run gpu/refilm.py --tall --only coffee,honey --out /mnt/project-files/motion-gap/tall
+
+First pilot (2027-01-01, coffee, honey, dental, about $3.40): none usable. With a part per still
+the moves cut or dissolved into the last still, stretched edge rows left smears in the bands, and
+Qwen redrew the middle in 7 of 9 stills. This version fixes those, but the landscape shot lists put
+the subject at two thirds of the width by the last still, so one part that holds every still is
+often 1000 px wide and the subject ends up small in a mostly empty frame. Upright films likely need
+shot lists of their own (subject centred, moving up and down) rather than crops of these.
 
 --reuse takes a subject's files from an earlier bake-off run (bakeoff/<subject>/ in the volume:
 key-N.png, and wan-N.mp4 as move-N.mp4) when its shot list has not changed; they are checked like
@@ -70,8 +77,8 @@ KEEP = (
 )
 RESULTS = f"{ROOT}/refilm"
 TALL_RESULTS = f"{ROOT}/refilm-tall"
-# The phone version: 720 x 1280, the landscape still's 720 px square in the middle.
-TALL_W, TALL_H, BAND = 720, 1280, 280
+# The phone version: 720 x 1280, the part of the landscape still that holds the subject in the middle.
+TALL_W, TALL_H = 720, 1280
 OUTPAINT = (
     "This is one photo with soft blurred bands at the top and bottom. Replace the blurred bands with the rest of the same photo: "
     "continue the same seamless backdrop, the same floor, light and shadows, and any part of the subject that the bands cut off, "
@@ -147,79 +154,82 @@ def ghost(data: bytes, patch: int = 10) -> float:
 # ----- the phone version (numpy and Pillow only) -----
 
 
-def tall_window(img, size: int = TALL_W) -> int:
-    """Where the size-wide square that holds most of the subject starts across the still: seamless
-    backdrops are smooth, so the subject is where the detail is (as in gpu/focus.py)."""
+def tall_window(imgs, widest: int = 1000) -> tuple[int, int]:
+    """The part of the stills the phone version shows, as (x0, width), the full height: wide
+    enough (720 px at least, at most widest) to hold the subject in all three stills, so one part
+    serves the whole film and its moves film a still camera, not a pan the prompt forbids (the
+    first pilot's part per still made Wan cut or dissolve). Seamless backdrops are smooth, so the
+    subject is where the detail is (as in gpu/focus.py)."""
     import numpy as np
     from PIL import Image, ImageFilter
 
-    w = img.width
-    if w <= size:
-        return 0
-    a = np.asarray(img.convert("L").resize((320, 180), Image.BILINEAR).filter(ImageFilter.GaussianBlur(1.0)), dtype=np.float32)
-    g = np.hypot(np.abs(np.diff(a, axis=1))[:-1], np.abs(np.diff(a, axis=0))[:, :-1])
-    g[: int(g.shape[0] * 0.05)] = 0
-    g = np.where(g > max(6.0, float(np.percentile(g, 97)) * 0.35), g, 0)
-    cols = np.interp(np.arange(w) * (g.shape[1] / w), np.arange(g.shape[1]), g.sum(0))
-    if cols.sum() <= 0:
-        return (w - size) // 2
-    run = np.convolve(cols, np.ones(size), "valid")
-    # The most detail, and of windows about as good, the one most centred on it.
-    centre = float((cols * np.arange(w)).sum() / cols.sum()) - size / 2
-    good = np.flatnonzero(run >= run.max() * 0.97)
-    return int(good[np.argmin(np.abs(good - centre))])
+    w = imgs[0].width
+    if w <= TALL_W:
+        return 0, w
+    ends = []
+    for img in imgs:
+        a = np.asarray(img.convert("L").resize((320, 180), Image.BILINEAR).filter(ImageFilter.GaussianBlur(1.0)), dtype=np.float32)
+        g = np.hypot(np.abs(np.diff(a, axis=1))[:-1], np.abs(np.diff(a, axis=0))[:, :-1])
+        g[: int(g.shape[0] * 0.05)] = 0
+        g = np.where(g > max(6.0, float(np.percentile(g, 97)) * 0.35), g, 0)
+        cols = g.sum(0)
+        if cols.sum() <= 0:
+            continue
+        c = np.cumsum(cols) / cols.sum()
+        k = w / cols.size
+        ends.append((np.searchsorted(c, 0.04) * k, (np.searchsorted(c, 0.96) + 1) * k))
+    if not ends:
+        return (w - TALL_W) // 2, TALL_W
+    lo, hi = min(e[0] for e in ends), max(e[1] for e in ends)
+    cw = int(min(widest, w, max(TALL_W, (hi - lo) * 1.1)))
+    return int(min(max(0, round((lo + hi) / 2 - cw / 2)), w - cw)), cw
 
 
-def tall_canvas(img, x0: int):
-    """The still's square on a 720 x 1280 page, its top and bottom rows stretched and blurred into
-    the bands above and below: the picture Qwen is asked to finish."""
-    from PIL import Image, ImageFilter
+def tall_canvas(img, x0: int, cw: int = TALL_W):
+    """The still's part (x0, width cw) scaled to 720 across on a 720 x 1280 page, with the bands
+    above and below it painted in the backdrop's own colours (the median of its top and bottom 40
+    rows, smoothed across), so nothing the edge cuts through (a pour, a jar) is smeared into them:
+    the picture Qwen is asked to finish. Returns the page and where the still's part sits on it."""
+    import numpy as np
+    from PIL import Image
 
     img = img.convert("RGB")
-    sq = img.crop((x0, 0, x0 + min(TALL_W, img.width), img.height)).resize((TALL_W, TALL_W), Image.LANCZOS)
-    page = Image.new("RGB", (TALL_W, TALL_H))
-    page.paste(sq.crop((0, 0, TALL_W, 6)).resize((TALL_W, BAND + 60)).filter(ImageFilter.GaussianBlur(24)), (0, 0))
-    page.paste(sq.crop((0, TALL_W - 6, TALL_W, TALL_W)).resize((TALL_W, BAND + 60)).filter(ImageFilter.GaussianBlur(24)), (0, TALL_H - BAND - 60))
-    page.paste(sq, (0, BAND))
-    return page
+    mh = round(TALL_W * img.height / cw)
+    part = img.crop((x0, 0, x0 + cw, img.height)).resize((TALL_W, mh), Image.LANCZOS)
+    a = np.asarray(part, dtype=np.float32)
+    top = (TALL_H - mh) // 2
+
+    def band(rows, n):
+        row = np.median(rows, axis=0)  # one colour per column
+        k = 181
+        pad = np.pad(row, ((k // 2, k // 2), (0, 0)), mode="edge")
+        row = np.stack([np.convolve(pad[:, c], np.ones(k) / k, "valid") for c in range(3)], axis=1)
+        return np.repeat(row[None], n, axis=0)
+
+    page = np.zeros((TALL_H, TALL_W, 3), np.float32)
+    page[:top] = band(a[:40], top)
+    page[top + mh :] = band(a[-40:], TALL_H - top - mh)
+    page[top : top + mh] = a
+    return Image.fromarray(page.round().clip(0, 255).astype(np.uint8)), (top, top + mh)
 
 
-def keep_middle(made, canvas, feather: int = 48):
-    """The finished page with the still's own square put back where Qwen kept it in place (so the
+def keep_middle(made, canvas, part: tuple[int, int], feather: int = 48):
+    """The finished page with the still's own part put back where Qwen kept it in place (so the
     subject is the reviewed one), blended in over feather px; as made where Qwen moved it."""
     import numpy as np
     from PIL import Image
 
+    top, bot = part
     m = np.asarray(made.convert("RGB").resize((TALL_W, TALL_H)), dtype=np.float32)
     c = np.asarray(canvas.convert("RGB"), dtype=np.float32)
-    mid = slice(BAND + feather, TALL_H - BAND - feather)
-    if float(np.abs(m[mid] - c[mid]).mean()) > 8:
+    if float(np.abs(m[top + feather : bot - feather] - c[top + feather : bot - feather]).mean()) > 8:
         return made.convert("RGB").resize((TALL_W, TALL_H)), False
     a = np.zeros((TALL_H, 1, 1), np.float32)
     ramp = np.linspace(0, 1, feather, dtype=np.float32)[:, None, None]
-    a[BAND : BAND + feather] = ramp
-    a[BAND + feather : TALL_H - BAND - feather] = 1
-    a[TALL_H - BAND - feather : TALL_H - BAND] = ramp[::-1]
+    a[top : top + feather] = ramp
+    a[top + feather : bot - feather] = 1
+    a[bot - feather : bot] = ramp[::-1]
     return Image.fromarray((m * (1 - a) + c * a).round().clip(0, 255).astype(np.uint8)), True
-
-
-GLIDES = [
-    (r",? as (?:it|everything) (?:glides|drifts|moves|floats) to the right and settles", " as it settles"),
-    (r",? as (?:it|everything) (?:glides|drifts|moves|floats) to the right", ""),
-    (r",? the row floating to the right", ""),
-    (r" and (?:glides|drifts|moves|floats) to the right", ""),
-    (r" (?:glides|drifts|moves|floats) to the right", " holds its place"),
-]
-
-
-def tall_move(text: str) -> str:
-    """A move's words for the phone version, where the subject stays in the middle: no glide to
-    the right (that made room for the words beside it on a wide screen)."""
-    import re
-
-    for pat, rep in GLIDES:
-        text = re.sub(pat, rep, text)
-    return text
 
 
 # ----- GPU -----
@@ -256,14 +266,13 @@ class Edit:
         return buf.getvalue()
 
     @modal.method()
-    def outpaint(self, still: bytes, seed: int) -> tuple[bytes, dict]:
-        """A landscape still as its upright phone version (720 x 1280)."""
+    def outpaint(self, still: bytes, window: tuple[int, int], seed: int) -> tuple[bytes, dict]:
+        """A landscape still as its upright phone version (720 x 1280), from its part (x0, width)."""
         import torch
         from PIL import Image
 
         src = Image.open(io.BytesIO(still)).convert("RGB")
-        x0 = tall_window(src)
-        page = tall_canvas(src, x0)
+        page, part = tall_canvas(src, *window)
         made = self.pipe(
             image=[page],
             prompt=OUTPAINT,
@@ -274,10 +283,10 @@ class Edit:
             height=TALL_H,
             generator=torch.Generator("cuda").manual_seed(seed),
         ).images[0]
-        out, kept = keep_middle(made, page)
+        out, kept = keep_middle(made, page, part)
         buf = io.BytesIO()
         out.save(buf, "PNG")
-        return buf.getvalue(), {"x0": x0, "kept_middle": kept}
+        return buf.getvalue(), {"window": list(window), "kept_middle": kept}
 
 
 @app.function(image=image, volumes={ROOT: volume}, cpu=2.0, memory=4096, timeout=3 * 3600)
@@ -296,6 +305,9 @@ def film_tall(sid: str, moves: list[str], stills: list[bytes], seed: int) -> dic
         json.dump(report, open(report_path, "w"), indent=1)
         volume.commit()
 
+    from PIL import Image
+
+    window = tall_window([Image.open(io.BytesIO(b)) for b in stills])
     keys: list[bytes] = []
     for i in range(3):
         name = f"still-{i + 1}.png"
@@ -305,7 +317,7 @@ def film_tall(sid: str, moves: list[str], stills: list[bytes], seed: int) -> dic
         takes: list[tuple[bytes, dict]] = []
         while True:
             t = time.time()
-            takes.append(Edit().outpaint.remote(stills[i], seed + i + 10 * len(takes)))
+            takes.append(Edit().outpaint.remote(stills[i], window, seed + i + 10 * len(takes)))
             print(sid, "tall", name, f"in {time.time() - t:.0f} s", flush=True)
             # Still 1 sets the backdrop; the others keep to it.
             scores = [drift(keys[0], k) if keys else 0.0 for k, _ in takes]
@@ -321,7 +333,7 @@ def film_tall(sid: str, moves: list[str], stills: list[bytes], seed: int) -> dic
         name = f"move-{i + 1}.mp4"
         if have(name) and "ghost" in report.get(name, {}):
             continue
-        prompt = f"{tall_move(moves[i])}, {MOTION}"
+        prompt = f"{moves[i]}, {MOTION}"
         takes = []
         while True:
             t = time.time()
