@@ -5,7 +5,7 @@
       "stills": [
         "a small sphere of liquid light floating in mid-air, centred, a faint glow on the floor",
         "the sphere unfolding into thousands of fine light threads that weave into a lattice",
-        "the lattice folded into a calm glowing orb at two thirds of the width, a soft halo, the left 45% empty"
+        "the lattice folded into a calm glowing orb at two thirds of the width, a soft halo, on the same seamless pure black backdrop, the left 45% empty"
       ],
       "moves": [
         "the sphere pulses and unravels into flowing threads of light",
@@ -23,12 +23,12 @@
           "/films/ai/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
-      "made": "2026-12-23",
+      "aspect": 1.7777777777777777,
+      "made": "2027-01-01",
       "focus": [
         0.522,
-        0.495,
-        0.519
+        0.526,
+        0.529
       ]
     },
     "bakery": {
@@ -245,11 +245,11 @@
       "stills": [
         "a smooth glass sculpture, a looping knot, floating in mid-air, centred, light bending through it",
         "the knot unwinding into ribbons of light that spiral outward, a few fine sparks suspended",
-        "the sculpture whole again on a low stone plinth at two thirds of the width, a soft reflection under it, the left 45% empty"
+        "the glass knot whole again, floating at two thirds of the width, a faint glow reflected below it, a few sparks fading, on the same seamless soft graphite backdrop, the left 45% empty"
       ],
       "moves": [
         "the knot turns and unwinds into ribbons of light that spiral out",
-        "the ribbons wind back into the knot, which settles onto a plinth that rises beneath it"
+        "the ribbons wind back into the glass knot as it drifts to the right and settles, still floating"
       ],
       "look": "studio product photograph, seamless soft graphite backdrop (#1C1D21), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
       "files": {
@@ -263,12 +263,12 @@
           "/films/craft/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
-      "made": "2026-12-23",
+      "aspect": 1.7777777777777777,
+      "made": "2027-01-01",
       "focus": [
         0.512,
-        0.569,
-        0.636
+        0.523,
+        0.529
       ]
     },
     "dental": {
@@ -305,11 +305,11 @@
       "stills": [
         "the raw ingredients of the dessert floating in mid-air: a cracked chocolate bar, berries and a swirl of cream, centred",
         "melted chocolate and cream twisting together in a frozen splash, berries tumbling through it",
-        "the finished dessert on a small plate at two thirds of the width, a drip of sauce running down its side"
+        "the finished dessert, a glossy chocolate dome with berries on top and a drip of sauce down its side, floating at two thirds of the width, a soft shadow below, on the same seamless soft blush pink backdrop, the left 45% empty"
       ],
       "moves": [
         "the chocolate melts and the cream spirals into it while the berries orbit",
-        "the swirl sets into the finished dessert that lands on a plate, one berry dropping on top"
+        "the swirl tightens and sets into a glossy chocolate dome as it drifts to the right, the berries landing on top"
       ],
       "look": "studio product photograph, seamless soft blush pink backdrop (#F2C6C2), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
       "files": {
@@ -323,12 +323,12 @@
           "/films/dessert/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
-      "made": "2026-12-23",
+      "aspect": 1.7777777777777777,
+      "made": "2027-01-01",
       "focus": [
         0.53,
-        0.545,
-        0.551
+        0.518,
+        0.526
       ]
     },
     "education": {
@@ -455,11 +455,11 @@
       "stills": [
         "a single closed bud floating in mid-air, centred, a dew drop on it",
         "the bud blooming in slow motion, petals unfurling and a few drifting away",
-        "a loose hand-tied bouquet at two thirds of the width, petals scattered at its base"
+        "the same flower fully open, its stem tied with a thin silk ribbon, a few loose petals drifting below it, at two thirds of the width, on the same seamless blush petal backdrop, the left 45% empty"
       ],
       "moves": [
         "the bud opens petal by petal in a slow bloom",
-        "more stems gather around it into a bouquet tied with a ribbon"
+        "the open flower turns slowly and drifts to the right as a silk ribbon winds around its stem, petals drifting down"
       ],
       "look": "studio product photograph, seamless blush petal backdrop (#E9B7B4), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
       "files": {
@@ -473,23 +473,23 @@
           "/films/flowers/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
-      "made": "2026-12-23",
+      "aspect": 1.7777777777777777,
+      "made": "2027-01-01",
       "focus": [
         0.536,
-        0.625,
-        0.541
+        0.566,
+        0.523
       ]
     },
     "health": {
       "stills": [
         "one fresh green leaf floating in mid-air, centred, a drop of water on it",
-        "the water drop falling and rippling outward in slow motion across a still surface",
-        "a calm still-life: a smooth stone, the leaf and a glass of water at two thirds of the width, soft daylight"
+        "the water drop falling from the leaf in slow motion, fine droplets splashing out below it, the leaf floating above",
+        "the same green leaf resting on a smooth grey stone floating in mid-air at two thirds of the width, a fresh drop of water on its tip, soft daylight, on the same seamless soft sage backdrop, the left 45% empty"
       ],
       "moves": [
-        "the drop slides off the leaf and falls into still water, rippling",
-        "the ripples calm and the still-life rises from the water, the leaf settling on the stone"
+        "the drop slides off the leaf and falls, bursting into fine droplets",
+        "a smooth grey stone glides up beneath the leaf, the leaf settles onto it and a new drop forms at its tip"
       ],
       "look": "studio product photograph, seamless soft sage backdrop (#B9C9B4), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
       "files": {
@@ -503,12 +503,12 @@
           "/films/health/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
-      "made": "2026-12-23",
+      "aspect": 1.7777777777777777,
+      "made": "2027-01-01",
       "focus": [
         0.515,
-        0.522,
-        0.443
+        0.518,
+        0.551
       ]
     },
     "honey": {
@@ -605,11 +605,11 @@
       "stills": [
         "a vinyl record standing on its edge in mid-air, centred, its grooves catching a rim light",
         "the record spinning and sound waves rippling out of it as rings of light",
-        "a turntable with the record playing at two thirds of the width, the tonearm down"
+        "the record lying flat and spinning on a plain matte black turntable with no markings, the tonearm down, faint rings of light fading around it, at two thirds of the width, on the same seamless deep plum backdrop, the left 45% empty"
       ],
       "moves": [
         "the record spins and rings of light ripple outward from its grooves",
-        "the record drops onto a turntable that forms beneath it and the needle lowers"
+        "the spinning record tips down flat onto a plain turntable that glides in beneath it and the tonearm swings over"
       ],
       "look": "studio product photograph, seamless deep plum backdrop (#2A1530), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
       "files": {
@@ -623,12 +623,12 @@
           "/films/music/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
-      "made": "2026-12-23",
+      "aspect": 1.7777777777777777,
+      "made": "2027-01-01",
       "focus": [
         0.531,
-        0.546,
-        0.449
+        0.503,
+        0.459
       ]
     },
     "pets": {
@@ -814,12 +814,12 @@
     "sushi": {
       "stills": [
         "a single slab of glistening fish and a mound of rice floating apart, centred",
-        "a blade passing through the fish in slow motion, thin slices fanning out, grains of rice suspended",
-        "a row of three nigiri on a dark stone slab, at two thirds of the width, a drop of soy beside them"
+        "a plain steel blade passing through the fish in slow motion, thin slices fanning out, grains of rice suspended",
+        "three thin slices of the fish draped over three neat mounds of rice, floating in a row in mid-air at two thirds of the width, a few grains drifting, on the same seamless ink black backdrop, the left 45% empty"
       ],
       "moves": [
         "the knife glides through the fish and slices fan out in the air",
-        "the slices drape onto shaped rice and settle onto the slab in a row"
+        "the blade slides away as the slices drift down and drape over three mounds of rice gathering beneath them, the row floating to the right"
       ],
       "look": "studio product photograph, seamless ink black backdrop (#0C0C0E), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
       "files": {
@@ -833,23 +833,23 @@
           "/films/sushi/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
-      "made": "2026-12-23",
+      "aspect": 1.7777777777777777,
+      "made": "2027-01-01",
       "focus": [
         0.494,
-        0.52,
-        0.453
+        0.505,
+        0.55
       ]
     },
     "tea": {
       "stills": [
         "a few dried tea leaves floating in mid-air, centred, steam drifting past",
         "the leaves unfurling as hot water wraps around them in a slow spiral",
-        "a ceramic bowl of tea with a whisk beside it, at two thirds of the width, steam rising"
+        "a plain ceramic bowl of frothy green tea with the unfurled leaves floating on top at two thirds of the width, steam rising, on the same seamless matcha green backdrop, the left 45% empty"
       ],
       "moves": [
         "hot water spirals in and the leaves unfurl and turn",
-        "the swirl settles into a bowl, a whisk passes through and foam forms"
+        "a plain ceramic bowl glides up beneath the swirl and catches it, filling with frothy green tea as it moves to the right"
       ],
       "look": "studio product photograph, seamless matcha green backdrop (#5E7A3A), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
       "files": {
@@ -863,12 +863,12 @@
           "/films/tea/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
-      "made": "2026-12-23",
+      "aspect": 1.7777777777777777,
+      "made": "2027-01-01",
       "focus": [
         0.518,
-        0.546,
-        0.454
+        0.535,
+        0.525
       ]
     },
     "tech": {
