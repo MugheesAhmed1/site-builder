@@ -51,6 +51,7 @@ export const FILMED_EXAMPLES: { film: string; line: string; brief: Brief }[] = [
   ex("dessert", "other", "Cocoa Lane", "Karachi", "dessert bar", "Chocolate cakes, gelato and brownies made fresh every day."),
   ex("ai", "ai", "Minutely", "", "", "An AI assistant that turns calls into meeting notes and action items."),
   ex("photo", "photography", "Selin Aydın", "Istanbul", "", "Wedding and portrait photography on film and digital, albums printed by hand."),
+  ex("honey", "food-brand", "Wild Comb", "Swat", "raw honey farm", "Raw sidr and wildflower honey from our own hives, and fresh honeycomb."),
 ];
 
 function ex(film: string, industry: string, name: string, city: string, kind: string, offer: string) {

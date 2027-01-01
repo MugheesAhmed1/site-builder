@@ -322,5 +322,17 @@
       "the prints slow and drift into a loose fan beside the camera as it glides to the right, its lens still facing us"
     ],
     "look": "studio product photograph, seamless darkroom red backdrop (#3A0F10), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
+  },
+  "honey": {
+    "stills": [
+      "a honeycomb fragment floating in mid-air, centred, light glowing through its cells",
+      "the same honeycomb piece at the same size and framing, honey pouring from a crack in it in a thick slow ribbon into a small plain glass jar below it, the whole jar in view",
+      "the same honeycomb piece at the same size, now resting against a small plain glass jar full of honey at two thirds of the width, a wooden dipper across the jar's top, a slow drip down its side, on the same seamless warm amber backdrop, the left 45% empty"
+    ],
+    "moves": [
+      "honey begins to pour from the comb in a slow ribbon as a small plain glass jar glides up beneath it",
+      "the ribbon thins and stops, the comb settles against the jar and a wooden dipper comes to rest across its top as everything glides to the right"
+    ],
+    "look": "studio product photograph, seamless warm amber backdrop (#C98A2B), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
   }
 }
