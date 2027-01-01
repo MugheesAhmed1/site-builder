@@ -13,13 +13,21 @@ export type DirectionId =
 /** A WebGL backdrop drawn by engine/runtime/shader.ts. No files, no licences, instant. */
 export type BackdropId = "silk" | "aurora" | "mesh" | "rays" | "grid" | "liquid" | "dunes" | "topo" | "bokeh" | "ribbons" | "halftone" | "glass";
 
+/** The upright (720 x 1280) version of a library film's picture or clip, which a screen held
+ * upright plays instead (engine/runtime/upright.ts): its file, poster and subject place. */
+export interface Upright {
+  src: string;
+  poster?: string;
+  focus?: number[];
+}
+
 /** What fills a picture slot. `shader` is always there; the rest is the person's own: a photo, a
  * clip, or a 3D scene (one HTML page, made in Claude chat or anywhere) that plays behind the words.
  * A `src` of "local:<id>" is a file kept in this browser (lib/local-media.ts) until the download. */
 export type Media =
   | { kind: "shader"; preset: BackdropId }
-  | { kind: "image"; src: string; alt: string; /** Width over height, read when it was added. */ aspect?: number; focus?: number[] }
-  | { kind: "video"; src: string; poster?: string; alt: string; aspect?: number; /** Where the subject sits across the frame (0 left, 1 right): at the start, and at the end of a clip. A tall screen crops around it. */ focus?: number[] }
+  | { kind: "image"; src: string; alt: string; /** Width over height, read when it was added. */ aspect?: number; focus?: number[]; tall?: Upright }
+  | { kind: "video"; src: string; poster?: string; alt: string; aspect?: number; /** Where the subject sits across the frame (0 left, 1 right): at the start, and at the end of a clip. A tall screen crops around it. */ focus?: number[]; tall?: Upright }
   | { kind: "scene"; src: string; alt: string };
 
 export interface Stat {

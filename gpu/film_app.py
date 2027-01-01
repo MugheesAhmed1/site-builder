@@ -57,7 +57,8 @@ GPU = "L40S"
 STILL_IDLE = 90
 CLIP_IDLE = 120
 STILL_SIZES = {(1280, 720), (720, 1280), (1024, 1024)}
-CLIP_SIZES = {"480p": (832, 480), "720p": (1280, 720)}
+# "720p-tall" films the upright phone version of a library film (gpu/tall.py).
+CLIP_SIZES = {"480p": (832, 480), "720p": (1280, 720), "720p-tall": (720, 1280)}
 CLIP_FRAMES = 81  # Wan wants 4k + 1 frames: 81 at 16 fps is the 5 s the site's reel expects.
 CLIP_FPS = 16
 CLIP_STEPS = 6
@@ -448,7 +449,7 @@ def api():
         start_still=lambda p, s, w, h: Still().make.spawn(p, s, w, h).object_id,
         # 720p does not fit the L40S (it ran out of memory in the 2026-12-23 bake-off): those clips
         # run on an H100, which the month's count weighs at its price (see Clip.load).
-        start_clip=lambda a, b, p, s, z: (Clip.with_options(gpu="H100") if z == "720p" else Clip)().make.spawn(a, b, p, s, z).object_id,
+        start_clip=lambda a, b, p, s, z: (Clip.with_options(gpu="H100") if z.startswith("720p") else Clip)().make.spawn(a, b, p, s, z).object_id,
         result_of=result_of,
         store=usage,
     )
