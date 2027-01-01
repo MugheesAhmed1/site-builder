@@ -654,7 +654,7 @@
         ]
       },
       "aspect": 1.7777777777777777,
-      "made": "2026-12-24",
+      "made": "2027-01-01",
       "focus": [
         0.608,
         0.628,
@@ -665,11 +665,11 @@
       "stills": [
         "an unbranded vintage film camera with a blank smooth top plate floating in mid-air, centred, a soft rim light",
         "the shutter firing in slow motion with prints flying out like cards",
-        "the prints laid out in a loose fan at two thirds of the width, the same silver vintage film camera with a blank smooth top plate resting beside them"
+        "the same silver and black vintage film camera with its blank smooth top plate, lens facing us, floating at two thirds of the width, a loose fan of white prints drifting beside it, on the same seamless darkroom red backdrop, the left 45% empty"
       ],
       "moves": [
         "the shutter clicks open and photographs fly out like a deck of cards",
-        "the prints drift down and fan out on a surface beside the camera"
+        "the prints slow and drift into a loose fan beside the camera as it glides to the right, its lens still facing us"
       ],
       "look": "studio product photograph, seamless darkroom red backdrop (#3A0F10), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark",
       "files": {
@@ -683,12 +683,12 @@
           "/films/photo/move-2.mp4"
         ]
       },
-      "aspect": 1.7333333333333334,
-      "made": "2026-12-23",
+      "aspect": 1.7777777777777777,
+      "made": "2027-01-01",
       "focus": [
-        0.445,
-        0.526,
-        0.494
+        0.443,
+        0.569,
+        0.591
       ]
     },
     "pizza": {
@@ -744,7 +744,7 @@
         ]
       },
       "aspect": 1.7777777777777777,
-      "made": "2026-12-24",
+      "made": "2027-01-01",
       "focus": [
         0.559,
         0.519,

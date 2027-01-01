@@ -310,5 +310,17 @@
       "the threads weave into a lattice that folds into a calm, steady orb"
     ],
     "look": "studio product photograph, seamless pure black backdrop (#000000), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
+  },
+  "photo": {
+    "stills": [
+      "an unbranded vintage film camera with a blank smooth top plate floating in mid-air, centred, a soft rim light",
+      "the shutter firing in slow motion with prints flying out like cards",
+      "the same silver and black vintage film camera with its blank smooth top plate, lens facing us, floating at two thirds of the width, a loose fan of white prints drifting beside it, on the same seamless darkroom red backdrop, the left 45% empty"
+    ],
+    "moves": [
+      "the shutter clicks open and photographs fly out like a deck of cards",
+      "the prints slow and drift into a loose fan beside the camera as it glides to the right, its lens still facing us"
+    ],
+    "look": "studio product photograph, seamless darkroom red backdrop (#3A0F10), soft key light from the upper left, gentle rim light, 85mm lens, sharp focus, high detail, photorealistic, no text, no logos, no watermark"
   }
 }

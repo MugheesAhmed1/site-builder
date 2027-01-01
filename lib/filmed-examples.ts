@@ -17,6 +17,7 @@ const INDUSTRY_WORDS: Record<string, string> = {
   agency: "a design studio",
   clinic: "a wellness clinic",
   ai: "an AI assistant",
+  photography: "a photographer",
 };
 
 /** One business for each film in our library that was re-filmed at 720p from edited keyframes
@@ -49,6 +50,7 @@ export const FILMED_EXAMPLES: { film: string; line: string; brief: Brief }[] = [
   ex("health", "clinic", "Greenleaf Wellness", "Lahore", "", "Physiotherapy, massage and nutrition advice for a calmer, healthier you."),
   ex("dessert", "other", "Cocoa Lane", "Karachi", "dessert bar", "Chocolate cakes, gelato and brownies made fresh every day."),
   ex("ai", "ai", "Minutely", "", "", "An AI assistant that turns calls into meeting notes and action items."),
+  ex("photo", "photography", "Selin Aydın", "Istanbul", "", "Wedding and portrait photography on film and digital, albums printed by hand."),
 ];
 
 function ex(film: string, industry: string, name: string, city: string, kind: string, offer: string) {
