@@ -1,6 +1,7 @@
 """Where the subject sits across each library still, for cropping on tall screens.
 
-A library film is landscape; a phone held upright shows about a quarter of its width. The page
+A library film is landscape; a phone held upright shows about a quarter of its width (its
+upright version, where it has one, is framed around the subject already, and gets its own). The page
 crops around the subject instead of the middle (engine/runtime/reel.ts `aim`), and this finds it:
 seamless studio backdrops stay smooth even under graded light, so the subject is where the detail
 is. The answer is the centre of that detail across the frame, 0 (left) to 1 (right).
@@ -41,6 +42,10 @@ def main(ids: list[str]) -> None:
             continue
         film["focus"] = [focus(Image.open("public" + p)) for p in film["files"]["stills"]]
         print(sid, film["focus"])
+        # Its upright phone version (gpu/refilm.py --tall) keeps the subject near the middle.
+        if film.get("tall"):
+            film["tall"]["focus"] = [focus(Image.open("public" + p)) for p in film["tall"]["files"]["stills"]]
+            print(sid, "tall", film["tall"]["focus"])
     with open(LIBRARY, "w") as f:
         json.dump(lib, f, indent=2, ensure_ascii=False)
         f.write("\n")

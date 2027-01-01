@@ -69,6 +69,16 @@ describe("film library", () => {
     expect(own).not.toContain('data-tall="/films/coffee/tall/move-1.mp4"');
   });
 
+  it("keeps each upright phone version in step with its film: made from the film's own stills", () => {
+    const films = (LIBRARY as unknown as { films: Record<string, LibraryFilm> }).films;
+    for (const [id, f] of Object.entries(films)) {
+      if (!f.tall) continue;
+      // A film filmed again after its upright version was made needs a new one (gpu/refilm.py --tall).
+      expect(f.tall.made >= f.made, id).toBe(true);
+      expect(f.tall.focus, id).toHaveLength(3);
+    }
+  });
+
   it("is not used for another backdrop or a changed shot list", () => {
     expect(libraryMedia("coffee", { stills: coffee.stills, moves: coffee.moves, look: stillLook("pale deep espresso brown", "#E0DAD6") }, made)).toBeNull();
     expect(libraryMedia("coffee", { stills: [...coffee.stills.slice(0, 2), "a paper cup"], moves: coffee.moves, look: coffee.look }, made)).toBeNull();
