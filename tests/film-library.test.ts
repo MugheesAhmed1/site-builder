@@ -8,6 +8,7 @@ import LIBRARY from "@/lib/film-library.json";
 import { FILMS } from "@/lib/prompt-films";
 import { filmPlan, stillLook } from "@/lib/prompt-film-writer";
 import { filmSite } from "@/lib/film-site";
+import type { Media } from "@/engine/types";
 
 const coffee = libraryJobs().find((j) => j.id === "coffee")!;
 const made: Record<string, LibraryFilm> = {
@@ -47,6 +48,27 @@ describe("film library", () => {
     expect(m.hero.kind === "video" && m.hero.alt).toBe("a handful of glossy roasted coffee beans floating in mid-air");
   });
 
+  it("hands over the upright phone version where there is one, and the page lists both shapes", () => {
+    const tall = { files: { stills: ["/films/coffee/tall/still-1.webp", "/films/coffee/tall/still-2.webp", "/films/coffee/tall/still-3.webp"], moves: ["/films/coffee/tall/move-1.mp4", "/films/coffee/tall/move-2.mp4"] }, focus: [0.5, 0.52, 0.48], made: "2027-01-01" } as LibraryFilm["tall"];
+    const m = libraryMedia("coffee", { stills: coffee.stills, moves: coffee.moves, look: coffee.look }, { coffee: { ...made.coffee, focus: [0.3, 0.4, 0.6], tall } })!;
+    expect(m.hero).toMatchObject({ focus: [0.3, 0.4], tall: { src: "/films/coffee/tall/move-1.mp4", poster: "/films/coffee/tall/still-1.webp", focus: [0.5, 0.52] } });
+    expect(m.scenes[1]).toMatchObject({ tall: { src: "/films/coffee/tall/move-2.mp4", poster: "/films/coffee/tall/still-2.webp", focus: [0.52, 0.48] } });
+    expect(m.scenes[2]).toMatchObject({ kind: "image", tall: { src: "/films/coffee/tall/still-3.webp", focus: [0.48] } });
+    // Without one, nothing changes.
+    expect(libraryMedia("coffee", { stills: coffee.stills, moves: coffee.moves, look: coffee.look }, made)!.hero).not.toHaveProperty("tall");
+
+    const site = filmSite("a specialty coffee shop in Lahore");
+    const html = renderSite({ ...site, media: { ...site.media, hero: m.hero, scenes: m.scenes } }, { runtime: "/r.js" });
+    // The clip picks its file by the screen's shape as it loads; the runtime can swap both ways.
+    expect(html).toContain('<source media="(max-aspect-ratio: 4/5)" src="/films/coffee/tall/move-1.mp4"><source src="/films/coffee/move-1.mp4">');
+    expect(html).toMatch(/<video data-wide="\/films\/coffee\/move-1.mp4" data-tall="\/films\/coffee\/tall\/move-1.mp4" poster="\/films\/coffee\/still-1.webp" data-poster-wide="[^"]+" data-poster-tall="\/films\/coffee\/tall\/still-1.webp"/);
+    expect(html).toContain('data-fx="0.3,0.4" data-fx-tall="0.5,0.52"');
+    expect(html).toMatch(/<img src="\/films\/coffee\/still-3.webp" data-wide="[^"]+" data-tall="\/films\/coffee\/tall\/still-3.webp"/);
+    // A file of the person's own in that slot has no upright version.
+    const own = renderSite({ ...site, media: { ...site.media, hero: { ...(m.hero as Extract<Media, { kind: "video" }>), src: "local:abc" }, scenes: m.scenes } }, { runtime: "/r.js" });
+    expect(own).not.toContain('data-tall="/films/coffee/tall/move-1.mp4"');
+  });
+
   it("is not used for another backdrop or a changed shot list", () => {
     expect(libraryMedia("coffee", { stills: coffee.stills, moves: coffee.moves, look: stillLook("pale deep espresso brown", "#E0DAD6") }, made)).toBeNull();
     expect(libraryMedia("coffee", { stills: [...coffee.stills.slice(0, 2), "a paper cup"], moves: coffee.moves, look: coffee.look }, made)).toBeNull();
@@ -64,7 +86,7 @@ describe("film library", () => {
   it("has every file it lists, small enough for a page", () => {
     const films = (LIBRARY as unknown as { films: Record<string, LibraryFilm> }).films;
     for (const [id, f] of Object.entries(films)) {
-      for (const src of [...f.files.stills, ...f.files.moves]) {
+      for (const src of [...f.files.stills, ...f.files.moves, ...(f.tall ? [...f.tall.files.stills, ...f.tall.files.moves] : [])]) {
         expect(src.startsWith(`/films/${id}/`), src).toBe(true);
         expect(existsSync(`public${src}`), src).toBe(true);
         expect(statSync(`public${src}`).size, src).toBeLessThan(3_000_000);

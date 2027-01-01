@@ -21,6 +21,7 @@
 
 import { canDecode, decodeClip, type ClipFrames } from "./clips";
 import { openAt } from "./frames";
+import { clipSrc, UPRIGHT, upright } from "./upright";
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
@@ -101,6 +102,9 @@ export interface Reel {
 export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean; editing: () => boolean; clips?: string }): Reel {
   const { reduced: calm, phone } = opts;
   hero.classList.add("reel");
+  // A library film with an upright phone version plays the shape that fits the screen (upright.ts).
+  let tall = matchMedia(UPRIGHT).matches;
+  upright(hero, tall);
   // By scene: a scene whose shot repeats the one before has none of its own.
   const shots = [0, 1, 2].map((i) => hero.querySelector<HTMLElement>(`.fm-s${i}`));
   const fxOf = (el: HTMLElement | null) => (el?.dataset.fx ?? "").split(",").filter(Boolean).map(Number).filter(isFinite);
@@ -351,8 +355,11 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
       want() {},
     };
     c.fr = fr;
+    const src = clipSrc(v);
     const order = [...Array(fr.n).keys()].sort((a, b) => (a % 8 ? 1 : 0) - (b % 8 ? 1 : 0) || a - b);
     for (const i of order) {
+      // The screen turned: the other shape's clip is captured next.
+      if (clipSrc(v) !== src) return;
       const t = (i / Math.max(1, fr.n - 1)) * Math.max(0, v.duration - 0.04);
       await new Promise<void>((r) => {
         const done = () => r();
@@ -376,9 +383,11 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     v.removeAttribute("autoplay");
     v.loop = false;
     v.muted = true;
-    const src = v.currentSrc || v.src;
+    const src = clipSrc(v);
     if (src && opts.clips && canDecode()) {
       const fr = await decodeClip(src, phone ? 1080 : 1600, opts.clips, phone ? 24 : 40, () => (fresh = true));
+      // The screen turned while it decoded: the other shape's file is queued already.
+      if (clipSrc(v) !== src) return;
       if (fr) {
         c.fr = fr;
         fresh = true;
@@ -397,7 +406,7 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
     size();
     for (const c of clips) {
       const v = c.video;
-      if (v.getAttribute("src")) queue(c);
+      if (clipSrc(v)) queue(c);
       // A file the builder hands over later (engine-files) gives the video its source: start then.
       else
         new MutationObserver((_, mo) => {
@@ -553,6 +562,18 @@ export function reel(hero: HTMLElement, opts: { reduced: boolean; phone: boolean
   const sceneAt = () => (calm ? (pd < 0.33 ? 0 : pd < 0.66 ? 1 : 2) : pd < 0.275 ? 0 : pd < 0.725 ? 1 : 2);
 
   addEventListener("resize", () => {
+    // Turned upright or back: the other shape's files, and its frames decoded afresh.
+    const on = matchMedia(UPRIGHT).matches;
+    if (on !== tall) {
+      tall = on;
+      if (upright(hero, on))
+        for (const c of clips) {
+          c.fx = fxOf(c.shot);
+          c.fr = null;
+          c.drawn = "";
+          queue(c);
+        }
+    }
     measure();
     placePictures();
     if (scrub) size();

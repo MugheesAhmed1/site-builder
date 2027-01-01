@@ -78,6 +78,27 @@ export async function buildZip(spec: SiteSpec): Promise<{ blob: Blob; name: stri
       }
     }),
   );
+  // A library film's upright phone version (runtime/upright.ts): its clips, stills and posters.
+  await Promise.all(
+    slotsOf(media).map(async ({ name, m, set }) => {
+      const tall = m.kind === "video" || m.kind === "image" ? m.tall : undefined;
+      if (!tall) return;
+      try {
+        for (const [src, suffix] of [[tall.src, "tall"], [tall.poster, "tall-poster"]] as const) {
+          if (!src || files.has(src)) continue;
+          if (!ours(src)) throw new Error("not ours");
+          const blob = await got(src);
+          const path = `${m.kind === "video" && suffix === "tall" ? "videos" : "images"}/${name}-${suffix}.${EXT[blob.type] ?? (m.kind === "video" && suffix === "tall" ? "mp4" : "jpg")}`;
+          zip.file(path, blob);
+          files.set(src, "./" + path);
+        }
+      } catch {
+        // Without it the page plays the landscape film everywhere.
+        const { tall: _, ...wide } = m as Extract<Media, { kind: "video" | "image" }>;
+        set(wide);
+      }
+    }),
+  );
   // The person's own 3D model, beside the page.
   let model = spec.model;
   if (model?.src) {

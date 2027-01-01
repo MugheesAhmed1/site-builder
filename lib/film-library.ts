@@ -24,6 +24,9 @@ export interface LibraryFilm {
   aspect: number;
   /** Where the subject sits across each still, 0 (left) to 1 (right): gpu/focus.py. */
   focus?: [number, number, number];
+  /** Its upright phone version (720 x 1280, gpu/refilm.py --tall), made from these stills: the
+   * same three scenes framed around the subject, which a screen held upright plays instead. */
+  tall?: { files: { stills: [string, string, string]; moves: [string, string] }; focus?: [number, number, number]; made: string };
   made: string;
 }
 
@@ -50,12 +53,17 @@ export function libraryMedia(id: string, shoot: { stills: string[]; moves: strin
   const alt = (i: number) => f.stills[i].replace(/,.*$/, "");
   // A clip runs from one still's subject to the next one's.
   const fx = (...i: number[]) => (f.focus ? { focus: i.map((n) => f.focus![n]) } : {});
+  // The upright version of a move or still, where there is one.
+  const t = f.tall;
+  const up = (file: string, poster: number | null, ...i: number[]) => ({
+    tall: { src: file, ...(poster === null ? {} : { poster: t!.files.stills[poster] }), ...(t!.focus ? { focus: i.map((n) => t!.focus![n]) } : {}) },
+  });
   return {
-    hero: { kind: "video", src: f.files.moves[0], poster: f.files.stills[0], alt: alt(0), aspect: f.aspect, ...fx(0, 1) },
+    hero: { kind: "video", src: f.files.moves[0], poster: f.files.stills[0], alt: alt(0), aspect: f.aspect, ...fx(0, 1), ...(t ? up(t.files.moves[0], 0, 0, 1) : {}) },
     scenes: [
       null,
-      { kind: "video", src: f.files.moves[1], poster: f.files.stills[1], alt: alt(1), aspect: f.aspect, ...fx(1, 2) },
-      { kind: "image", src: f.files.stills[2], alt: alt(2), aspect: f.aspect, ...fx(2) },
+      { kind: "video", src: f.files.moves[1], poster: f.files.stills[1], alt: alt(1), aspect: f.aspect, ...fx(1, 2), ...(t ? up(t.files.moves[1], 1, 1, 2) : {}) },
+      { kind: "image", src: f.files.stills[2], alt: alt(2), aspect: f.aspect, ...fx(2), ...(t ? up(t.files.stills[2], null, 2) : {}) },
     ],
   };
 }

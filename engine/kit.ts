@@ -1,5 +1,6 @@
 import type { Direction } from "./directions";
 import type { BackdropId, Media, SiteSpec, Stat } from "./types";
+import { UPRIGHT } from "./runtime/upright";
 
 // Shared pieces of the renderer: escaping, the media slot, stats. engine/openings.ts and
 // engine/sections.ts build the page from these; engine/render.ts puts it together.
@@ -44,7 +45,11 @@ export function srcOf(o: RenderOptions, s: string): string {
  * maker sends the file (engine-files). A 3D scene is its own page in a frame; it hears the scroll. */
 export function media(m: Media | undefined, c: Ctx, cls = "media", fallback: BackdropId = c.d.backdrop, slot = "", extra = ""): string {
   const { d, accent, o } = c;
-  const fx = (m?.kind === "image" || m?.kind === "video") && m.focus?.length ? ` data-fx="${m.focus.map((v) => +v.toFixed(3)).join(",")}"` : "";
+  const pic = m?.kind === "image" || m?.kind === "video" ? m : undefined;
+  const places = (f: number[]) => f.map((v) => +v.toFixed(3)).join(",");
+  // A library film's upright version, for screens held upright (runtime/upright.ts).
+  const tall = pic?.tall && !(o.mapSrc ? o.mapSrc(pic.src) : pic.src).startsWith("local:") ? pic.tall : undefined;
+  const fx = (pic?.focus?.length ? ` data-fx="${places(pic.focus)}"` : "") + (tall?.focus?.length ? ` data-fx-tall="${places(tall.focus)}"` : "");
   const at = (slot ? ` data-slot="${slot}"` : "") + fx + extra;
   const preset = m?.kind === "shader" ? m.preset : fallback;
   const canvas = (standby: boolean) =>
@@ -52,6 +57,16 @@ export function media(m: Media | undefined, c: Ctx, cls = "media", fallback: Bac
   if (!m || m.kind === "shader") return `<div class="${cls}"${at}>${canvas(false)}</div>`;
   const mapped = o.mapSrc ? o.mapSrc(m.src) : m.src;
   const src = mapped.startsWith("local:") ? ` data-local="${esc(mapped.slice(6))}"` : ` src="${srcOf({ ...o, mapSrc: undefined }, mapped)}"`;
+  if (tall && m.kind === "image") {
+    const [wide, up] = [srcOf(o, m.src), srcOf(o, tall.src)];
+    return `<div class="${cls}"${at}>${canvas(true)}<img src="${wide}" data-wide="${wide}" data-tall="${up}" alt="${esc(m.alt)}" decoding="async" data-drift onload="this.classList.add('ok')" onerror="this.remove()"></div>`;
+  }
+  if (tall && m.kind === "video") {
+    // The <video> picks its file by the screen's shape as it loads, so a phone never fetches both.
+    const [wide, up] = [srcOf(o, m.src), srcOf(o, tall.src)];
+    const posters = m.poster ? ` poster="${srcOf(o, m.poster)}" data-poster-wide="${srcOf(o, m.poster)}"` + (tall.poster ? ` data-poster-tall="${srcOf(o, tall.poster)}"` : "") : "";
+    return `<div class="${cls}"${at}>${canvas(true)}<video data-wide="${wide}" data-tall="${up}"${posters} autoplay muted loop playsinline aria-label="${esc(m.alt)}" onloadeddata="this.classList.add('ok')" onerror="this.remove()"><source media="${UPRIGHT}" src="${up}"><source src="${wide}"></video></div>`;
+  }
   if (m.kind === "image") return `<div class="${cls}"${at}>${canvas(true)}<img${src} alt="${esc(m.alt)}" decoding="async" data-drift onload="this.classList.add('ok')" onerror="this.remove()"></div>`;
   if (m.kind === "video")
     return `<div class="${cls}"${at}>${canvas(true)}<video${src}${m.poster ? ` poster="${srcOf(o, m.poster)}"` : ""} autoplay muted loop playsinline aria-label="${esc(m.alt)}" onloadeddata="this.classList.add('ok')" onerror="this.remove()"></video></div>`;
